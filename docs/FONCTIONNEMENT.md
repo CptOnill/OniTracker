@@ -33,7 +33,7 @@ L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. S
 | XP gagnée | Différence entre les relevés d'une même session, pertes à la mort comprises. |
 | XP / heure | XP gagnée divisée par tout le temps écoulé entre ces relevés, hideout et pauses compris. |
 | XP d'une map | Seulement si elle est seule entre deux relevés. Sinon « — », mais le total reste juste. |
-| Loot d'une map | Piles vues entre cette map et la suivante. Deux relevés sans rejouer ne comptent pas double : la plus grande quantité est gardée. Si le sac n'a pas été vidé depuis le relevé précédent, seul ce qui s'est ajouté compte : c'est le cas quand tout ce qu'il contenait y est encore, avec au moins 5 objets différents si la map a changé. Un relevé sans map dans les 30 minutes d'avant n'est pas compté. |
+| Loot d'une map | Piles vues entre cette map et la suivante. Deux relevés sans rejouer ne comptent pas double : la plus grande quantité est gardée. Une pile restée dans la même case depuis le relevé précédent n'est pas recomptée : seule sa hausse l'est. Si moins d'un tiers des piles sont restées, le sac est considéré comme vidé. Un relevé sans map dans les 30 minutes d'avant n'est pas compté. |
 | Loot / heure | Valeur du loot divisée par tout le temps écoulé entre ses relevés, hideout et pauses compris, comme pour l'XP. Une map sans relevé de loot n'est pas comptée : le temps repart de l'entrée dans la map relevée, comme au début d'une session. |
 | Loot / map | Valeur du loot divisée par le nombre de maps relevées. |
 | Niveau suivant | Estimation au rythme actuel. Le niveau et son seuil viennent de l'XP totale ([table d'XP](https://poe2db.tw/us/Experience)). |

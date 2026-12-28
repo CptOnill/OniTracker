@@ -286,7 +286,7 @@ class App:
                 icon = inventory.encode(pile.icon)
                 item = new[item] = loot.add_item(self.store, icon)
                 self.known[item] = icon
-            found.append((item, pile.count))
+            found.append((pile.slot, item, pile.count))
         haul = loot.record(self.store, character, at, found)
         if haul:
             self.last.append(lambda: loot.delete(self.store, haul))

@@ -27,18 +27,17 @@ class Haul(NamedTuple):
     run: int
 
 
-ENOUGH = 5  # objets différents pour reconnaître un sac pas vidé d'une map à l'autre
 RECENT = 30 * 60  # au-delà, l'inventaire n'est plus le loot de la dernière map
 
 
 def record(store, character, at, piles):
-    """Enregistrer (objet, quantité ou None). Renvoie l'identifiant, ou None si aucune map ne vient d'être jouée."""
+    """Enregistrer (case, objet, quantité ou None). Renvoie l'identifiant, ou None si aucune map ne vient d'être jouée."""
     if not store.row("SELECT 1 FROM stays WHERE character=? AND run IS NOT NULL AND started<=? "
                      "AND coalesce(ended,?)>=? LIMIT 1", character, at, at, at - RECENT):
         return None
     haul = store.db.execute("INSERT INTO hauls(character,at) VALUES(?,?)", (character, at)).lastrowid
-    store.db.executemany("INSERT INTO piles(haul,item,count) VALUES(?,?,?)",
-                         [(haul, item, count) for item, count in piles])
+    store.db.executemany("INSERT INTO piles(haul,slot,item,count) VALUES(?,?,?,?)",
+                         [(haul, *pile) for pile in piles])
     return haul
 
 
@@ -86,25 +85,26 @@ def between(store, character, start, end):
 
 
 def read(store, haul):
-    """Contenu du sac à ce relevé : lignes, quantités par objet, et objets dont une quantité est illisible."""
-    rows = store.rows("SELECT piles.id, item, name, icon, count FROM piles JOIN items ON items.id=item "
-                      "WHERE haul=? ORDER BY piles.id", haul.id)
-    counts, unread = Counter(), set()
+    return store.rows("SELECT piles.id, item, coalesce(name, item) AS key, name, icon, count, slot FROM piles "
+                      "JOIN items ON items.id=item WHERE haul=? ORDER BY piles.id", haul.id)
+
+
+def count(rows):
+    counts = Counter()
     for row in rows:
-        key = row["name"] or row["item"]
-        counts[key] += row["count"] or 0
-        if row["count"] is None:
-            unread.add(key)
-    return rows, counts, unread
+        counts[row["key"]] += row["count"] or 0
+    return counts
 
 
-def kept(before, after, unread, same_map):
-    """Le sac n'a pas été vidé si tout ce qu'il contenait y est encore.
+def left(before, after):
+    """Piles encore dans le sac au relevé suivant : même objet, même case.
 
-    D'une map à l'autre, quelques objets courants peuvent se retrouver par hasard : il en faut assez pour conclure.
+    Dans un sac vidé puis rempli, un objet courant peut revenir dans la même case par hasard : en dessous d'un
+    tiers de piles retrouvées, le sac est considéré comme vidé.
     """
-    return (same_map or len(before) >= ENOUGH) and all(
-        key in after and (after[key] >= count or key in unread) for key, count in before.items())
+    places = {(row["slot"], row["key"]) for row in after}
+    same = [row for row in before if (row["slot"], row["key"]) in places]
+    return same if 3 * len(same) >= min(len(before), len(after)) else []
 
 
 def gains(store, character, hauls):
@@ -114,22 +114,19 @@ def gains(store, character, hauls):
     """
     if not hauls:
         return []
-    earlier = [Haul(**row) for row in store.rows(HAULS + "hauls.at<? ORDER BY at DESC LIMIT 1", character, hauls[0].at)]
-    run, bag = (earlier[0].run, read(store, earlier[0])[1]) if earlier else (None, Counter())
+    bag = [row for earlier in store.rows(HAULS + "hauls.at<? ORDER BY at DESC LIMIT 1", character, hauls[0].at)
+           for row in read(store, Haul(**earlier))]
     result = []
     for _, group in groupby(hauls, key=lambda haul: haul.stay):
         group = list(group)
         contents = [read(store, haul) for haul in group]
-        rows, last, _ = contents[-1]
         best = Counter()
-        for _, counts, _ in contents:
-            best |= counts
-        _, first, unread = contents[0]
-        if bag and kept(bag, first, unread, group[0].run == run):
-            best -= bag
-        result.append((group[0].run, [row for content in contents for row in content[0]], best,
-                       [row for row in rows if row["count"] is None]))
-        run, bag = group[0].run, last
+        for rows in contents:
+            best |= count(rows)
+        best -= count(left(bag, contents[0]))
+        bag = contents[-1]
+        result.append((group[0].run, [row for rows in contents for row in rows], best,
+                       [row for row in bag if row["count"] is None]))
     return result
 
 
@@ -138,7 +135,7 @@ def total(gains):
     totals, seen, missing = Counter(), {}, []
     for _, rows, counts, unread in gains:
         for row in rows:
-            seen.setdefault(row["name"] or row["item"], row)
+            seen.setdefault(row["key"], row)
         totals += counts
         missing += [Pile(row["item"], row["name"], row["icon"], None, row["id"]) for row in unread]
     known = [Pile(seen[key]["item"], seen[key]["name"], seen[key]["icon"], count) for key, count in totals.items()]

@@ -261,9 +261,22 @@ class Loot(Case):
             self.log.home(i * 200 + 100)
         self.poll()
 
-    def haul(self, at, *piles):
+    def haul(self, at, *piles, first=None):
+        """Relevé de (objet, quantité). Sans case indiquée, chaque relevé montre un sac vidé puis rempli ailleurs."""
+        first = at if first is None else first
         with self.store.db:
+            return loot.record(self.store, 1, START + at, [(first + i, *pile) for i, pile in enumerate(piles)])
+
+    def bag(self, at, *counts):
+        """Relevé d'objets différents, rangés dans l'ordre des cases. 0 : la case est vide."""
+        with self.store.db:
+            piles = [(i, loot.found_item(self.store, f"Objet {i}", b"o"), n) for i, n in enumerate(counts) if n != 0]
             return loot.record(self.store, 1, START + at, piles)
+
+    def back_to_the_map(self):
+        self.log.zone(400, 101, "MapA", "Map 1")
+        self.log.home(450)
+        self.poll()
 
     @staticmethod
     def counts(piles):
@@ -324,46 +337,53 @@ class Loot(Case):
         self.haul(460, (self.exalted, 1))
         self.assertEqual(self.summary(500).loot_seconds, 460)
 
-    def items(self, *counts):
-        """Relevé d'objets différents, dans l'ordre, avec ces quantités."""
-        with self.store.db:
-            return [(loot.found_item(self.store, f"Objet {i}", b"o"), n) for i, n in enumerate(counts)]
-
     def test_a_bag_not_emptied_counts_once(self):
-        self.haul(310, *self.items(3))
-        self.log.zone(400, 101, "MapA", "Map 1")  # retour dans la même map
-        self.log.home(450)
-        self.poll()
-        self.haul(460, *self.items(3, 2))
+        self.bag(310, 3)
+        self.back_to_the_map()
+        self.bag(460, 3, 2)
         data = self.summary(500)
         self.assertEqual([pile.count for pile in data.loot], [3, 2])
         self.assertEqual([len(run.loot) for run in data.runs], [2, 0])
 
-    def test_an_emptied_bag_adds_up_in_the_same_map(self):
-        self.haul(310, *self.items(3, 2))
-        self.log.zone(400, 101, "MapA", "Map 1")
-        self.log.home(450)
-        self.poll()
-        self.haul(460, *self.items(4))
-        self.assertEqual([pile.count for pile in self.summary(500).loot], [7, 2])
+    def test_putting_away_a_part_of_the_bag_counts_nothing_twice(self):
+        divine, vaal = self.exalted, self.chaos
+        self.haul(110, (divine, 10), (vaal, 7), first=0)
+        self.haul(310, (divine, 10), (vaal, 7), (divine, 10), first=0)
+        self.back_to_the_map()
+        self.haul(460, (divine, 10), (vaal, 7), (divine, 5), first=0)
+        self.assertEqual(self.counts(self.summary(500).loot), {divine: 20, vaal: 7})
 
-    def test_a_full_bag_kept_for_the_next_map_leaves_only_what_is_new(self):
-        self.haul(110, *self.items(1, 2, 3, 4, 5))
-        self.haul(310, *self.items(1, 2, 3, 4, 9, 7))
+    def test_a_pile_put_away_then_found_again_is_new(self):
+        self.bag(310, 3, 2, 7)
+        self.back_to_the_map()
+        with self.store.db:
+            first, second, third = (loot.found_item(self.store, f"Objet {i}", b"o") for i in range(3))
+        self.haul(460, (first, 3), (third, 4), first=0)
+        self.assertEqual(self.counts(self.summary(500).loot), {first: 3, second: 2, third: 11})
+
+    def test_an_emptied_bag_adds_up(self):
+        self.haul(310, (self.exalted, 3), (self.chaos, 2))
+        self.back_to_the_map()
+        self.haul(460, (self.exalted, 4))
+        self.assertEqual(self.counts(self.summary(500).loot), {self.exalted: 7, self.chaos: 2})
+
+    def test_one_common_pile_in_the_same_place_does_not_prove_the_bag_was_kept(self):
+        self.bag(110, 5, 1, 1, 1, 0, 0, 0)
+        self.bag(310, 4, 0, 0, 0, 2, 2, 2)
+        self.assertEqual([pile.count for pile in self.summary(400).loot], [9, 2, 2, 2, 1, 1, 1])
+
+    def test_a_bag_kept_for_the_next_map_leaves_only_what_is_new(self):
+        self.bag(110, 1, 2, 3, 4, 5)
+        self.bag(310, 1, 2, 3, 4, 9, 7)
         after, before = self.summary(400).runs
         self.assertEqual([pile.count for pile in before.loot], [5, 4, 3, 2, 1])
         self.assertEqual([pile.count for pile in after.loot], [7, 4])
         # Même résultat pour une période qui commence après le premier relevé
         self.assertEqual([pile.count for pile in self.summary(400, start=150).loot], [7, 4])
 
-    def test_a_few_common_items_do_not_prove_the_bag_was_kept(self):
-        self.haul(110, *self.items(1, 2))
-        self.haul(310, *self.items(3, 2))
-        self.assertEqual([pile.count for pile in self.summary(400).loot], [4, 4])
-
     def test_an_unread_quantity_does_not_hide_a_kept_bag(self):
-        self.haul(110, *self.items(1, 2, 3, 4, 5))
-        self.haul(310, *self.items(1, 2, 3, None, 5))
+        self.bag(110, 1, 2, 3, 4, 5)
+        self.bag(310, 1, 2, 3, None, 5)
         data = self.summary(400)
         self.assertEqual([pile.count for pile in data.loot], [None, 5, 4, 3, 2, 1])
         with self.store.db:

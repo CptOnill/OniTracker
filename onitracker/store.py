@@ -31,16 +31,16 @@ CREATE TABLE IF NOT EXISTS readings(
 CREATE INDEX IF NOT EXISTS readings_time ON readings(character, at);
 -- Objet. found : nom trouvé d'après son icône. name : nom affiché, que le joueur peut corriger, NULL s'il est inconnu.
 CREATE TABLE IF NOT EXISTS items(id INTEGER PRIMARY KEY, name TEXT, found TEXT, icon BLOB NOT NULL);
--- Un relevé de loot, et ses piles. count NULL : quantité illisible, à compléter.
+-- Un relevé de loot, et ses piles. count NULL : quantité illisible, à compléter. slot NULL : relevé avant la beta.20.
 CREATE TABLE IF NOT EXISTS hauls(
     id INTEGER PRIMARY KEY, character INTEGER NOT NULL REFERENCES characters,
     at REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS hauls_time ON hauls(character, at);
 CREATE TABLE IF NOT EXISTS piles(
     id INTEGER PRIMARY KEY, haul INTEGER NOT NULL REFERENCES hauls,
-    item INTEGER NOT NULL REFERENCES items, count INTEGER);
+    item INTEGER NOT NULL REFERENCES items, count INTEGER, slot INTEGER);
 CREATE INDEX IF NOT EXISTS piles_haul ON piles(haul);
-PRAGMA user_version=4;
+PRAGMA user_version=5;
 """
 
 # Première bêta : garder personnages et relevés d'XP.
@@ -61,7 +61,7 @@ DELETE FROM stays;
 DELETE FROM runs;
 DELETE FROM settings WHERE key='history';
 UPDATE settings SET value=json_object('character', json_extract(value, '$.character')) WHERE key='tracker';
-PRAGMA user_version=4;
+PRAGMA user_version=5;
 COMMIT;
 """
 # Séparer le nom trouvé de celui choisi par le joueur.
@@ -69,6 +69,13 @@ FROM_3 = """
 BEGIN;
 ALTER TABLE items ADD COLUMN found TEXT;
 PRAGMA user_version=4;
+COMMIT;
+"""
+# Garder la case de chaque pile, pour voir celles qui restent dans le sac.
+FROM_4 = """
+BEGIN;
+ALTER TABLE piles ADD COLUMN slot INTEGER;
+PRAGMA user_version=5;
 COMMIT;
 """
 
@@ -83,6 +90,8 @@ class Store:
             self.db.executescript(FROM_1)
         if version == 3 and self.row("SELECT 1 FROM sqlite_master WHERE name='items'"):
             self.db.executescript(FROM_3)
+        if version in (3, 4) and self.row("SELECT 1 FROM sqlite_master WHERE name='piles'"):
+            self.db.executescript(FROM_4)
         self.db.executescript(SCHEMA)
         if beta and version < 3:
             self.db.executescript(FROM_2)
