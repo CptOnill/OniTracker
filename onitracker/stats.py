@@ -10,6 +10,7 @@ from .game import next_level
 
 SESSION_GAP = 30 * 60  # une coupure plus longue commence une nouvelle session, même après un plantage
 CLOSED_GAP = 5 * 60    # il suffit de celle-ci si le joueur a fermé le jeu
+LOOT_TIME = 5 * 60     # sur moins de temps, un loot / heure ne veut rien dire
 KINDS = ("map", "hideout", "town", "other")
 # Dernier moment commencé avant une heure : ceux d'avant sont finis, inutile de relire des mois de jeu.
 LAST = "coalesce((SELECT max(started) FROM stays WHERE character=? AND started<=?),0)"
@@ -116,6 +117,17 @@ def looting(store, character, hauls, periods):
             seconds += haul.at - next(stay["started"] for stay in entered if stay["run"] == haul.run)
         before = haul
     return seconds
+
+
+def loot_rates(data, value):
+    """Valeur du loot par heure et par map, None quand elle ne se calcule pas.
+
+    Repasser dans une map d'avant la période peut donner du loot sans aucune map relevée, en quelques secondes.
+    """
+    maps = {haul.run for haul in data.hauls}
+    if maps.isdisjoint(run.id for run in data.runs):
+        return None, None
+    return value * 3600 / data.loot_seconds if data.loot_seconds >= LOOT_TIME else None, value / len(maps)
 
 
 def alone(rows, pairs):

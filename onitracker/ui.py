@@ -738,10 +738,11 @@ class App:
                  ("XP / heure", amount(data.xp_hour), TEXT),
                  ("XP / map", amount(self.xp_per_map(data), True), TEXT))
         if data.loot:
-            divines, maps = prices.divines(prices.worth(data.loot).chaos), len({haul.run for haul in data.hauls})
+            divines = prices.divines(prices.worth(data.loot).chaos)
+            hour, each = ("—" if rate is None else prices.amount(rate, "div") for rate in stats.loot_rates(data, divines))
             cards += (("Loot", prices.amount(divines, "div"), GOLD),
-                      ("Loot / heure", prices.amount(divines * 3600 / data.loot_seconds, "div"), TEXT),
-                      ("Loot / map", prices.amount(divines / maps, "div"), TEXT))
+                      ("Loot / heure", hour, TEXT),
+                      ("Loot / map", each, TEXT))
         y = self.cards(y, cards) + 10
 
         self.text(20, y, "Répartition du temps", 11, TEXT, True)
@@ -873,13 +874,14 @@ class App:
             self.text(20 + self.width - 14, y + 10, " · ".join(filter(None, (reached, duration(seconds)))), 10, DIM,
                       anchor="ne", click=click)
             divines = prices.divines(prices.worth(data.loot).chaos)
+            hour, _ = stats.loot_rates(data, divines)
             for i, (label, value, color) in enumerate((
                     ("Maps", str(maps) if maps or not data.kinds["other"] else "Actes", GREEN if maps else TEXT),
                     ("Morts", str(data.deaths), TEXT),
                     ("XP gagnée", amount(data.xp, True), RED if (data.xp or 0) < 0 else TEXT),
                     ("XP / heure", amount(data.xp_hour), TEXT),
                     ("Loot", prices.amount(divines, "div") if data.loot else "—", GOLD if data.loot else TEXT),
-                    ("Loot / heure", prices.amount(divines * 3600 / data.loot_seconds, "div") if data.loot else "—", TEXT))):
+                    ("Loot / heure", "—" if hour is None else prices.amount(hour, "div"), TEXT))):
                 x = 34 + i * (self.width - 20) / 6
                 self.text(x, y + 36, label, 8, DIM, click=click)
                 self.text(x, y + 52, value, 10, color, click=click)

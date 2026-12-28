@@ -651,6 +651,24 @@ class Loot(Case):
         self.assertEqual([prices.label(league) for league in ("Neuve", "HC Neuve", "Standard", "Hardcore")],
                          ["Neuve, softcore", "Neuve, hardcore", "Standard, softcore", "Standard, hardcore"])
 
+    def test_loot_rates_wait_for_five_minutes(self):
+        self.haul(110, (self.exalted, 3))
+        self.assertEqual(stats.loot_rates(self.summary(120), 2), (None, 2))
+        self.haul(310, (self.exalted, 1))
+        self.assertEqual(stats.loot_rates(self.summary(400), 2), (2 * 3600 / 310, 1))
+
+    def test_loot_of_a_map_begun_before_the_period_has_no_rate(self):
+        self.log.line(350, "Closing game gracefully")
+        self.log.open(1000)
+        self.log.zone(1010, 101, "MapA", "Map 1")
+        self.log.home(1015)
+        self.poll()
+        for at, seconds in ((1040, 30), (1400, 390)):
+            self.haul(at, (self.exalted, 1))
+            data = self.summary(at, start=1000)
+            self.assertEqual((data.runs, self.counts(data.loot), data.loot_seconds), ([], {self.exalted: 1}, seconds))
+            self.assertEqual(stats.loot_rates(data, 2), (None, None))
+
     def test_deleted_loot_leaves_the_map(self):
         self.haul(110, (self.exalted, 3))
         with self.store.db:
