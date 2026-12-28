@@ -397,10 +397,16 @@ class Loot(Case):
     def test_leaving_a_map_without_reading_is_reminded(self):
         self.assertEqual(self.due(310), (START + 300, None))
         self.assertIsNone(self.due(300 + 1801))
+        self.haul(320, (self.exalted, 1))  # l'XP manque encore
+        self.assertIsNotNone(self.due(330))
+
+    def test_loot_is_enough_at_level_100(self):
+        with self.store.db:
+            self.store.db.execute("UPDATE characters SET level=100")
         self.haul(320, (self.exalted, 1))
         self.assertIsNone(self.due(330))
 
-    def test_xp_alone_ends_the_reminder(self):
+    def test_xp_ends_the_reminder(self):
         self.read_xp(320, 500)
         self.assertIsNone(self.due(330))
 
@@ -417,6 +423,7 @@ class Loot(Case):
         self.assertEqual(reminder.moment(self.store, 1, START + 420), START + 399)
         self.assertEqual(reminder.moment(self.store, 1, START + 461), START + 461)
         self.haul(399, (self.exalted, 2))
+        self.read_xp(399, 500)
         self.assertIsNone(self.due(430))
         self.assertEqual([len(run.loot) for run in self.summary(500).runs], [0, 1, 0])
 

@@ -12,6 +12,10 @@ class Forgotten(NamedTuple):
     left: float | None   # dans une nouvelle map : secondes restantes pour relever la précédente
 
 
+def capped(store, character):
+    return store.row("SELECT level FROM characters WHERE id=?", character)["level"] == 100
+
+
 def entry(store, run):
     return store.row("SELECT min(started) AS at FROM stays WHERE run=?", run)["at"]
 
@@ -26,7 +30,10 @@ def moment(store, character, at):
 
 
 def forgotten(store, state, now):
-    """Dernière map quittée sans relevé depuis, tant qu'un appui peut encore lui être attribué."""
+    """Dernière map quittée sans relevé d'XP depuis, tant qu'un appui peut encore lui être attribué.
+
+    Au niveau 100 il n'y a plus d'XP à lire : le loot suffit.
+    """
     zone, left = state["zone"], None
     if not zone or state["paused"] or zone["kind"] not in ("map", "hideout", "town"):
         return None
@@ -38,7 +45,7 @@ def forgotten(store, state, now):
                      "ORDER BY started DESC, id DESC LIMIT 1", state["character"], state["run"])
     if not done or now - done["ended"] > RECENT:
         return None
-    for table in ("readings", "hauls"):
-        if store.row(f"SELECT 1 FROM {table} WHERE character=? AND at>=?", state["character"], done["ended"]):
-            return None
+    table = "hauls" if capped(store, state["character"]) else "readings"
+    if store.row(f"SELECT 1 FROM {table} WHERE character=? AND at>=?", state["character"], done["ended"]):
+        return None
     return Forgotten(entry(store, state["run"]) if state["run"] else done["ended"], left)

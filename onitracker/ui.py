@@ -9,6 +9,7 @@ import tkinter as tk
 from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
+from typing import NamedTuple
 
 from . import __version__, capture, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, stats
 from .overlay import Overlay
@@ -83,6 +84,12 @@ def day_name(at):
     return f"{WEEKDAYS[day.weekday()]} {day.day} {MONTHS[day.month - 1]} {day.year}"
 
 
+class Alert(NamedTuple):
+    title: str
+    detail: str
+    since: float  # pour ne sonner qu'une fois
+
+
 class App:
     def __init__(self, root, folder):
         self.root, self.folder = root, folder
@@ -97,7 +104,8 @@ class App:
         self.message = ("", DIM)
         self.open = False  # loot affiché en entier
         self.priced = 0    # dernière demande de prix
-        self.reminded = 0  # dernier oubli signalé par un son
+        self.reminded = 0  # dernière alerte signalée par un son
+        self.no_xp = 0     # dernier relevé, s'il a vu l'inventaire mais pas l'XP
         self.log_error = ""
         self.scanning = False
         self.images = {name: self.image(name) for name in ("map", "hideout", "logo", "classes")}
@@ -190,10 +198,15 @@ class App:
             self.draw()
         self.root.after(20 if more else 1000, self.tick)
 
-    def forgotten(self, way):
-        """Oubli à signaler de cette façon, si elle est choisie dans Paramètres."""
-        if way in self.store.get("reminders", [*REMINDERS]):
-            return reminder.forgotten(self.store, self.tracker.state, self.now())
+    def alert(self, way):
+        """Relevé oublié ou sans XP, à signaler de cette façon si elle est choisie dans Paramètres."""
+        if way not in self.store.get("reminders", [*REMINDERS]):
+            return None
+        due = reminder.forgotten(self.store, self.tracker.state, self.now())
+        if self.no_xp and (self.no_xp >= due.since if due else time.time() - self.no_xp < 30):
+            return Alert("XP manquante", f"Survole la barre d'XP et refais {self.store.get('key', 'F2')}", self.no_xp)
+        if due:
+            return Alert(self.words(), f"Encore {due.left:.0f} s pour la map d'avant" if due.left else "", due.since)
 
     def words(self):
         """Texte du rappel, au choix du joueur."""
@@ -201,14 +214,14 @@ class App:
 
     def remind(self):
         """Un son au moment de l'oubli, pas pour un ancien au lancement ; un texte sur le jeu tant qu'il dure."""
-        due = self.forgotten("sound")
-        if due and due.since != self.reminded and time.time() - due.since < 15:
-            self.reminded = due.since
+        alert = self.alert("sound")
+        if alert and alert.since != self.reminded and time.time() - alert.since < 15:
+            self.reminded = alert.since
             capture.play(ASSETS / "rappel.wav")
-        due = self.forgotten("overlay")
-        place = due and capture.front()
+        alert = self.alert("overlay")
+        place = alert and capture.front()
         if place:
-            self.overlay.show(self.words(), f"Encore {due.left:.0f} s pour la map d'avant" if due.left else "", place[1])
+            self.overlay.show(alert.title, alert.detail, place[1])
         else:
             self.overlay.hide()
 
@@ -247,6 +260,8 @@ class App:
             ignored = self.store.get("ignored", [])
             kept = [pile for pile in piles if pile.slot not in ignored] if isinstance(piles, list) else []
             when = reminder.moment(self.store, character, at)
+            unread = isinstance(piles, list) and not isinstance(total, int)
+            self.no_xp = at if unread and not reminder.capped(self.store, character) else 0
             with self.store.db:
                 if isinstance(total, int):
                     self.record_xp(character, when, total)
@@ -457,16 +472,15 @@ class App:
             status, color = "EN PAUSE", GOLD
         elif state["afk"]:
             status, color = "AFK · hors temps de jeu", COLORS["afk"]
-        due = self.forgotten("banner")
-        if due:
-            status = f"{title} · encore {due.left:.0f} s pour la map d'avant" if due.left else f"{status} · {title}"
-            title, color = self.words(), RED
+        alert = self.alert("banner")
+        if alert:
+            status, title, color = alert.detail or f"{status} · {title}", alert.title, RED
         self.box(20, 94, self.width, 116)
         picture = self.images["map" if kind == "map" else "hideout"]
         self.canvas.create_image(self.px(19 + self.width), self.px(95), image=picture, anchor="ne")
         self.canvas.create_oval(*map(self.px, (36, 111, 44, 119)), fill=color, width=0)
         self.text(52, 107, status, 9, color, True)
-        self.text(36, 126, title, 16, RED if due else TEXT, True, width=self.width - 120)
+        self.text(36, 126, title, 16, RED if alert else TEXT, True, width=self.width - 120)
         live = self.store.row("SELECT run,kind,started FROM stays WHERE id=?", state["stay"])
         seconds = None
         if live and live["run"] and live["kind"] != "afk":
@@ -876,10 +890,11 @@ class Settings(Form):
         self.key = self.choice(capture.KEYS, self.change_key)
         self.key.set(self.store.get("key", "F2"))
         self.note("En jeu, ouvre ton inventaire, survole la barre d'XP et appuie sur cette touche : une fois avant la "
-                  "première map, puis au retour de chaque map, avant de ranger ton loot. Un seul des deux suffit aussi.")
+                  "première map, puis au retour de chaque map, avant de ranger ton loot. S'il voit ton inventaire mais pas l'XP, il te le signale : ton loot est déjà noté, "
+                  "refais juste l'appui en survolant la barre.")
 
         self.title("Rappel en sortie de map")
-        self.note("Quand tu quittes une map sans faire de relevé, OniTracker te prévient avec :")
+        self.note("Quand tu quittes une map sans faire de relevé, ou que l'XP manque, OniTracker te prévient avec :")
         chosen = self.store.get("reminders", [*REMINDERS])
         self.reminders = {way: self.check(label, way in chosen, lambda way=way: self.change_reminders(way))
                           for way, label in REMINDERS.items()}
