@@ -1,7 +1,6 @@
 """Client.txt : le trouver, le lire en lecture seule, en extraire les quelques lignes utiles."""
 
 import re
-import string
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
@@ -82,14 +81,21 @@ def last_launch(path):
     return 0
 
 
+def steam_libraries():
+    """Dossiers où Steam installe ses jeux, d'après sa propre liste."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as key:
+            steam = Path(winreg.QueryValueEx(key, "SteamPath")[0])
+        listed = (steam / "steamapps" / "libraryfolders.vdf").read_text(encoding="utf-8")
+    except OSError:  # Steam n'est pas installé
+        return []
+    return [Path(folder.replace("\\\\", "\\")) / "steamapps" / "common" for folder in re.findall(r'"path"\s+"(.+)"', listed)]
+
+
 def find():
-    """Chercher Client.txt aux emplacements habituels de Steam et du client GGG."""
-    folders = ("Program Files (x86)/Steam/steamapps/common", "Program Files/Steam/steamapps/common",
-               "SteamLibrary/steamapps/common", "Steam/steamapps/common", "Games/Steam/steamapps/common",
-               "Program Files (x86)/Grinding Gear Games", "Program Files/Grinding Gear Games")
-    for drive in string.ascii_uppercase[2:]:
-        for folder in folders:
-            path = Path(f"{drive}:/{folder}/Path of Exile 2/logs/Client.txt")
-            if path.is_file():
-                return str(path)
-    return ""
+    """Chercher Client.txt dans les bibliothèques Steam, puis à l'emplacement habituel du client GGG."""
+    folders = [*steam_libraries(), *(Path(f"{drive}:/{programs}/Grinding Gear Games") for drive in "CDEF"
+                                     for programs in ("Program Files (x86)", "Program Files"))]
+    paths = (folder / "Path of Exile 2" / "logs" / "Client.txt" for folder in folders)
+    return next((str(path) for path in paths if path.is_file()), "")

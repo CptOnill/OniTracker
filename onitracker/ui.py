@@ -34,6 +34,7 @@ REDUCED = {None: "La valeur totale seulement"} | {
 REMINDERS = {"sound": "Un son", "overlay": "Un texte par-dessus le jeu", "banner": "Un texte dans le bandeau d'OniTracker"}
 OWN_SOUND = "son-perso.wav"  # copie du fichier choisi par le joueur, dans ses données
 PICK_SOUND = "Choisir un fichier .wav…"
+DAYS = 30  # jours affichés d'abord dans l'historique, puis à chaque demande
 WORDS = 26  # longueur du rappel qui tient sur une ligne du bandeau
 EXAMPLE = [loot.Pile(0, name, b"", count) for name, count in (("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25))]
 
@@ -105,6 +106,7 @@ class App:
         self.hotkey = None
         self.scale = root.winfo_fpixels("1i") / 96
         self.page, self.period, self.day, self.viewed = "mapping", "session", None, None
+        self.days = DAYS   # jours affichés dans l'historique
         self.message = ("", DIM)
         self.open = False  # loot affiché en entier
         self.priced = 0    # dernière demande de prix
@@ -524,7 +526,7 @@ class App:
         for page, title in PAGES:
             here = page == self.page
             item = self.text(x, 56, title, 11, TEXT if here else DIM, here,
-                             click=lambda page=page: self.go(page=page, day=None, viewed=None))
+                             click=lambda page=page: self.go(page=page, day=None, viewed=None, days=DAYS))
             right = self.canvas.bbox(item)[2]
             if here:
                 self.canvas.create_rectangle(self.px(x), self.px(80), right, self.px(82), fill=GREEN, width=0)
@@ -572,8 +574,8 @@ class App:
         if self.period == "today":
             start, end = stats.day_bounds(time.time())
         else:
-            periods = stats.sessions(self.store, character, now)
-            start, end = (periods[-1][0], now + 1) if periods else (now, now + 1)
+            period = stats.last_session(self.store, character, now)
+            start, end = period[0] if period else now, now + 1
             readings = self.store.row("SELECT min(at) AS at FROM readings WHERE character=? AND at>=?",
                                       character, start - 60)
             start = min(start, readings["at"] or start)
@@ -751,8 +753,8 @@ class App:
             self.text(20, y, "‹ " + self.character(self.viewed)["name"], 10, GREEN,
                       click=lambda: self.go(page="character"))
             y += 28
-        first = y
-        for start, end, seconds, maps in stats.days(self.store, character, now):
+        days = stats.days(self.store, character, now)
+        for start, end, seconds, maps in days[:self.days]:
             click = lambda start=start, end=end: self.go(day=(start, end))
             data, reached = stats.summarize(self.store, character, start, end, now), stats.reached(self.store, character, start, end)
             self.box(20, y, self.width, 82, click=click)
@@ -771,7 +773,13 @@ class App:
                 self.text(x, y + 36, label, 8, DIM, click=click)
                 self.text(x, y + 52, value, 10, color, click=click)
             y += 90
-        if y == first:
+        if len(days) > self.days:
+            def more():
+                self.days += DAYS
+                self.draw()
+            self.button(20, y, self.width, f"Afficher {plural(min(DAYS, len(days) - self.days), 'jour')} de plus", more)
+            y += 36
+        if not days:
             self.text(20, y, "Tes journées de jeu apparaîtront ici.", 11, DIM)
         return y + 20
 
@@ -855,7 +863,7 @@ class App:
             x += w + 8
         y += 40
 
-        data = stats.summarize(self.store, who, 0, now + 1, now)
+        data = stats.summarize(self.store, who, 0, now + 1, now, looted=False)
         y = self.cards(y, (("Temps de jeu", duration(data.seconds), TEXT), ("Maps", str(len(data.runs)), TEXT),
                            ("Morts", str(data.deaths), TEXT), ("Temps en map", duration(data.kinds["map"]), GREEN),
                            ("Moyenne par map", clock(data.average), TEXT),
@@ -884,7 +892,7 @@ class App:
 
     def delete(self, character):
         who, now = character["id"], self.now()
-        data = stats.summarize(self.store, who, 0, now + 1, now)
+        data = stats.summarize(self.store, who, 0, now + 1, now, looted=False)
         readings = self.store.row("SELECT count(*) AS n FROM readings WHERE character=?", who)["n"]
         if messagebox.askyesno(
                 "Supprimer ce personnage ?",

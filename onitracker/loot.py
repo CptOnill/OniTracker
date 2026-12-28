@@ -75,13 +75,16 @@ def names(store, text=""):
 
 
 HAULS = ("SELECT hauls.id, hauls.at, stays.id AS stay, started AS entered, stays.run FROM hauls JOIN stays ON stays.id=("
-         "SELECT id FROM stays WHERE character=hauls.character AND run IS NOT NULL AND started<=hauls.at "
+         "SELECT id FROM stays WHERE character=hauls.character AND run IS NOT NULL AND kind!='afk' AND started<=hauls.at "
          "ORDER BY started DESC, id DESC LIMIT 1) WHERE hauls.character=? AND ")
+ENTRY = "(SELECT min(started) FROM stays WHERE character=? AND run IS NOT NULL AND kind!='afk' AND started>=?)"
 
 
 def between(store, character, start, end):
     """Relevés des maps jouées dans la période, dans l'ordre."""
-    return [Haul(**row) for row in store.rows(HAULS + "started>=? AND started<? ORDER BY at", character, start, end)]
+    return [Haul(**row) for row in store.rows(
+        f"{HAULS} hauls.at>={ENTRY} AND hauls.at<coalesce({ENTRY},?) ORDER BY hauls.at",
+        character, character, start, character, end, float("inf"))]
 
 
 def read(store, haul):

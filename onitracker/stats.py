@@ -11,6 +11,8 @@ from .game import next_level
 SESSION_GAP = 30 * 60  # une coupure plus longue commence une nouvelle session, même après un plantage
 CLOSED_GAP = 5 * 60    # il suffit de celle-ci si le joueur a fermé le jeu
 KINDS = ("map", "hideout", "town", "other")
+# Dernier moment commencé avant une heure : ceux d'avant sont finis, inutile de relire des mois de jeu.
+LAST = "coalesce((SELECT max(started) FROM stays WHERE character=? AND started<=?),0)"
 
 
 class Run(NamedTuple):
@@ -51,8 +53,8 @@ def sessions(store, character, now, since=0, until=float("inf")):
     result = []
     closes = [row["at"] for row in store.rows("SELECT at FROM closes WHERE at>=? ORDER BY at", since)]
     for started, ended in store.db.execute(
-            "SELECT started, coalesce(ended,?) FROM stays WHERE character=? AND kind!='afk' AND coalesce(ended,?)>=? "
-            "AND started<=? ORDER BY started", (now, character, now, since, until)):
+            f"SELECT started, coalesce(ended,?) FROM stays WHERE character=? AND started>={LAST} AND kind!='afk' "
+            "AND coalesce(ended,?)>=? AND started<=? ORDER BY started", (now, character, character, since, now, since, until)):
         before = result[-1][1] if result else 0
         close = bisect_left(closes, before)
         closed = min(closes[close], started) if close < len(closes) else started
@@ -63,10 +65,18 @@ def sessions(store, character, now, since=0, until=float("inf")):
     return result
 
 
+def last_session(store, character, now):
+    """Bornes de la dernière session, ou None."""
+    last = store.row("SELECT max(started) AS at FROM stays WHERE character=? AND kind!='afk'", character)["at"]
+    return last and sessions(store, character, now, last - 2 * 86400)[-1]
+
+
 def session(periods, at):
     """La session la plus proche, car un relevé peut suivre une pause ou une mise en AFK."""
     away = lambda period: max(period[0] - at, at - period[1], 0)
-    return min((period for period in periods if away(period) <= SESSION_GAP), key=away, default=None)
+    after = bisect_right(periods, at, key=lambda period: period[0])
+    return min((period for period in periods[max(after - 1, 0):after + 1] if away(period) <= SESSION_GAP), key=away,
+               default=None)
 
 
 def gains(store, character, start, end, periods):
@@ -81,8 +91,8 @@ def gains(store, character, start, end, periods):
     for a, b in zip(readings, readings[1:]):
         period, since = session(periods, b["at"]), a["at"]
         if period and period != session(periods, since) and not store.row(
-                "SELECT 1 FROM stays WHERE character=? AND kind IN ('map','other') AND started<? AND ended>?",
-                character, period[0], since):
+                f"SELECT 1 FROM stays WHERE character=? AND started>={LAST} AND kind IN ('map','other') AND started<? "
+                "AND ended>?", character, character, since, period[0], since):
             since = period[0]
         if since >= start and period and period == session(periods, since):
             result.append((since, b["at"], b["total"] - a["total"]))
@@ -117,12 +127,14 @@ def alone(rows, pairs):
             and maps[span[0]] == 1 and starts[span[0]] <= row["first"] and row["last"] <= ends[span[0]]}
 
 
-def summarize(store, character, start, end, now):
+def summarize(store, character, start, end, now, looted=True):
+    """Bilan d'une période. looted=False évite de relire tout le loot quand il n'est pas affiché."""
     periods = sessions(store, character, now, start - SESSION_GAP, end + SESSION_GAP)
     pairs = gains(store, character, start, end, periods)
     kinds = dict.fromkeys((*KINDS, "afk"), 0.0)
-    for stay in store.rows("SELECT run, kind, started, coalesce(ended,?) AS ended FROM stays "
-                           "WHERE character=? AND started<? AND coalesce(ended,?)>?", now, character, end, now, start):
+    for stay in store.rows("SELECT run, kind, started, coalesce(ended,?) AS ended FROM stays WHERE character=? "
+                           f"AND started>={LAST} AND started<? AND coalesce(ended,?)>?",
+                           now, character, character, start, end, now, start):
         kind = "map" if stay["run"] and stay["kind"] != "afk" else stay["kind"]
         kinds[kind] += max(0, min(stay["ended"], end) - max(stay["started"], start))
 
@@ -133,12 +145,14 @@ def summarize(store, character, start, end, now):
         "FROM runs JOIN stays ON run=runs.id WHERE runs.character=? AND runs.id IN "
         "(SELECT run FROM stays WHERE character=? AND started>=? AND started<?) GROUP BY runs.id "
         "HAVING first>=? AND first<? ORDER BY first DESC", now, now, character, character, start, end, start, end)
-    hauls = loot.between(store, character, start, end)
+    hauls = loot.between(store, character, start, end) if looted else []
     gained = loot.gains(store, character, hauls)
-    runs, earned = [], alone(rows, pairs)
+    runs, earned, found = [], alone(rows, pairs), {}
+    for gain in gained:
+        found.setdefault(gain[0], []).append(gain)
     for row in rows:
         runs.append(Run(row["id"], row["name"], row["level"], row["deaths"], row["first"], row["last"],
-                        row["seconds"], earned.get(row["id"]), loot.total([gain for gain in gained if gain[0] == row["id"]])))
+                        row["seconds"], earned.get(row["id"]), loot.total(found.get(row["id"], []))))
     finished = [row["seconds"] for row in rows if not row["live"]]
 
     xp = sum(gain for _, _, gain in pairs) if pairs else None

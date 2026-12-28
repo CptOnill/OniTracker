@@ -254,6 +254,16 @@ class Calculations(Case):
     def test_a_long_crash_ends_the_session(self):
         self.assertEqual(self.sessions_after(1900, "derniere ligne"), 2)
 
+    def test_last_session_is_the_last_of_all(self):
+        self.assertIsNone(stats.last_session(self.store, 2, START))
+        for at in (0, 10000, 90000, 300000):
+            self.log.zone(at, 200 + at, "MapA", "Map 1")
+            self.log.home(at + 300)
+            self.log.line(at + 400, "Closing game cleanly")
+        self.poll()
+        now = START + 300500
+        self.assertEqual(stats.last_session(self.store, 1, now), stats.sessions(self.store, 1, now)[-1])
+
     def test_afk_before_a_short_closing_keeps_the_session(self):
         self.log.open(0)
         self.log.home(0)
@@ -423,6 +433,21 @@ class Loot(Case):
         self.haul(4000, (self.exalted, 1))
         self.assertEqual(self.summary(4100).loot_seconds, 3600)
 
+    def test_loot_read_after_the_game_repeats_a_long_afk(self):
+        self.log.zone(400, 110, "MapB", "Map 2")
+        self.log.line(450, ": AFK mode is now ON. Autoreply")
+        self.log.line(4000, ": AFK mode is now ON. Autoreply")
+        self.poll()
+        self.haul(4100, (self.exalted, 1))
+        self.assertEqual(self.summary(4200).loot_seconds, 3700)
+
+    def test_loot_of_a_map_left_at_once(self):
+        self.log.zone(400, 110, "MapB", "Map 2")
+        self.log.zone(401, 111, "MapC", "Map 3")
+        self.poll()
+        self.haul(reminder.moment(self.store, 1, START + 410) - START, (self.exalted, 1))
+        self.assertGreater(self.summary(500).loot_seconds, 0)
+
     def test_returning_to_the_same_map_keeps_the_time(self):
         self.haul(110, (self.exalted, 3))
         self.log.zone(400, 101, "MapA", "Map 1")
@@ -534,7 +559,7 @@ class Loot(Case):
         self.log.zone(400, 110, "MapB", "Map 2")
         self.assertEqual(self.due(420), (START + 300, START + 400, 40))
         self.assertIsNone(self.due(461))
-        self.assertEqual(reminder.moment(self.store, 1, START + 420), START + 399)
+        self.assertEqual(reminder.moment(self.store, 1, START + 420), START + 399.5)
         self.assertEqual(reminder.moment(self.store, 1, START + 461), START + 461)
         self.haul(399, (self.exalted, 2))
         self.read_xp(399, 500)

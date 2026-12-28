@@ -35,7 +35,7 @@ def moment(store, character, at):
     stay = store.row("SELECT run FROM stays WHERE character=? AND started<=? ORDER BY started DESC, id DESC LIMIT 1",
                      character, at)
     if stay and stay["run"] and at - entry(store, stay["run"]) < GRACE:
-        return entry(store, stay["run"]) - 1
+        return entry(store, stay["run"]) - .5  # le journal ne compte qu'en secondes entières
     return at
 
 

@@ -3,6 +3,7 @@
 import re
 import urllib.request
 import zipfile
+from functools import cache
 from http.client import HTTPException
 from multiprocessing.pool import ThreadPool
 from pathlib import Path
@@ -15,6 +16,7 @@ LIKE, CLEAR = .65, .8        # ressemblance minimale ; écart maximal avec l'ic�
 TIERS = {0: "", 2: "Greater ", 3: "Perfect "}  # « II » et « III » en bas à droite de la case
 
 
+@cache
 def catalog():
     """Objets connus de cette version d'OniTracker : (nom, adresse de l'icône)."""
     text = (Path(__file__).parent / "data" / "noms.txt").read_text(encoding="utf-8")
