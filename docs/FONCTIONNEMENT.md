@@ -5,7 +5,7 @@
 - Seuls les objets qui affichent une quantité sont comptés (currency et autres piles). Les équipements, joyaux et tablettes ne le sont pas.
 - Un objet est reconnu et nommé seul, en comparant ton inventaire aux icônes du jeu, téléchargées une fois au premier lancement. En cas de doute, l'objet reste « À nommer » : clique dessus et choisis dans la liste. C'est le cas de certaines essences, dont les icônes ne diffèrent que par une nuance : elles peuvent même être réunies sur une seule ligne.
 - La liste des objets suit les versions d'OniTracker : après une mise à jour, seules les nouvelles icônes sont téléchargées. D'ici là, un objet ajouté par le jeu peut prendre le nom d'un objet très ressemblant.
-- La partie Loot est réduite à sa valeur estimée. **Tout afficher** montre chaque objet. Dans **Paramètres**, **Affichage du loot** permet d'y ajouter les objets qui valent au moins un certain prix pièce, avec un exemple.
+- La partie Loot est réduite à sa valeur estimée. **Tout afficher** montre chaque objet. Dans **Paramètres**, **Affichage du loot** permet d'y ajouter les piles qui valent au moins un certain prix, avec un exemple.
 - La valeur est une estimation aux derniers prix de poe.ninja, dans la ligue softcore en cours, avec leur date affichée. Un objet sans prix n'est pas compté, et leur nombre est indiqué.
 - Une quantité illisible s'affiche « ? » : clique dessus pour la saisir.
 - Dans **Paramètres**, clique sur les cases où tu gardes toujours les mêmes piles pour les ignorer.

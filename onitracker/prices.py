@@ -68,16 +68,22 @@ def worth(piles):
 
 
 def precious(piles, least):
-    """Objets dont un exemplaire vaut au moins ce prix, du plus cher au moins cher."""
-    chaos = current().chaos
-    return sorted((pile for pile in piles if chaos.get(pile.name, -1) >= least), key=lambda pile: -chaos[pile.name])
+    """Piles qui valent au moins ce prix, de la plus chère à la moins chère."""
+    return sorted((pile for pile in piles if (value(pile) or 0) >= least), key=lambda pile: -value(pile))
+
+
+def amount(number, unit):
+    if 0 < number < .01:
+        return f"< 0,01 {unit}"
+    digits = 0 if number >= 100 else 1 if number >= 1 or not number else 2
+    return f"{number:,.{digits}f} {unit}".replace(",", " ").replace(".", ",").replace(",0 ", " ")
 
 
 def show(chaos):
     """En divines dès que la somme en vaut une, sinon en chaos."""
-    if 0 < chaos < .01:
-        return "< 0,01 chaos"
     divine = current().chaos["Divine Orb"]
-    amount, unit = (chaos / divine, "div") if chaos >= divine else (chaos, "chaos")
-    digits = 0 if amount >= 100 else 1 if amount >= 1 or not amount else 2
-    return f"{amount:,.{digits}f} {unit}".replace(",", " ").replace(".", ",").replace(",0 ", " ")
+    return amount(chaos / divine, "div") if chaos >= divine else amount(chaos, "chaos")
+
+
+def both(chaos):
+    return f"{amount(chaos, 'chaos')} / {amount(chaos / current().chaos['Divine Orb'], 'div')}"

@@ -26,7 +26,7 @@ WEEKDAYS = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 FONT = "Segoe UI"
 REDUCED = {None: "La valeur totale seulement"} | {
-    least: f"La valeur totale, et les objets valant au moins {least:g} chaos pièce".replace(".", ",")
+    least: f"La valeur totale, et les piles valant au moins {least:g} chaos".replace(".", ",")
     for least in (.1, .5, 1, 5, 10, 20, 100)}
 EXAMPLE = [loot.Pile(0, name, b"", count) for name, count in (("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25))]
 
@@ -514,7 +514,7 @@ class App:
         y += 28
         self.box(20, y, self.width, 58, click=toggle)
         self.text(32, y + 8, f"Valeur estimée · {plural(len(data.loot), 'objet')}", 9, DIM, click=toggle)
-        self.text(32, y + 25, prices.show(total.chaos), 15, GOLD, True, click=toggle)
+        self.text(32, y + 25, prices.both(total.chaos), 15, GOLD, True, click=toggle)
         incomplete = sum(pile.count is None or not pile.name for pile in data.loot)
         self.text(right - 12, y + 8, f"Prix du {datetime.fromtimestamp(prices.current().at):%d/%m à %H:%M}", 9, DIM, anchor="ne", click=toggle)
         self.text(right - 12, y + 31, f"{plural(incomplete, 'objet')} à compléter" if incomplete else
@@ -536,7 +536,7 @@ class App:
             self.text(x + 48, top + 5, pile.count or "?", 12, TEXT if pile.count else GOLD, True, click=click)
             self.text(x + 48, top + 25, pile.name or "À nommer", 9, DIM if pile.name else GOLD, click=click)
             if prices.value(pile) is not None:
-                self.text(x + w - 10, top + 8, prices.show(prices.value(pile)), 9, GOLD, anchor="ne", click=click)
+                self.text(x + w - 10, top + 8, prices.both(prices.value(pile)), 9, GOLD, anchor="ne", click=click)
         return y + (len(piles) + 1) // 2 * 52 + 12
 
     def precious(self, piles):

@@ -329,7 +329,18 @@ class Loot(Case):
         self.assertEqual(prices.worth([chaos, other, unread]), (3, 2))
         self.assertEqual(prices.show(3), "3 chaos")
         self.assertEqual(prices.show(prices.current().chaos["Divine Orb"] * 2.5), "2,5 div")
-        self.assertEqual(prices.precious([other, chaos], 1), [chaos])
+
+    def test_loot_is_shown_in_both_currencies(self):
+        divine = prices.current().chaos["Divine Orb"]
+        self.assertEqual(prices.both(divine * 10), f"{prices.amount(divine * 10, 'chaos')} / 10 div")
+        self.assertEqual(prices.both(divine / 1000), "0,02 chaos / < 0,01 div")
+        self.assertEqual(prices.both(0), "0 chaos / 0 div")
+
+    def test_the_whole_pile_decides_whether_it_is_precious(self):
+        few, many, unread, other = (loot.Pile(1, name, b"", count) for name, count in
+                                    (("Chaos Orb", 3), ("Chaos Orb", 12), ("Divine Orb", None), ("Objet sans prix", 50)))
+        self.assertEqual(prices.precious([few, unread, many, other], 10), [many])
+        self.assertEqual(prices.precious([few, many], 1), [many, few])
 
     def test_prices_without_a_divine_are_refused(self):
         self.assertEqual(prices.parse("5\tLigue\nDivine Orb\t20\n"), (5, "Ligue", {"Divine Orb": 20}))
