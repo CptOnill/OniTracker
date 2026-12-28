@@ -56,7 +56,7 @@ mkdir "$ocr\tessdata" -Force
 curl.exe -L -o "$ocr\tessdata\eng.traineddata" https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata
 ```
 
-Double-clique ensuite sur `OniTracker.cmd`. Tests, sans le jeu : `py -3.12 -m unittest`. L'installeur est construit par `.github/workflows/installeur.yml`.
+Double-clique ensuite sur `OniTracker.exe`, qui lance le code du dossier (sa source est dans `lanceur/`). Tests, sans le jeu : `py -3.12 -m unittest`. L'installeur est construit par `.github/workflows/installeur.yml`.
 
 ## Licence
 
