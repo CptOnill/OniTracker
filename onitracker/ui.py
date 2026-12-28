@@ -114,6 +114,8 @@ class App:
         self.scanning = False
         self.stale = True  # du nouveau à afficher
         self.drawn = 0     # dernier affichage
+        self.loading = True  # avant le suivi : choix du personnage et rattrapage du journal
+        self.behind = 0      # retard à rattraper dans le journal, en octets
         self.images = {name: self.image(name) for name in ("map", "hideout", "logo", "classes")}
 
         root.title(f"OniTracker - Version {__version__}")
@@ -139,11 +141,12 @@ class App:
 
         if not self.store.get("log"):
             self.save(log=gamelog.find())
-        if not self.tracker.state["character"]:
-            self.page = "character"
+        several = len(self.store.rows("SELECT id FROM characters")) > 1
+        self.picked = None if several else self.tracker.state["character"]
+        self.waiting = several  # il reste à dire qui joue
         self.listen()
         self.complete_library()
-        self.tick()
+        self.catch_up()
 
     def px(self, value):
         return round(value * self.scale)
@@ -172,11 +175,73 @@ class App:
 
     def close(self):
         self.save(geometry=self.root.geometry())
+        self.root.withdraw()  # une lecture en cours peut retarder la suite
         if self.form:
             self.form.destroy()
         self.mute()
         self.store.db.close()
         self.root.destroy()
+
+    # -- Lancement ------------------------------------------------------------
+
+    def catch_up(self):
+        """Rattraper le journal, puis attendre le choix du personnage.
+
+        Ce qui précède le lancement reste au dernier personnage joué, sauf la connexion en cours, que play() donne à
+        celui qui est choisi. Ce qui s'écrit ensuite n'est lu qu'après le choix.
+        """
+        path, self.left = self.store.get("log"), 0
+        try:
+            if path and self.tracker.poll(path):
+                self.left = max(1, os.path.getsize(path) - self.tracker.state["offset"])
+        except OSError:  # tick() le signalera
+            pass
+        self.behind = max(self.behind, self.left)
+        if self.left:
+            if time.time() - self.drawn > .1:
+                self.draw()
+            self.root.after(1, self.catch_up)
+        elif self.waiting:
+            self.draw()
+        else:
+            self.begin()
+
+    def pick(self, character):
+        self.picked, self.waiting = character, False
+        if self.left:
+            self.draw()
+        else:
+            self.begin()
+
+    def begin(self):
+        """Commencer le suivi avec le personnage choisi."""
+        self.loading = False
+        if self.picked:
+            self.tracker.play(self.picked)
+        self.__dict__.update(page="mapping" if self.picked else "character", viewed=None)
+        self.canvas.configure(cursor="")
+        self.tick()
+
+    def draw_loading(self):
+        """Une ligne par personnage, le dernier joué d'abord, et l'avancement du journal s'il est en retard."""
+        y, last = 72, self.tracker.state["character"]
+        if self.waiting:
+            self.text(20, y, "Qui joues-tu ?", 16, TEXT, True)
+            self.text(20 + self.width, y + 6, "+ Ajouter", 10, GREEN, anchor="ne", click=lambda: CharacterForm(self))
+            y += 40
+            for row in self.store.rows("SELECT * FROM characters ORDER BY id IS NOT ?, level DESC, name", last):
+                self.person(y, row["name"], row["title"], row["league"], row["level"],
+                            "Continuer" if row["id"] == last else "Jouer", lambda row=row: self.pick(row["id"]),
+                            outline=GREEN if row["id"] == last else LINE)
+                y += 54
+            y += 8
+        if self.left:
+            share = 1 - self.left / self.behind
+            self.text(20, y, f"Lecture du journal du jeu… {share:.0%}".replace("%", " %"), 10, DIM)
+            self.bar(20, y + 24, self.width, 6, LINE)
+            self.bar(20, y + 24, self.width * share, 6, GREEN)
+            y += 40
+        return y
 
     # -- Suivi ----------------------------------------------------------------
 
@@ -195,7 +260,7 @@ class App:
             self.log_error = "" if path else "Indique l'emplacement de Client.txt dans Paramètres"
         except OSError:
             self.log_error = "Client.txt est introuvable : vérifie son emplacement dans Paramètres"
-        while not self.results.empty():
+        while not more and not self.results.empty():  # un relevé va à la map jouée à ce moment : lire d'abord le journal
             action, values = self.results.get()
             action(*values)
             self.stale = True
@@ -435,8 +500,13 @@ class App:
         self.stale, self.drawn = False, time.time()
         self.canvas.delete("all")
         self.width = max(400, self.canvas.winfo_width() / self.scale) - 40  # largeur utile, marges de 20
-        character = self.character()
         self.canvas.create_image(self.px(18), self.px(11), image=self.images["logo"], anchor="nw")
+        bottom = self.draw_loading() if self.loading else self.draw_page()
+        self.canvas.configure(scrollregion=(0, 0, 1, max(self.px(bottom + 16), self.canvas.winfo_height())))
+
+    def draw_page(self):
+        """Personnage joué, onglets et page affichée. Renvoie le bas de la page."""
+        character = self.character()
         if character:
             show = lambda: self.go(page="character", viewed=None)
             level = f" · {character['level']}" if character["level"] else ""
@@ -467,7 +537,7 @@ class App:
             bottom = 140
         else:
             bottom = self.draw_mapping(character["id"])
-        self.canvas.configure(scrollregion=(0, 0, 1, max(self.px(bottom + 16), self.canvas.winfo_height())))
+        return bottom
 
     def character(self, character=None):
         """Le personnage demandé, sinon celui qui est joué."""
@@ -739,8 +809,8 @@ class App:
         item = self.text(20, y + 2, note.strip(), 9, DIM, width=self.width)
         return self.canvas.bbox(item)[3] / self.scale + 8 if note else y
 
-    def person(self, y, name, title, detail, level, mark, click, shift=0):
-        self.box(20, y, self.width, 46, click=click)
+    def person(self, y, name, title, detail, level, mark, click, shift=0, outline=LINE):
+        self.box(20, y, self.width, 46, outline=outline, click=click)
         self.picture(32, y + 11, self.emblem(title, "chip"), click)
         self.text(66, y + 6, name, 10, TEXT, True, click=click)
         self.text(66, y + 25, f"{title} · {detail}" if title else detail, 9, DIM, click=click)

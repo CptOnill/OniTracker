@@ -28,7 +28,7 @@ Télécharge ensuite ce dépôt et double-clique sur `OniTracker.cmd`.
 ## Utiliser
 
 1. Dans **Personnage**, ajoute les tiens, avec leur nom **exact** en jeu. Si aucun n'est proposé, choisis `Client.txt` dans **Paramètres** (dossier `logs` du jeu).
-2. Joue : les maps sont suivies seules, et l'application rattrape ce qui s'est passé quand elle était fermée.
+2. Au lancement, clique sur celui que tu joues. Joue : les maps sont suivies seules, et l'application rattrape ce qui s'est passé quand elle était fermée.
 3. Pour l'XP et le loot, ouvre ton inventaire, survole la barre d'XP et appuie sur **F2** (à changer dans Paramètres si tu veux). Fais-le une fois avant la première map, puis au retour de chaque map, avant de ranger. **Annuler** supprime le dernier relevé.
 
 L'infobulle d'XP doit être en anglais (`Current Exp: … / Next Level: …`). La lecture s'adapte à la définition du jeu. Le loot demande au moins 900 pixels de haut.

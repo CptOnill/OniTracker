@@ -3,14 +3,15 @@
 import re
 import string
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple
 
-BLOCK = 1024 * 1024
+BLOCK = 256 * 1024  # assez court pour que la fenêtre reste fluide entre deux blocs
 OPENING = b"***** LOG FILE OPENING *****"
 
 LINE = re.compile(r"(\d{4}/\d\d/\d\d \d\d:\d\d:\d\d) (?:\d+ \w+ \[\w+ Client \d+\] )?(.*)")
-PATTERNS = [(kind, re.compile(pattern, re.I)) for kind, pattern in (
+EVENT = re.compile("|".join(f"(?P<{kind}>{pattern})" for kind, pattern in (  # un seul essai par ligne : le journal en a des milliers
     ("open", r"\*+ LOG FILE OPENING \*+"),
     ("close", r"Closing game \w+"),
     ("login", r"Async Connecting to \S*login\S*"),
@@ -22,7 +23,7 @@ PATTERNS = [(kind, re.compile(pattern, re.I)) for kind, pattern in (
     ("afk_off", r": AFK mode is now OFF\..*"),
     ("level", r": (\S+) \(([^)]+)\) is now level (\d+)"),
     ("death", r": (\S+) has been slain\."),
-)]
+)), re.I)
 
 
 class Event(NamedTuple):
@@ -31,19 +32,26 @@ class Event(NamedTuple):
     values: tuple = ()
 
 
+@lru_cache(1)
+def moment(text):
+    """Heure d'une ligne, ou None. Les lignes d'une même seconde se suivent."""
+    try:
+        return datetime.strptime(text, "%Y/%m/%d %H:%M:%S").timestamp()
+    except ValueError:
+        return None
+
+
 def parse(line):
     """Transformer une ligne en événement. Le texte des autres lignes n'est jamais conservé."""
     match = LINE.fullmatch(line)
-    if not match:
+    at = match and moment(match[1])
+    if at is None:
         return None
-    try:
-        at = datetime.strptime(match[1], "%Y/%m/%d %H:%M:%S").timestamp()
-    except ValueError:
-        return None
-    for kind, pattern in PATTERNS:
-        if found := pattern.fullmatch(match[2]):
-            return Event(at, kind, found.groups())
-    return Event(at, None)
+    found = EVENT.fullmatch(match[2])
+    if not found:
+        return Event(at, None)
+    _, *values = (value for value in found.groups() if value is not None)  # d'abord la ligne entière, puis ses valeurs
+    return Event(at, found.lastgroup, tuple(values))
 
 
 def read(path, offset, until=None):

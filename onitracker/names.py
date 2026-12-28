@@ -3,8 +3,8 @@
 import re
 import urllib.request
 import zipfile
-from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPException
+from multiprocessing.pool import ThreadPool
 from pathlib import Path
 
 from .inventory import SIDE
@@ -46,7 +46,7 @@ def download(path, urls):
     if path.exists():
         with zipfile.ZipFile(path) as archive:
             icons = {url: archive.read(url) for url in archive.namelist()}
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPool(4) as pool:  # contrairement à ThreadPoolExecutor, ne retient pas OniTracker à la fermeture
         received = {url: image for url, image in zip(urls, pool.map(fetch, urls)) if image}
     if received:
         fresh = path.with_suffix(".tmp")

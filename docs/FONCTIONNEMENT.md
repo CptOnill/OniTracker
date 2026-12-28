@@ -13,6 +13,14 @@
 - Avec le HDR, l'image est ramenée à des couleurs normales. Si une icône redevient inconnue, redonne-lui le même nom : les quantités sont réunies.
 - La lecture s'adapte à la hauteur du jeu et écarte les bandes noires des écrans plus larges que 21:9. Elle est vérifiée sur de vraies captures en 2560 × 1440 et, avec peu de piles, en 1920 × 1080. Les autres définitions sont testées sur ces captures, agrandies ou réduites : en 1080p et au-delà, presque toutes les quantités sont lues, et celles qui ne le sont pas s'affichent « ? ». Vers 900 pixels de haut, il en reste plus à compléter ; en dessous, le loot n'est pas lu. Le 16:10 et le 21:9 supposent que l'inventaire garde sa place au bord droit.
 
+## Lancement
+
+Si tu as plusieurs personnages, OniTracker demande d'abord qui tu joues : le dernier joué est en tête, et un clic suffit. Pendant ce temps, il lit ce que `Client.txt` a reçu depuis la dernière fois, avec une barre d'avancement si c'est long. Tu peux choisir sans attendre la fin.
+
+La connexion en cours et la suite vont au personnage choisi. Les connexions déjà terminées restent au dernier personnage joué, sauf si une mort ou un niveau y nomme un autre des tiens. Si tu as joué un autre personnage pendant qu'OniTracker était fermé, ces parties peuvent donc être mal attribuées.
+
+Les icônes et les prix se téléchargent en arrière-plan : le lancement ne les attend pas, et fermer OniTracker abandonne ceux en cours.
+
 ## Personnages et historique
 
 À l'ajout d'un personnage, son passé est repris depuis `Client.txt` : temps, maps, morts et niveaux. Le journal ne dit pas qui se connecte ; il nomme seulement les personnages qui montent de niveau ou meurent. Une connexion sans nom va au seul personnage d'un niveau suffisant pour les zones visitées, ou à celui des connexions voisines si elles s'accordent. Sinon elle reste à part, et l'onglet Personnage indique la durée concernée, sans l'écran de connexion ni le choix du personnage.

@@ -1,6 +1,7 @@
 """Lancer OniTracker, une seule fois à la fois."""
 
 import ctypes
+import sys
 import tkinter as tk
 from tkinter import messagebox
 
@@ -21,6 +22,7 @@ def main():
         messagebox.showinfo("OniTracker", "OniTracker est déjà ouvert.")
         return
     root.report_callback_exception = lambda _, error, trace: show(root, error, trace)
+    sys.setswitchinterval(.0005)  # la fenêtre reprend vite la main pendant la relecture du passé
     DATA.mkdir(parents=True, exist_ok=True)
     App(root, DATA)
     root.mainloop()
