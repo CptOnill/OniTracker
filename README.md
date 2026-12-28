@@ -54,6 +54,10 @@ Tout est dans `%LOCALAPPDATA%\OniTracker` : `onitracker.db` (tes statistiques), 
 
 Lis d'abord [AGENTS.md](AGENTS.md). Tests, sans le jeu : `py -3.12 -m unittest`.
 
+## Licence
+
+Copyright © 2026 CptOnill. OniTracker est un logiciel libre, sous [licence GPL 3](LICENSE) : tu peux l'utiliser, le modifier et le partager, à condition de publier ta version sous la même licence. Il est fourni sans garantie.
+
 ## Crédits
 
 Prix de [poe.ninja](https://poe.ninja), noms des objets d'[Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), emblèmes de classe de [game-icons.net](https://game-icons.net). Décors générés avec ChatGPT. Les licences sont dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md).
