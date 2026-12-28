@@ -240,6 +240,13 @@ class Calculations(Case):
         self.assertIsNone(self.summary(20100).xp)
         self.assertEqual(len(stats.sessions(self.store, 1, START + 20100)), 2)
 
+    def test_levels_reached_in_a_period(self):
+        with self.store.db:
+            for at, level in ((10, 8), (20, 9), (30, None), (500, 10)):
+                self.store.db.execute("INSERT INTO marks(character,at,level) VALUES(1,?,?)", (START + at, level))
+        found = [stats.reached(self.store, 1, START + a, START + b) for a, b in ((0, 100), (400, 600), (25, 100))]
+        self.assertEqual(found, ["niveaux 8 à 9", "niveau 10", None])
+
     def test_map_across_midnight(self):
         self.log.open(0)
         self.log.zone(10 * 3600 - 60, 100, "MapA")

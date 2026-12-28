@@ -142,6 +142,13 @@ def levels(store, character, now):
     return result[::-1]
 
 
+def reached(store, character, start, end):
+    """Niveaux atteints dans la période, en toutes lettres, ou None."""
+    low, high = store.row("SELECT min(level) AS low, max(level) AS high FROM marks WHERE character=? AND level IS NOT NULL "
+                          "AND at>=? AND at<?", character, start, end)
+    return high and (f"niveau {high}" if low == high else f"niveaux {low} à {high}")
+
+
 def days(store, character, now):
     """Jours joués, du plus récent au plus ancien : (début, fin, temps joué, maps)."""
     result = {}

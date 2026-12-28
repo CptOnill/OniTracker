@@ -4,15 +4,22 @@ Aucune minuterie, aucune touche ni aucun clic envoyé au jeu, aucun accès à sa
 """
 
 import ctypes
+import io
 import time
+import wave
 import winsound
+from array import array
 from ctypes import wintypes
 from threading import Thread
+from typing import NamedTuple
 
 from . import inventory, names, ocr, screen
 
 GAME = "Path of Exile 2"
-KEYS = [f"F{i}" for i in range(1, 13) if i != 12]  # Windows réserve F12
+MODIFIERS = ((2, 0x11, "Ctrl"), (1, 0x12, "Alt"), (4, 0x10, "Maj"))  # valeur pour Windows, touche, nom
+ALONE = {0x10, 0x11, 0x12, 0x14, 0x5B, 0x5C, *range(0xA0, 0xA6)}  # Maj, Ctrl, Alt, Verr. Maj et Windows
+EXTENDED = {*range(0x21, 0x29), 0x2D, 0x2E, 0x5D, 0x6F, 0x90}  # flèches et voisines, à distinguer du pavé numérique
+F1, F12, F24 = 0x70, 0x7B, 0x87
 WM_HOTKEY, WM_QUIT, MOD_NOREPEAT = 0x312, 0x12, 0x4000
 EXSTYLE, TRANSPARENT, TOOLWINDOW, NOACTIVATE, EXCLUDE_FROM_CAPTURE = -20, 0x20, 0x80, 0x8000000, 0x11
 
@@ -26,16 +33,60 @@ for function, result, *arguments in (
         (user.MonitorFromWindow, H, H, wintypes.DWORD),
         (user.GetWindowLongPtrW, ctypes.c_ssize_t, H, ctypes.c_int),
         (user.SetWindowLongPtrW, ctypes.c_ssize_t, H, ctypes.c_int, ctypes.c_ssize_t),
+        (user.GetKeyState, ctypes.c_short, ctypes.c_int),
         (user.SetWindowDisplayAffinity, wintypes.BOOL, H, wintypes.DWORD),
         (user.SetThreadDpiAwarenessContext, H, H)):
     function.restype, function.argtypes = result, arguments
 
 
-def play(sound):
-    try:
-        winsound.PlaySound(str(sound), winsound.SND_FILENAME | winsound.SND_ASYNC)
-    except RuntimeError:  # aucune sortie audio : le suivi continue sans son
-        pass
+class Key(NamedTuple):
+    code: int
+    modifiers: int
+    name: str
+
+
+DEFAULT = Key(0x71, 0, "F2")
+
+
+def pressed(code):
+    """Touche qui vient d'être appuyée, avec Ctrl, Alt et Maj s'ils sont tenus. None pour l'un d'eux seul."""
+    if code in ALONE:
+        return None
+    held = [(value, name) for value, key, name in MODIFIERS if user.GetKeyState(key) & 0x8000]
+    name = ctypes.create_unicode_buffer(64)
+    user.GetKeyNameTextW(user.MapVirtualKeyW(code, 0) << 16 | (code in EXTENDED) << 24, name, 64)
+    return Key(code, sum(value for value, _ in held), "+".join([*(n for _, n in held), name.value or f"touche {code}"]))
+
+
+def refused(key):
+    """Pourquoi cette touche ne peut pas servir, ou None. À demander quand aucune touche n'est écoutée."""
+    if key.code == F12 and not key.modifiers:
+        return "Windows réserve F12"
+    if not user.RegisterHotKey(None, 1, key.modifiers, key.code):
+        return f"{key.name} est déjà prise par Windows ou un autre logiciel"
+    user.UnregisterHotKey(None, 1)
+
+
+def bothers(key):
+    """Vrai si cette touche sert à écrire ou à jouer : Windows la réserve à OniTracker tant qu'il est ouvert."""
+    return not F1 <= key.code <= F24 and not key.modifiers & 3
+
+
+def play(sound, volume):
+    """Jouer ce son au volume choisi, de 0 à 100, dans un fil à part."""
+    with wave.open(str(sound)) as file:
+        settings, samples = file.getparams(), array("h", file.readframes(file.getnframes()))
+    quiet = io.BytesIO()
+    with wave.open(quiet, "wb") as file:
+        file.setparams(settings)
+        file.writeframes(array("h", (round(sample * volume / 100) for sample in samples)).tobytes())
+
+    def run():
+        try:
+            winsound.PlaySound(quiet.getvalue(), winsound.SND_MEMORY)
+        except RuntimeError:  # aucune sortie audio : le suivi continue sans son
+            pass
+    Thread(target=run, daemon=True).start()
 
 
 def game_running():
@@ -102,13 +153,14 @@ class Hotkey(Thread):
 
     def __init__(self, key, library, known, deliver):
         super().__init__(daemon=True)
-        self.code, self.library, self.known, self.deliver = 0x6F + int(key[1:]), library, known, deliver
+        self.key, self.library, self.known, self.deliver = key, library, known, deliver
         self.start()
 
     def run(self):
         user.SetThreadDpiAwarenessContext(H(-4))  # coordonnées réelles, quel que soit le zoom de Windows
-        if not user.RegisterHotKey(None, 1, MOD_NOREPEAT, self.code):
-            self.deliver(time.time(), ocr.ReadError("Touche déjà utilisée par un autre logiciel : choisis-en une autre"), None)
+        if not user.RegisterHotKey(None, 1, self.key.modifiers | MOD_NOREPEAT, self.key.code):
+            self.deliver(time.time(), ocr.ReadError(
+                f"{self.key.name} est déjà prise par un autre logiciel : choisis une autre touche dans Paramètres"), None)
             return
         message = wintypes.MSG()
         while user.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:

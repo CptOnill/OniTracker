@@ -167,8 +167,9 @@ class App:
 
     def close(self):
         self.save(geometry=self.root.geometry())
-        if self.hotkey:
-            self.hotkey.stop()
+        if self.form:
+            self.form.destroy()
+        self.mute()
         self.store.db.close()
         self.root.destroy()
 
@@ -202,7 +203,7 @@ class App:
         """Relevé oublié ou incomplet, à signaler de cette façon si elle est choisie dans Paramètres."""
         if way not in self.store.get("reminders", [*REMINDERS]):
             return None
-        character, key = self.tracker.state["character"], self.store.get("key", "F2")
+        character, key = self.tracker.state["character"], self.key.name
         left = reminder.pending(self.store, self.tracker.state, self.now())
         lacking = reminder.missing(self.store, character, self.seen, left, time.time())
         if lacking:
@@ -211,6 +212,9 @@ class App:
                            ("Loot manquant", f"Ouvre ton inventaire et refais {key}")), since)
         if left and reminder.forgotten(self.store, character, left):
             return Alert(self.words(), f"Encore {left.left:.0f} s pour la map d'avant" if left.left else "", left.since)
+
+    def ring(self):
+        capture.play(ASSETS / "rappel.wav", self.store.get("volume", 50))
 
     def words(self):
         """Texte du rappel, au choix du joueur."""
@@ -221,7 +225,7 @@ class App:
         alert = self.alert("sound")
         if alert and alert.since != self.reminded and time.time() - alert.since < 15:
             self.reminded = alert.since
-            capture.play(ASSETS / "rappel.wav")
+            self.ring()
         alert = self.alert("overlay")
         place = alert and capture.front()
         if place:
@@ -233,10 +237,19 @@ class App:
         """Heure courante, ou dernière activité connue si le jeu s'est arrêté sans le dire."""
         return time.time() if capture.game_running() else self.tracker.state["seen"]
 
-    def listen(self):
+    @property
+    def key(self):
+        return capture.Key(*self.store.get("hotkey", capture.DEFAULT))
+
+    def mute(self):
+        """Ne plus écouter la touche de relevé, le temps d'en choisir une autre."""
         if self.hotkey:
             self.hotkey.stop()
-        self.hotkey = capture.Hotkey(self.store.get("key", "F2"), self.library, self.known,
+            self.hotkey = None
+
+    def listen(self):
+        self.mute()
+        self.hotkey = capture.Hotkey(self.key, self.library, self.known,
                                      lambda *result: self.results.put((self.receive, result)))
 
     def scan(self, path):
@@ -644,12 +657,23 @@ class App:
         first = y
         for start, end, seconds, maps in stats.days(self.store, character, now):
             click = lambda start=start, end=end: self.go(day=(start, end))
-            self.box(20, y, self.width, 44, click=click)
-            self.text(34, y + 22, day_name(start), 10, TEXT, True, "w", click)
-            self.text(20 + self.width - 90, y + 22, plural(maps, "map"), 10, GREEN,
-                      anchor="e", click=click)
-            self.text(20 + self.width - 14, y + 22, duration(seconds), 10, DIM, anchor="e", click=click)
-            y += 52
+            data, reached = stats.summarize(self.store, character, start, end, now), stats.reached(self.store, character, start, end)
+            self.box(20, y, self.width, 82, click=click)
+            self.text(34, y + 10, day_name(start), 10, TEXT, True, click=click)
+            self.text(20 + self.width - 14, y + 10, " · ".join(filter(None, (reached, duration(seconds)))), 10, DIM,
+                      anchor="ne", click=click)
+            divines = prices.divines(prices.worth(data.loot).chaos)
+            for i, (label, value, color) in enumerate((
+                    ("Maps", str(maps) if maps or not data.kinds["other"] else "Actes", GREEN if maps else TEXT),
+                    ("Morts", str(data.deaths), TEXT),
+                    ("XP gagnée", amount(data.xp, True), RED if (data.xp or 0) < 0 else TEXT),
+                    ("XP / heure", amount(data.xp_hour), TEXT),
+                    ("Loot", prices.amount(divines, "div") if data.loot else "—", GOLD if data.loot else TEXT),
+                    ("Loot / heure", prices.amount(divines * 3600 / data.loot_seconds, "div") if data.loot else "—", TEXT))):
+                x = 34 + i * (self.width - 20) / 6
+                self.text(x, y + 36, label, 8, DIM, click=click)
+                self.text(x, y + 52, value, 10, color, click=click)
+            y += 90
         if y == first:
             self.text(20, y, "Tes journées de jeu apparaîtront ici.", 11, DIM)
         return y + 20
@@ -894,8 +918,13 @@ class Settings(Form):
         self.button(self, "Choisir Client.txt…", self.browse).grid(sticky="w")
 
         self.title("Touche de relevé")
-        self.key = self.choice(capture.KEYS, self.change_key)
-        self.key.set(self.store.get("key", "F2"))
+        self.choosing = False
+        self.key = self.button(self, app.key.name, self.ask_key)
+        self.key.grid(sticky="w")
+        self.key.bind("<FocusOut>", lambda _: self.stop_asking())
+        self.key.bind("<Destroy>", lambda _: self.stop_asking())
+        self.about_key = self.note("")
+        self.describe_key()
         self.note("En jeu, ouvre ton inventaire, survole la barre d'XP et appuie sur cette touche : une fois avant la "
                   "première map, puis au retour de chaque map, avant de ranger ton loot. Si l'XP ou l'inventaire manque, il te le signale : ce qui est lu est déjà noté, "
                   "refais juste l'appui pour le reste.")
@@ -905,6 +934,15 @@ class Settings(Form):
         chosen = self.store.get("reminders", [*REMINDERS])
         self.reminders = {way: self.check(label, way in chosen, lambda way=way: self.change_reminders(way))
                           for way, label in REMINDERS.items()}
+        self.note("Volume du son :")
+        row = tk.Frame(self, bg=BG)
+        row.grid(sticky="w")
+        volume = tk.Scale(row, from_=0, to=100, resolution=5, orient="horizontal", length=app.px(220), bg=BG, fg=TEXT,
+                          troughcolor=LINE, activebackground=GREEN, highlightthickness=0, bd=0, font=self.font(9))
+        volume.set(self.store.get("volume", 50))
+        volume.configure(command=lambda value: app.save(volume=int(value)))
+        volume.pack(side="left")
+        self.button(row, "Tester", app.ring).pack(side="left", padx=app.px(12))
         self.note(f"Texte du rappel, à écrire comme tu veux ({WORDS} caractères au plus) :")
         self.words = tk.StringVar(value=app.words())
         self.words.trace_add("write", lambda *_: self.change_words())
@@ -1000,10 +1038,40 @@ class Settings(Form):
 
     def change_reminders(self, way):
         self.app.save(reminders=[key for key, chosen in self.reminders.items() if chosen.get()])
-        if way == "sound" and self.reminders[way].get():
-            capture.play(ASSETS / "rappel.wav")
 
-    def change_key(self):
-        if self.key.get() != self.store.get("key", "F2"):
-            self.app.save(key=self.key.get())
+    def ask_key(self):
+        """Attendre un appui au clavier : la prochaine touche, ou combinaison, sera celle du relevé."""
+        self.app.mute()
+        self.choosing = True
+        self.key.configure(text="Appuie sur la touche voulue…", fg=GREEN)
+        self.about_key.configure(text="Seule, ou avec Ctrl, Alt ou Maj. Échap annule. Si rien ne se passe, un autre "
+                                      "logiciel utilise déjà cette touche.", fg=DIM)
+        self.key.bind("<KeyPress>", self.choose_key)
+        self.key.focus_set()
+
+    def choose_key(self, event):
+        key = capture.pressed(event.keycode)
+        if key:
+            problem = None if event.keysym == "Escape" else capture.refused(key)
+            if not problem and event.keysym != "Escape":
+                self.app.save(hotkey=key)
+            self.stop_asking()
+            if problem:
+                self.about_key.configure(text=f"{problem}. Ta touche reste {self.app.key.name}.", fg=RED)
+        return "break"
+
+    def stop_asking(self):
+        if self.choosing:
+            self.choosing = False
             self.app.listen()
+            if self.key.winfo_exists():
+                self.key.unbind("<KeyPress>")
+                self.key.configure(text=self.app.key.name, fg=TEXT)
+                self.describe_key()
+
+    def describe_key(self):
+        key = self.app.key
+        self.about_key.configure(fg=GOLD if capture.bothers(key) else DIM, text=(
+            f"Attention : tant qu'OniTracker est ouvert, {key.name} ne marche plus ailleurs, ni dans le jeu ni pour "
+            "écrire. Une touche F1 à F11, ou une combinaison avec Ctrl ou Alt, évite ce problème.") if
+            capture.bothers(key) else "Clique, puis appuie sur la touche de ton choix.")
