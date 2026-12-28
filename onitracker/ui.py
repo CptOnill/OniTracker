@@ -11,6 +11,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from . import __version__, capture, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, stats
+from .overlay import Overlay
 from .store import Store
 from .tracker import Tracker
 
@@ -28,8 +29,7 @@ FONT = "Segoe UI"
 REDUCED = {None: "La valeur totale seulement"} | {
     least: f"La valeur totale, et les piles valant au moins {least:g} chaos".replace(".", ",")
     for least in (.1, .5, 1, 5, 10, 20, 100)}
-REMINDERS = {"both": "Un son et un texte dans le bandeau", "sound": "Un son seulement",
-             "text": "Un texte dans le bandeau seulement", None: "Aucun rappel"}
+REMINDERS = {"sound": "Un son", "overlay": "Un texte par-dessus le jeu", "banner": "Un texte dans le bandeau d'OniTracker"}
 WORDS = 26  # longueur du rappel qui tient sur une ligne du bandeau
 EXAMPLE = [loot.Pile(0, name, b"", count) for name, count in (("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25))]
 
@@ -40,7 +40,8 @@ PRIVACY = (
     "oubliée après lecture. Dans le dossier des données, "
     "il garde l'icône des objets relevés et la zone de la dernière lecture ratée. Pour nommer ton "
     "loot, il télécharge une fois les icônes du jeu depuis web.poecdn.com, le serveur d'images de GGG, qui n'a pas donné "
-    "d'accord écrit pour cet usage. Tant qu'il est ouvert, il lit aussi les prix sur GitHub toutes les heures. Rien de tes données n'est envoyé. Aucune action n'est faite dans le jeu."
+    "d'accord écrit pour cet usage. Tant qu'il est ouvert, il lit aussi les prix sur GitHub toutes les heures. Rien de tes données n'est envoyé. Aucune action n'est faite dans le jeu : "
+    "le rappel affiché par-dessus est une fenêtre d'OniTracker, que tes clics traversent."
 )
 NOTICE = "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
 
@@ -112,6 +113,7 @@ class App:
         self.canvas.bind("<Configure>", lambda _: self.draw())
         root.bind("<MouseWheel>", self.scroll)
         self.form = None
+        self.overlay = Overlay(root)
 
         style = ttk.Style(root)
         style.theme_use("clam")
@@ -189,8 +191,8 @@ class App:
         self.root.after(20 if more else 1000, self.tick)
 
     def forgotten(self, way):
-        """Oubli à signaler de cette façon, « sound » ou « text », selon le réglage."""
-        if self.store.get("reminder", "both") in ("both", way):
+        """Oubli à signaler de cette façon, si elle est choisie dans Paramètres."""
+        if way in self.store.get("reminders", [*REMINDERS]):
             return reminder.forgotten(self.store, self.tracker.state, self.now())
 
     def words(self):
@@ -198,11 +200,17 @@ class App:
         return self.store.get("words") or "Pense à screen !"
 
     def remind(self):
-        """Un son par oubli, seulement au moment où il se produit : pas pour un ancien, au lancement."""
+        """Un son au moment de l'oubli, pas pour un ancien au lancement ; un texte sur le jeu tant qu'il dure."""
         due = self.forgotten("sound")
         if due and due.since != self.reminded and time.time() - due.since < 15:
             self.reminded = due.since
             capture.play(ASSETS / "rappel.wav")
+        due = self.forgotten("overlay")
+        place = due and capture.front()
+        if place:
+            self.overlay.show(self.words(), f"Encore {due.left:.0f} s pour la map d'avant" if due.left else "", place[1])
+        else:
+            self.overlay.hide()
 
     def now(self):
         """Heure courante, ou dernière activité connue si le jeu s'est arrêté sans le dire."""
@@ -449,7 +457,7 @@ class App:
             status, color = "EN PAUSE", GOLD
         elif state["afk"]:
             status, color = "AFK · hors temps de jeu", COLORS["afk"]
-        due = self.forgotten("text")
+        due = self.forgotten("banner")
         if due:
             status = f"{title} · encore {due.left:.0f} s pour la map d'avant" if due.left else f"{status} · {title}"
             title, color = self.words(), RED
@@ -872,8 +880,9 @@ class Settings(Form):
 
         self.title("Rappel en sortie de map")
         self.note("Quand tu quittes une map sans faire de relevé, OniTracker te prévient avec :")
-        self.reminder = self.choice([*REMINDERS.values()], self.change_reminder)
-        self.reminder.set(REMINDERS[self.store.get("reminder", "both")])
+        chosen = self.store.get("reminders", [*REMINDERS])
+        self.reminders = {way: self.check(label, way in chosen, lambda way=way: self.change_reminders(way))
+                          for way, label in REMINDERS.items()}
         self.note(f"Texte du rappel, à écrire comme tu veux ({WORDS} caractères au plus) :")
         self.words = tk.StringVar(value=app.words())
         self.words.trace_add("write", lambda *_: self.change_words())
@@ -940,6 +949,12 @@ class Settings(Form):
         box.bind("<MouseWheel>", lambda _: "break")  # la molette fait défiler la page, pas la valeur
         return box
 
+    def check(self, text, value, action):
+        chosen = tk.BooleanVar(value=value)
+        tk.Checkbutton(self, text=text, variable=chosen, command=action, bg=BG, fg=TEXT, selectcolor=CARD, activebackground=BG,
+                       activeforeground=TEXT, highlightthickness=0, bd=0, font=self.font(10), cursor="hand2").grid(sticky="w")
+        return chosen
+
     def browse(self):
         path = filedialog.askopenfilename(parent=self, title="Client.txt de Path of Exile 2",
                                           filetypes=[("Journal du jeu", "Client.txt")])
@@ -961,10 +976,9 @@ class Settings(Form):
             self.words.set(self.words.get()[:WORDS])
         self.app.save(words=self.words.get().strip())
 
-    def change_reminder(self):
-        chosen = next(key for key, label in REMINDERS.items() if label == self.reminder.get())
-        self.app.save(reminder=chosen)
-        if chosen in ("both", "sound"):
+    def change_reminders(self, way):
+        self.app.save(reminders=[key for key, chosen in self.reminders.items() if chosen.get()])
+        if way == "sound" and self.reminders[way].get():
             capture.play(ASSETS / "rappel.wav")
 
     def change_key(self):

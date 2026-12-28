@@ -14,6 +14,7 @@ from . import inventory, names, ocr, screen
 GAME = "Path of Exile 2"
 KEYS = [f"F{i}" for i in range(1, 13) if i != 12]  # Windows réserve F12
 WM_HOTKEY, WM_QUIT, MOD_NOREPEAT = 0x312, 0x12, 0x4000
+EXSTYLE, TRANSPARENT, TOOLWINDOW, NOACTIVATE, EXCLUDE_FROM_CAPTURE = -20, 0x20, 0x80, 0x8000000, 0x11
 
 user = ctypes.WinDLL("user32")
 H = wintypes.HANDLE
@@ -23,6 +24,9 @@ for function, result, *arguments in (
         (user.GetClientRect, wintypes.BOOL, H, ctypes.c_void_p),
         (user.ClientToScreen, wintypes.BOOL, H, ctypes.c_void_p),
         (user.MonitorFromWindow, H, H, wintypes.DWORD),
+        (user.GetWindowLongPtrW, ctypes.c_ssize_t, H, ctypes.c_int),
+        (user.SetWindowLongPtrW, ctypes.c_ssize_t, H, ctypes.c_int, ctypes.c_ssize_t),
+        (user.SetWindowDisplayAffinity, wintypes.BOOL, H, wintypes.DWORD),
         (user.SetThreadDpiAwarenessContext, H, H)):
     function.restype, function.argtypes = result, arguments
 
@@ -44,25 +48,42 @@ def region(width, height, cursor_x):
     return min(max(cursor_x - w // 2, 0), width - w), height - h, w, h
 
 
-def grab():
-    """Copier une fois la fenêtre du jeu. Renvoie l'image et la zone de l'infobulle."""
+def front():
+    """Fenêtre du jeu et sa place à l'écran (x, y, largeur, hauteur), ou None s'il n'est pas au premier plan."""
     window = user.GetForegroundWindow()
     title = ctypes.create_unicode_buffer(64)
     user.GetWindowTextW(window, title, 64)
     if title.value != GAME:
-        raise ocr.ReadError("Path of Exile 2 n'est pas au premier plan")
-    client, origin, cursor = wintypes.RECT(), wintypes.POINT(), wintypes.POINT()
+        return None
+    client, origin = wintypes.RECT(), wintypes.POINT()
     user.GetClientRect(window, ctypes.byref(client))
     user.ClientToScreen(window, ctypes.byref(origin))
+    return window, (origin.x, origin.y, client.right, client.bottom)
+
+
+def make_ghost(window):
+    """Fenêtre d'OniTracker que les clics traversent, qui ne prend jamais la main et n'apparaît pas sur les captures."""
+    style = user.GetWindowLongPtrW(window, EXSTYLE)
+    user.SetWindowLongPtrW(window, EXSTYLE, style | TRANSPARENT | TOOLWINDOW | NOACTIVATE)
+    user.SetWindowDisplayAffinity(window, EXCLUDE_FROM_CAPTURE)
+
+
+def grab():
+    """Copier une fois la fenêtre du jeu. Renvoie l'image et la zone de l'infobulle."""
+    place = front()
+    if not place:
+        raise ocr.ReadError("Path of Exile 2 n'est pas au premier plan")
+    window, (left, top, w, h) = place
+    cursor = wintypes.POINT()
     user.GetCursorPos(ctypes.byref(cursor))
     ocr.load()
     try:
-        desktop, (left, top, _, _) = screen.grab(user.MonitorFromWindow(window, 2))
+        desktop, (screen_left, screen_top, _, _) = screen.grab(user.MonitorFromWindow(window, 2))
     except screen.ScreenError as error:
         raise ocr.ReadError(f"Windows n'a pas fourni l'image : {error}") from None
-    w, h = client.right, client.bottom
-    image = desktop[origin.y - top:origin.y - top + h, origin.x - left:origin.x - left + w]
-    x, y, wide, high = region(w, h, cursor.x - origin.x)
+    row, column = top - screen_top, left - screen_left
+    image = desktop[row:row + h, column:column + w]
+    x, y, wide, high = region(w, h, cursor.x - left)
     return image, image[y:y + high, x:x + wide]
 
 
