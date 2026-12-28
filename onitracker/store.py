@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS stays(
     started REAL NOT NULL, ended REAL);
 CREATE INDEX IF NOT EXISTS stays_time ON stays(character, started);
 CREATE INDEX IF NOT EXISTS stays_run ON stays(run);
+-- Fermetures du jeu par le joueur. Un plantage n'en laisse pas.
+CREATE TABLE IF NOT EXISTS closes(at REAL PRIMARY KEY);
 -- Niveau atteint, ou mort si level est NULL.
 CREATE TABLE IF NOT EXISTS marks(
     id INTEGER PRIMARY KEY, character INTEGER NOT NULL REFERENCES characters,
@@ -40,7 +42,7 @@ CREATE TABLE IF NOT EXISTS piles(
     id INTEGER PRIMARY KEY, haul INTEGER NOT NULL REFERENCES hauls,
     item INTEGER NOT NULL REFERENCES items, count INTEGER, slot INTEGER);
 CREATE INDEX IF NOT EXISTS piles_haul ON piles(haul);
-PRAGMA user_version=5;
+PRAGMA user_version=6;
 """
 
 # Première bêta : garder personnages et relevés d'XP.
@@ -61,7 +63,7 @@ DELETE FROM stays;
 DELETE FROM runs;
 DELETE FROM settings WHERE key='history';
 UPDATE settings SET value=json_object('character', json_extract(value, '$.character')) WHERE key='tracker';
-PRAGMA user_version=5;
+PRAGMA user_version=6;
 COMMIT;
 """
 # Séparer le nom trouvé de celui choisi par le joueur.
@@ -92,6 +94,8 @@ class Store:
             self.db.executescript(FROM_3)
         if version in (3, 4) and self.row("SELECT 1 FROM sqlite_master WHERE name='piles'"):
             self.db.executescript(FROM_4)
+        if beta and version < 6:  # relire le passé, pour y trouver les fermetures du jeu
+            self.db.execute("DELETE FROM settings WHERE key='history'")
         self.db.executescript(SCHEMA)
         if beta and version < 3:
             self.db.executescript(FROM_2)

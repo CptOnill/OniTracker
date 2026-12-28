@@ -1,5 +1,6 @@
 # Relais de prix pour OniTracker : lit l'API publique de poe.ninja une fois par heure et écrit prix.txt
 # dans la branche « prix », refaite à chaque fois : le code et son historique ne sont pas touchés.
+# Une partie par ligue, séparées par une ligne vide, la ligue softcore en cours d'abord.
 # Première ligne : heure du relevé (UTC, en secondes), ligue. Ensuite : nom de l'objet, prix en Chaos Orbs.
 name: Prix
 on:
@@ -31,24 +32,32 @@ jobs:
               with urllib.request.urlopen(request, timeout=30) as answer:
                   return json.load(answer)
 
-          league = read("leagues")[0]["id"]  # la ligue en cours, softcore
-          prices = {}
-          for kind in TYPES:
-              data = read("exchange/current/overview", league=league, type=kind)
-              names = {item["id"]: item["name"] for item in data["items"]}
-              core = data["core"]
-              chaos = 1 if core["primary"] == "chaos" else core["rates"]["chaos"]
-              for line in data["lines"]:
-                  if line["id"] in names and line.get("primaryValue"):
-                      prices[names[line["id"]]] = line["primaryValue"] * chaos
-              if kind == "Currency":
-                  prices["Chaos Orb"] = 1
-                  if core["primary"] == "divine":
+          def prices_in(league):
+              """Prix de chaque objet en Chaos Orbs. Vide si personne n'échange dans cette ligue."""
+              prices = {}
+              for kind in TYPES:
+                  data = read("exchange/current/overview", league=league, type=kind)
+                  core = data["core"]
+                  if kind == "Currency":
+                      if not data["lines"]:
+                          return {}
+                      prices["Chaos Orb"] = 1
+                  chaos = 1 if core["primary"] == "chaos" else core["rates"]["chaos"]
+                  names = {item["id"]: item["name"] for item in data["items"]}
+                  for line in data["lines"]:
+                      if line["id"] in names and line.get("primaryValue"):
+                          prices.setdefault(names[line["id"]], line["primaryValue"] * chaos)
+                  if kind == "Currency" and core["primary"] == "divine":
                       prices["Divine Orb"] = chaos
-          prices["Divine Orb"]  # sans ce prix, garder le fichier précédent
+              return prices
+
+          leagues = {league["id"]: prices_in(league["id"]) for league in read("leagues")}
+          leagues = {league: prices for league, prices in leagues.items() if "Divine Orb" in prices}
+          assert leagues  # sans aucun prix, garder le fichier précédent
+          at = int(time.time())
           with open("prix.txt", "w", encoding="utf-8", newline="\n") as file:
-              file.write(f"{int(time.time())}\t{league}\n")
-              file.writelines(f"{name}\t{price:.6f}\n" for name, price in sorted(prices.items()))
+              file.write("\n".join(f"{at}\t{league}\n" + "".join(f"{name}\t{price:.6f}\n" for name, price in sorted(prices.items()))
+                                   for league, prices in leagues.items()))
       - name: Publier
         run: |
           git config user.name "github-actions[bot]"

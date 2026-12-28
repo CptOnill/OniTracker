@@ -6,7 +6,8 @@ from typing import NamedTuple
 from . import loot
 from .game import next_level
 
-SESSION_GAP = 30 * 60  # une coupure plus longue commence une nouvelle session
+SESSION_GAP = 30 * 60  # une coupure plus longue commence une nouvelle session, même après un plantage
+CLOSED_GAP = 5 * 60    # il suffit de celle-ci si le joueur a fermé le jeu
 KINDS = ("map", "hideout", "town", "other")
 
 
@@ -46,26 +47,43 @@ def day_bounds(at):
 def sessions(store, character, now, since=0):
     """Bornes des périodes de jeu sans coupure longue, dans l'ordre."""
     result = []
+    closes = [row["at"] for row in store.rows("SELECT at FROM closes WHERE at>=? ORDER BY at", since)]
     for started, ended in store.db.execute(
             "SELECT started, coalesce(ended,?) FROM stays WHERE character=? AND kind!='afk' AND coalesce(ended,?)>=? "
             "ORDER BY started", (now, character, now, since)):
-        if result and started - result[-1][1] <= SESSION_GAP:
-            result[-1][1] = max(result[-1][1], ended)
+        before = result[-1][1] if result else 0
+        closed = next((at for at in closes if before <= at <= started), started)
+        if started - before <= SESSION_GAP and started - closed <= CLOSED_GAP:
+            result[-1][1] = max(before, ended)
         else:
             result.append([started, ended])
     return result
 
 
 def session(periods, at):
-    return next((period for period in periods if period[0] - SESSION_GAP <= at <= period[1] + SESSION_GAP), None)
+    """La session la plus proche, car un relevé peut suivre une pause ou une mise en AFK."""
+    away = lambda period: max(period[0] - at, at - period[1], 0)
+    return min((period for period in periods if away(period) <= SESSION_GAP), key=away, default=None)
 
 
 def gains(store, character, start, end, periods):
-    """Écarts entre relevés voisins d'une même session : (début, fin, gain)."""
-    readings = store.rows("SELECT at,total FROM readings WHERE character=? AND at>=? AND at<? ORDER BY at",
-                          character, start, end)
-    return [(a["at"], b["at"], b["total"] - a["total"]) for a, b in zip(readings, readings[1:])
-            if session(periods, a["at"]) and session(periods, a["at"]) == session(periods, b["at"])]
+    """Écarts entre relevés voisins : (début, fin, gain).
+
+    D'une session à l'autre, l'écart compte depuis le début de la nouvelle si rien n'a été joué après le premier relevé.
+    """
+    readings = store.rows("SELECT at,total FROM readings WHERE character=? AND at<? AND at>=coalesce("
+                          "(SELECT max(at) FROM readings WHERE character=? AND at<?),0) ORDER BY at",
+                          character, end, character, start)
+    result = []
+    for a, b in zip(readings, readings[1:]):
+        period, since = session(periods, b["at"]), a["at"]
+        if period and period != session(periods, since) and not store.row(
+                "SELECT 1 FROM stays WHERE character=? AND kind IN ('map','other') AND started<? AND ended>?",
+                character, period[0], since):
+            since = period[0]
+        if since >= start and period and period == session(periods, since):
+            result.append((since, b["at"], b["total"] - a["total"]))
+    return result
 
 
 def looting(store, character, hauls, periods):

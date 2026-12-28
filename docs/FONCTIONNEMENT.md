@@ -6,7 +6,7 @@
 - Un objet est reconnu et nommé seul, en comparant ton inventaire aux icônes du jeu, téléchargées une fois au premier lancement. En cas de doute, l'objet reste « À nommer » : clique dessus et choisis dans la liste. C'est le cas de certaines essences, dont les icônes ne diffèrent que par une nuance : elles peuvent même être réunies sur une seule ligne.
 - La liste des objets suit les versions d'OniTracker : après une mise à jour, seules les nouvelles icônes sont téléchargées. D'ici là, un objet ajouté par le jeu peut prendre le nom d'un objet très ressemblant.
 - La partie Loot est réduite à sa valeur estimée. **Tout afficher** montre chaque objet. Dans **Paramètres**, **Affichage du loot** permet d'y ajouter les piles qui valent au moins un certain prix, avec un exemple.
-- La valeur est une estimation aux derniers prix de poe.ninja, dans la ligue softcore en cours, avec leur date affichée. Un objet sans prix n'est pas compté, et leur nombre est indiqué.
+- La valeur est une estimation aux derniers prix de poe.ninja, dans la ligue choisie dans **Paramètres** (au départ, la ligue softcore en cours), avec leur date affichée. Un objet sans prix n'est pas compté, et leur nombre est indiqué.
 - Une quantité illisible s'affiche « ? » : clique dessus pour la saisir.
 - Au retour d'une map sans relevé, ou si l'XP ou l'inventaire n'a pas été lu, OniTracker te le rappelle par un son, un texte par-dessus le jeu et un texte dans le bandeau. Chacun se coupe dans **Paramètres**, où tu choisis aussi le son (un de ceux d'OniTracker ou ton fichier .wav, dont les 5 premières secondes sont jouées), son volume et ton propre texte. Le texte par-dessus le jeu demande le mode fenêtré plein écran (« Windowed Fullscreen »). Si tu entres dans la map suivante, il te prévient encore : un appui pendant sa première minute compte pour la map d'avant.
 - Dans **Paramètres**, clique sur les cases où tu gardes toujours les mêmes piles pour les ignorer.
@@ -28,9 +28,9 @@ L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. S
 | Map | Une instance de map. Les retours par portail et les zones annexes visitées depuis la map en font partie. |
 | Temps de jeu | Temps passé dans les zones, sans les moments AFK ni les pauses. |
 | Temps AFK | Entre « AFK mode is now ON » et « OFF » dans le journal. Il commence quand le jeu te déclare AFK, pas dès que tu lâches la souris. |
-| Session | Période de jeu sans coupure de plus de 30 minutes. |
+| Session | Elle se termine si tu fermes le jeu plus de 5 minutes. Après un plantage, un AFK ou une pause, elle continue si tu reviens en moins de 30 minutes. |
 | Moyenne par map | Maps quittées uniquement. |
-| XP gagnée | Différence entre les relevés d'une même session, pertes à la mort comprises. |
+| XP gagnée | Différence entre les relevés d'une même session, pertes à la mort comprises. Si tu n'as rien joué depuis ton dernier relevé, il sert aussi de départ à la session suivante. |
 | XP / heure | XP gagnée divisée par tout le temps écoulé entre ces relevés, hideout et pauses compris. |
 | XP d'une map | Seulement si elle est seule entre deux relevés. Sinon « — », mais le total reste juste. |
 | Loot d'une map | Piles vues entre cette map et la suivante. Deux relevés sans rejouer ne comptent pas double : la plus grande quantité est gardée. Une pile restée dans la même case depuis le relevé précédent n'est pas recomptée : seule sa hausse l'est. Si moins d'un tiers des piles sont restées, le sac est considéré comme vidé. Un relevé sans map dans les 30 minutes d'avant n'est pas compté. |
@@ -42,7 +42,7 @@ Une map comptée n'est pas forcément une map réussie : le journal du jeu ne le
 
 ## Prix
 
-Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règles interdisent à une application de bureau de l'appeler depuis le PC des joueurs. Une tâche GitHub (`.github/workflows/prix.yml`) la lit donc toutes les heures et publie `prix.txt` dans la branche `prix`. OniTracker ne lit que ce fichier.
+Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règles interdisent à une application de bureau de l'appeler depuis le PC des joueurs. Une tâche GitHub (`.github/workflows/prix.yml`) la lit donc toutes les heures et publie `prix.txt` dans la branche `prix`, avec une partie par ligue où des échanges ont lieu. OniTracker ne lit que ce fichier.
 
 ## Code
 

@@ -12,6 +12,7 @@ from .ocr import DATA
 SOURCE = f"https://raw.githubusercontent.com/{REPOSITORY}/prix/prix.txt"
 LATEST = DATA / "prix.txt"
 SHIPPED = Path(__file__).parent / "data" / "prix.txt"  # en attendant le premier téléchargement
+chosen = ""
 
 
 class Prices(NamedTuple):
@@ -26,19 +27,44 @@ class Worth(NamedTuple):
 
 
 def parse(text):
-    """Une ligne « heure, ligue », puis une ligne « nom, prix » par objet."""
-    first, *lines = text.splitlines()
-    at, league = first.split("\t")
-    chaos = {name: float(price) for name, price in (line.split("\t") for line in lines)}
-    chaos["Divine Orb"]
-    return Prices(int(at), league, chaos)
+    """Une partie par ligue : une ligne « heure, ligue », puis une ligne « nom, prix » par objet."""
+    leagues = []
+    for part in text.strip().split("\n\n"):
+        first, *lines = part.splitlines()
+        at, league = first.split("\t")
+        chaos = {name: float(price) for name, price in (line.split("\t") for line in lines)}
+        chaos["Divine Orb"]
+        leagues.append(Prices(int(at), league, chaos))
+    return leagues
 
 
 @cache
-def current():
-    """Prix les plus récents présents sur le PC."""
+def leagues():
+    """Prix les plus récents présents sur le PC, la ligue softcore en cours d'abord."""
     return max((parse(path.read_text(encoding="utf-8")) for path in (SHIPPED, LATEST) if path.exists()),
-               key=lambda prices: prices.at)
+               key=lambda found: found[0].at)
+
+
+def hardcore(league):
+    return league.startswith("HC ") or league == "Hardcore"
+
+
+def label(league):
+    """« HC Nom » chez GGG devient « Nom, hardcore »."""
+    if hardcore(league):
+        return f"{'Standard' if league == 'Hardcore' else league.removeprefix('HC ')}, hardcore"
+    return f"{league}, softcore"
+
+
+def choose(league):
+    """Ligue dont les prix servent. None : la ligue softcore en cours."""
+    global chosen
+    chosen = league or ""
+
+
+def current():
+    """Prix de la ligue choisie ; si elle est finie, ceux de la ligue en cours du même type."""
+    return min(leagues(), key=lambda prices: (prices.league != chosen, hardcore(prices.league) != hardcore(chosen)))
 
 
 def refresh():
@@ -53,7 +79,7 @@ def refresh():
     fresh = LATEST.with_suffix(".tmp")
     fresh.write_text(text, encoding="utf-8")
     fresh.replace(LATEST)
-    current.cache_clear()
+    leagues.cache_clear()
 
 
 def value(pile):

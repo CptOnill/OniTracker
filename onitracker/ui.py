@@ -98,6 +98,7 @@ class App:
         self.root, self.folder = root, folder
         self.store = Store(folder / "onitracker.db")
         self.tracker = Tracker(self.store)
+        prices.choose(self.store.get("league"))
         self.results = queue.SimpleQueue()
         self.known = {row["id"]: row["icon"] for row in self.store.rows("SELECT id,icon FROM items WHERE found IS NULL")}
         self.last = []     # comment annuler le dernier relevé
@@ -968,9 +969,13 @@ class Settings(Form):
         self.reduced = self.choice([*REDUCED.values()], self.change_reduced)
         self.reduced.set(REDUCED[self.store.get("reduced")])
         self.example = self.note(self.show_example())
-        known = prices.current()
-        self.note(f"Prix de poe.ninja, ligue {known.league}, mis à jour toutes les heures. Tout le loot est estimé "
-                  "aux derniers prix connus, même celui des jours passés.")
+
+        self.title("Ligue des prix")
+        self.league = self.choice([prices.label(known.league) for known in prices.leagues()], self.change_league)
+        self.league.set(prices.label(prices.current().league))
+        self.note("Prix de poe.ninja, mis à jour toutes les heures. Tout le loot est estimé aux derniers prix connus de "
+                  "cette ligue, même celui des jours passés. Une ligue où personne n'échange n'a pas de prix et n'est pas "
+                  "proposée. À la fin d'une ligue, OniTracker passe à la suivante du même type.")
 
         self.title("Ce que fait OniTracker")
         self.note(PRIVACY)
@@ -1066,6 +1071,12 @@ class Settings(Form):
         if path != self.app.folder / OWN_SOUND:
             shutil.copyfile(path, self.app.folder / OWN_SOUND)
         return path.name
+
+    def change_league(self):
+        league = next(known.league for known in prices.leagues() if prices.label(known.league) == self.league.get())
+        self.app.save(league=league)
+        prices.choose(league)
+        self.example.configure(text=self.show_example())
 
     def change_words(self):
         """Un champ vidé reprend le texte de départ."""

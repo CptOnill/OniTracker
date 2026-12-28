@@ -7,6 +7,7 @@ import unittest
 import wave
 from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 from onitracker import game, gamelog, history, loot, names, ocr, prices, reminder, sound, stats
 from onitracker.store import Store
@@ -229,9 +230,77 @@ class Calculations(Case):
         data = self.summary(200)
         self.assertEqual((data.xp, data.remaining), (-100, None))
 
+    def sessions_after(self, away, *left):
+        """Nombre de sessions si le joueur revient après cette absence."""
+        self.log.open(0)
+        self.log.home(0)
+        for line in left:
+            self.log.line(600, line)
+        self.poll()
+        self.log.open(600 + away - 20)
+        self.log.home(600 + away)
+        self.poll()
+        return len(stats.sessions(self.store, 1, START + 700 + away))
+
+    def test_closing_the_game_ends_the_session_after_five_minutes(self):
+        self.assertEqual(self.sessions_after(301, "Closing game gracefully"), 2)
+
+    def test_a_short_closing_keeps_the_session(self):
+        self.assertEqual(self.sessions_after(300, "Closing game gracefully"), 1)
+
+    def test_a_crash_keeps_the_session_for_thirty_minutes(self):
+        self.assertEqual(self.sessions_after(1700, "derniere ligne"), 1)
+
+    def test_a_long_crash_ends_the_session(self):
+        self.assertEqual(self.sessions_after(1900, "derniere ligne"), 2)
+
+    def test_afk_before_a_short_closing_keeps_the_session(self):
+        self.log.open(0)
+        self.log.home(0)
+        self.log.line(100, ': AFK mode is now ON. Autoreply "x"')
+        self.log.line(900, "Closing game gracefully")
+        self.poll()
+        self.log.open(1000)
+        self.log.home(1020)
+        self.poll()
+        self.assertEqual(len(stats.sessions(self.store, 1, START + 1100)), 1)
+
+    def test_past_closings_are_found_again(self):
+        self.log.open(0)
+        self.log.login(1)
+        self.log.home(0)
+        self.log.line(600, "Closing game gracefully")
+        self.log.open(1200)
+        self.log.login(1201)
+        self.log.home(1210)
+        self.poll()
+        with self.store.db:
+            self.store.db.execute("DELETE FROM closes")
+        self.import_history()
+        self.assertEqual(len(self.store.rows("SELECT * FROM closes")), 1)
+
+    def test_xp_read_before_closing_starts_the_next_session(self):
+        self.log.open(0)
+        self.log.zone(0, 100, "MapA")
+        self.log.home(100)
+        self.log.line(200, "Closing game gracefully")
+        self.poll()
+        self.log.open(800)
+        self.log.home(810)
+        self.log.zone(900, 101, "MapB")
+        self.log.home(1000)
+        self.poll()
+        self.read_xp(110, 500)
+        self.read_xp(1010, 900)
+        before, after = stats.sessions(self.store, 1, START + 1100)
+        self.assertEqual(self.summary(1100, start=before[0] - START, end=before[1] - START).xp, None)
+        data = self.summary(1100, start=after[0] - START, end=1100)
+        self.assertEqual((data.xp, data.xp_hour, data.runs[0].xp), (400, 400 * 3600 / 200, 400))
+
     def test_no_xp_rate_across_a_long_break(self):
         self.log.open(0)
         self.log.home(0)
+        self.log.zone(60, 100, "MapA")
         self.log.line(100, "Closing game gracefully")
         self.poll()
         self.log.open(20000)
@@ -540,9 +609,20 @@ class Loot(Case):
         self.assertEqual(prices.precious([few, many], 1), [many, few])
 
     def test_prices_without_a_divine_are_refused(self):
-        self.assertEqual(prices.parse("5\tLigue\nDivine Orb\t20\n"), (5, "Ligue", {"Divine Orb": 20}))
+        self.assertEqual(prices.parse("5\tLigue\nDivine Orb\t20\n"), [(5, "Ligue", {"Divine Orb": 20})])
         with self.assertRaises(KeyError):
             prices.parse("5\tLigue\nChaos Orb\t1\n")
+
+    def test_prices_follow_the_chosen_league(self):
+        text = "\n".join(f"5\t{league}\nDivine Orb\t20\n" for league in ("Neuve", "HC Neuve", "Standard"))
+        self.addCleanup(prices.choose, None)
+        with mock.patch.object(prices, "leagues", lambda: prices.parse(text)):
+            for chosen, used in ((None, "Neuve"), ("Standard", "Standard"), ("HC Neuve", "HC Neuve"),
+                                 ("Finie", "Neuve"), ("HC Finie", "HC Neuve"), ("Hardcore", "HC Neuve")):
+                prices.choose(chosen)
+                self.assertEqual(prices.current().league, used)
+        self.assertEqual([prices.label(league) for league in ("Neuve", "HC Neuve", "Standard", "Hardcore")],
+                         ["Neuve, softcore", "Neuve, hardcore", "Standard, softcore", "Standard, hardcore"])
 
     def test_deleted_loot_leaves_the_map(self):
         self.haul(110, (self.exalted, 3))

@@ -43,6 +43,7 @@ class Tracker:
                 self.leave(state["seen"] or at)
             case "close":
                 self.leave(at)
+                self.db.execute("INSERT OR IGNORE INTO closes VALUES(?)", (at,))
             case "login":
                 self.leave(at)
                 state["login"] = at

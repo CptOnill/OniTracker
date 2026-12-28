@@ -118,6 +118,8 @@ def add(store, logins, current):
     created = {row["name"].lower(): row["id"] for row in store.rows("SELECT id,name FROM characters")}
     unknown = 0
     with store.db:
+        store.db.executemany("INSERT OR IGNORE INTO closes VALUES(?)", [
+            (event.at,) for login in logins for event in login.events if event.kind == "close"])
         for login, name in zip(logins, owners(logins, created.keys(), current.lower())):
             if name is None:
                 unknown += login.end - login.entry
