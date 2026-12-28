@@ -159,7 +159,8 @@ class App:
                         bordercolor=LINE, lightcolor=CARD, darkcolor=CARD)
         style.map("TCombobox", fieldbackground=[("readonly", CARD)], foreground=[("readonly", TEXT)],
                   selectbackground=[("readonly", CARD)], selectforeground=[("readonly", TEXT)])
-        for option, color in (("background", CARD), ("foreground", TEXT), ("selectBackground", LINE)):
+        for option, color in (("background", CARD), ("foreground", TEXT), ("selectBackground", LINE),
+                              ("selectForeground", TEXT)):
             root.option_add(f"*TCombobox*Listbox.{option}", color)
 
         if not self.store.get("log"):
@@ -997,9 +998,18 @@ class CharacterForm(Form):
         window.geometry(f"+{app.root.winfo_rootx() + app.px(40)}+{app.root.winfo_rooty() + app.px(120)}")
         window.bind("<Escape>", lambda _: window.destroy())
         self.pack(padx=app.px(20), pady=app.px(16))
-        latest = self.store.row("SELECT league FROM characters ORDER BY id DESC LIMIT 1")
         self.name = self.entry("Nom exact du personnage", character["name"] if character else name)
-        self.league = self.entry("Ligue", character["league"] if character else latest["league"] if latest else "")
+        tk.Label(self, text="Ligue", bg=BG, fg=DIM, font=self.font(9)).pack(anchor="w")
+        self.league = ttk.Combobox(self, state="readonly", font=self.font(11))
+        running, latest = prices.running(), self.store.row("SELECT league FROM characters ORDER BY id DESC LIMIT 1")
+        if character:
+            self.league.configure(values=list(dict.fromkeys([*running, character["league"]])))  # sa ligue peut être finie
+            self.league.set(character["league"])
+        else:
+            self.league.configure(values=running)
+            self.league.set(latest["league"] if latest and latest["league"] in running else prices.current().league)
+        self.league.pack(fill="x", pady=(app.px(3), app.px(10)), ipady=app.px(4))
+        self.league.bind("<Return>", lambda _: self.confirm())
         self.error = tk.Label(self, bg=BG, fg=RED, font=self.font(9), anchor="w")
         self.error.pack(fill="x")
         row = tk.Frame(self, bg=BG)
@@ -1019,10 +1029,10 @@ class CharacterForm(Form):
         return entry
 
     def confirm(self):
-        name, league = self.name.get().strip(), self.league.get().strip()
+        name, league = self.name.get().strip(), self.league.get()
         who = self.character["id"] if self.character else None
-        if not name or not league:
-            self.error.configure(text="Indique le nom et la ligue.")
+        if not name:
+            self.error.configure(text="Indique le nom.")
         elif self.store.row("SELECT 1 FROM characters WHERE name=? COLLATE NOCASE AND id IS NOT ?", name, who):
             self.error.configure(text="Ce personnage existe déjà.")
         else:

@@ -49,6 +49,12 @@ def hardcore(league):
     return league.startswith("HC ") or league == "Hardcore"
 
 
+def running():
+    """Ligues en cours, chacune en softcore puis en hardcore, même si personne n'y échange."""
+    return [name for league in (prices.league for prices in leagues()) if not hardcore(league)
+            for name in (league, "Hardcore" if league == "Standard" else f"HC {league}")]
+
+
 def label(league):
     """« HC Nom » chez GGG devient « Nom, hardcore »."""
     if hardcore(league):
