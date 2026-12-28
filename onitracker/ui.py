@@ -852,7 +852,7 @@ class Settings(Form):
         self.title("Ce que fait OniTracker")
         self.note(PRIVACY)
         self.button(self, "Ouvrir le dossier des données", lambda: os.startfile(app.folder)).grid(sticky="w")
-        self.note("Emblèmes de classe : Lorc, Delapouite et autres auteurs de game-icons.net, licence CC BY 3.0, recolorés.")
+        self.note("Emblèmes de classe : icônes de Lorc, Delapouite et Carl Olsen (game-icons.net), licence CC BY 3.0, recolorées.")
         self.note(f"OniTracker {__version__} · {NOTICE}")
 
     def slots(self):

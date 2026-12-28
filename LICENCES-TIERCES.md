@@ -2,7 +2,21 @@
 
 ## game-icons.net
 
-Emblèmes de classe (`assets/classes-*.png`) : icônes de Lorc, Delapouite et autres auteurs de [game-icons.net](https://game-icons.net), licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recolorées et mises en médaillon.
+Emblèmes de classe (`assets/classes-*.png`) : icônes de [game-icons.net](https://game-icons.net), licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recolorées et mises en médaillon.
+
+| Emblème | Icône | Auteur |
+|---|---|---|
+| Witch | [skull-staff](https://game-icons.net/1x1/delapouite/skull-staff.html) | [Delapouite](https://delapouite.com) |
+| Sorceress | [burning-embers](https://game-icons.net/1x1/lorc/burning-embers.html) | [Lorc](http://lorcblog.blogspot.com) |
+| Warrior | [warhammer](https://game-icons.net/1x1/delapouite/warhammer.html) | [Delapouite](https://delapouite.com) |
+| Duelist | [crossed-swords](https://game-icons.net/1x1/lorc/crossed-swords.html) | [Lorc](http://lorcblog.blogspot.com) |
+| Shadow | [hood](https://game-icons.net/1x1/lorc/hood.html) | [Lorc](http://lorcblog.blogspot.com) |
+| Ranger | [high-shot](https://game-icons.net/1x1/lorc/high-shot.html) | [Lorc](http://lorcblog.blogspot.com) |
+| Huntress | [barbed-spear](https://game-icons.net/1x1/lorc/barbed-spear.html) | [Lorc](http://lorcblog.blogspot.com) |
+| Monk | [lotus](https://game-icons.net/1x1/lorc/lotus.html) | [Lorc](http://lorcblog.blogspot.com) |
+| Mercenary | [crossbow](https://game-icons.net/1x1/carl-olsen/crossbow.html) | [Carl Olsen](https://twitter.com/unstoppableCarl) |
+| Druid | [wolf-head](https://game-icons.net/1x1/lorc/wolf-head.html) | [Lorc](http://lorcblog.blogspot.com) |
+| Classe inconnue | [visored-helm](https://game-icons.net/1x1/lorc/visored-helm.html) | [Lorc](http://lorcblog.blogspot.com) |
 
 ## Exiled Exchange 2
 
