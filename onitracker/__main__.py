@@ -5,15 +5,17 @@ import tkinter as tk
 from tkinter import messagebox
 
 from .ocr import DATA
-from .ui import App
+from .ui import ASSETS, App
 
 
 def main():
     ctypes.windll.shcore.SetProcessDpiAwareness(1)  # texte net sur un écran agrandi
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("OniTracker")  # son icône dans la barre des tâches, pas celle de Python
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateMutexW(None, False, "OniTracker")  # Windows le libère à la fermeture
     already_open = ctypes.get_last_error() == 183
     root = tk.Tk()
+    root.iconbitmap(default=ASSETS / "OniTracker.ico")
     if already_open:
         root.withdraw()
         messagebox.showinfo("OniTracker", "OniTracker est déjà ouvert.")

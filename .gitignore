@@ -13,6 +13,9 @@ LatestClient.txt
 derniere-lecture-ratee.png
 essai-hdr/
 
+# Archive de travail du logo
+assets/*.zip
+
 # Images de GGG, à ne jamais distribuer
 icones.zip
 

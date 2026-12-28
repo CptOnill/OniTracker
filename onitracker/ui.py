@@ -112,7 +112,6 @@ class App:
 
         root.title("OniTracker")
         root.configure(bg=BG)
-        root.iconphoto(True, self.images["logo"])
         root.geometry(self.store.get("geometry") or f"{self.px(480)}x{self.px(800)}")
         root.minsize(self.px(420), self.px(480))
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -417,8 +416,7 @@ class App:
         self.canvas.delete("all")
         self.width = max(400, self.canvas.winfo_width() / self.scale) - 40  # largeur utile, marges de 20
         character = self.character()
-        self.canvas.create_image(self.px(20), self.px(14), image=self.images["logo"], anchor="nw")
-        self.text(56, 14, "OniTracker", 16)
+        self.canvas.create_image(self.px(18), self.px(11), image=self.images["logo"], anchor="nw")
         if character:
             show = lambda: self.go(page="character", viewed=None)
             level = f" · {character['level']}" if character["level"] else ""

@@ -1,4 +1,7 @@
-# OniTracker
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/OniTracker.svg">
+  <img src="assets/OniTracker-fond-clair.svg" alt="OniTracker" width="420">
+</picture>
 
 Compagnon Windows pour Path of Exile 2, à garder sur le deuxième écran.
 
@@ -53,4 +56,4 @@ Lis d'abord [AGENTS.md](AGENTS.md). Tests, sans le jeu : `py -3.12 -m unittest`.
 
 ## Crédits
 
-Prix de [poe.ninja](https://poe.ninja), noms des objets d'[Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), emblèmes de classe de [game-icons.net](https://game-icons.net). Décors et logo générés avec ChatGPT. Les licences sont dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md).
+Prix de [poe.ninja](https://poe.ninja), noms des objets d'[Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), emblèmes de classe de [game-icons.net](https://game-icons.net). Décors générés avec ChatGPT. Les licences sont dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md).
