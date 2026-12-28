@@ -13,6 +13,7 @@ from .ocr import load
 
 TONE = .7                    # la capture est plus claire que l'icône d'origine
 LIKE, CLEAR = .65, .8        # ressemblance minimale ; écart maximal avec l'icône, rapporté à celui de la suivante
+SINGLE = "Wombgift", "Inscribed Ultimatum"  # fins de noms d'objets comptés à l'unité : le jeu n'affiche pas de quantité
 TIERS = {0: "", 2: "Greater ", 3: "Perfect "}  # « II » et « III » en bas à droite de la case
 
 
@@ -82,9 +83,12 @@ def plain(name):
 
 
 def identify(path, piles):
-    """Donner aux piles de l'inventaire le nom de leur icône. Une pile douteuse reste sans nom."""
+    """Donner aux objets de l'inventaire le nom de leur icône. Une pile douteuse reste sans nom.
+
+    Sans quantité affichée, seuls les objets comptés à l'unité sont gardés : le reste est de l'équipement.
+    """
     if not path.exists():
-        return piles
+        return [pile for pile in piles if pile.count != 0]
     cv2, np, _ = load()
     shared = {}
     with zipfile.ZipFile(path) as archive:
@@ -96,6 +100,7 @@ def identify(path, piles):
                               (SIDE, SIDE), interpolation=cv2.INTER_AREA) for url in shared]
     seen = np.ones((SIDE, SIDE), bool)
     seen[:26, :38] = seen[38:, 34:] = False  # quantité et niveau « II » ou « III »
+    seen[43:60, 6:30] = False  # niveau d'objet d'un Wombgift
     seen[:3] = seen[-3:] = seen[:, :3] = seen[:, -3:] = False
     library = np.stack(library)[:, seen].astype(np.float32) / 255
     alpha = library[..., 3:]
@@ -110,7 +115,10 @@ def identify(path, piles):
         second, first = np.argsort(likeness)[-2:]
         if likeness[first] > LIKE and 1 - likeness[first] < CLEAR * (1 - likeness[second]):
             name = choose(list(shared.values())[first], tier(icon))
-        result.append(pile._replace(name=name))
+        if name and name.endswith(SINGLE):
+            pile = pile._replace(count=1)
+        if pile.count != 0:
+            result.append(pile._replace(name=name))
     return result
 
 

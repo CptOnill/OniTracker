@@ -2,7 +2,7 @@
 
 ## Loot
 
-- Seuls les objets qui affichent une quantité sont comptés (currency et autres piles). Les équipements, joyaux et tablettes ne le sont pas.
+- Les objets qui affichent une quantité sont comptés (currency et autres piles), ainsi que les Wombgifts et les Inscribed Ultimatum, comptés à l'unité et sans prix sur poe.ninja. Les équipements, joyaux et tablettes ne le sont pas.
 - Un objet est reconnu et nommé seul, en comparant ton inventaire aux icônes du jeu, téléchargées une fois au premier lancement. En cas de doute, l'objet reste « À nommer » : clique dessus et choisis dans la liste. C'est le cas de certaines essences, dont les icônes ne diffèrent que par une nuance : elles peuvent même être réunies sur une seule ligne.
 - La liste des objets suit les versions d'OniTracker : après une mise à jour, seules les nouvelles icônes sont téléchargées. D'ici là, un objet ajouté par le jeu peut prendre le nom d'un objet très ressemblant.
 - La partie Loot est réduite à sa valeur estimée. **Tout afficher** montre chaque objet. Dans **Paramètres**, **Affichage du loot** permet d'y ajouter les piles qui valent au moins un certain prix, avec un exemple.

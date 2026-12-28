@@ -20,7 +20,7 @@ SAME = 21          # écart maximal entre deux vues d'une même icône
 class Pile(NamedTuple):
     slot: int              # 0 en haut à gauche, puis ligne par ligne
     icon: object           # image SIDE x SIDE, quantité effacée
-    count: int | None      # None : quantité vue mais illisible
+    count: int | None      # None : quantité vue mais illisible ; 0 : aucune quantité affichée
     name: str | None = None  # nom trouvé parmi les icônes du jeu
     item: int | None = None  # sans nom : objet déjà vu, ou numéro négatif commun aux piles d'un même objet nouveau
 
@@ -102,7 +102,7 @@ def digits(cell):
 
 
 def read(image):
-    """Piles visibles : tous les objets qui portent une quantité. None si l'inventaire est fermé."""
+    """Objets visibles, avec ou sans quantité affichée. None si l'inventaire est fermé."""
     grid = cells(image)
     if grid is None:
         return None
@@ -112,9 +112,9 @@ def read(image):
     with engine() as api:
         api.SetVariable("tessedit_char_whitelist", "0123456789")
         for slot, cell, occupied in grid:
-            count = digits(cell) if occupied else None
-            if count:
-                piles.append(Pile(slot, clean(cell, count), number(api, count)))
+            if occupied:
+                count = digits(cell)
+                piles.append(Pile(slot, clean(cell, count), number(api, count) if count else 0))
     return piles
 
 

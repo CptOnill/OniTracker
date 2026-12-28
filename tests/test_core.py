@@ -4,6 +4,7 @@ import io
 import tempfile
 import unittest
 import wave
+import zipfile
 from datetime import datetime
 from pathlib import Path
 from unittest import mock
@@ -773,6 +774,21 @@ class ReadingImage(unittest.TestCase):
         wide[:, 840:4280] = game_image
         wide[5:30, 5:90] = 255  # compteur d'images par seconde
         self.assertEqual(inventory.frame(wide), (840, 0, 3440, 1440))
+
+    def test_without_a_quantity_only_single_items_are_kept(self):
+        cv2, np = reader()
+        random, art, library = np.random.default_rng(1), {}, Path(self.enterContext(tempfile.TemporaryDirectory())) / "icones.zip"
+        with zipfile.ZipFile(library, "w") as archive:
+            for name in ("Lavish Wombgift", "Chaos Orb", "Vaal Orb"):
+                small = random.integers(0, 255, (8, 8, 3), np.uint8)
+                art[name] = cv2.resize(small, (inventory.SIDE, inventory.SIDE), interpolation=cv2.INTER_CUBIC)
+                archive.writestr(name, inventory.encode(cv2.cvtColor(art[name], cv2.COLOR_BGR2BGRA)))
+        gift, orb = art["Lavish Wombgift"], art["Chaos Orb"]
+        piles = [inventory.Pile(0, gift, 0), inventory.Pile(1, gift, None), inventory.Pile(2, orb, 0), inventory.Pile(3, orb, 7)]
+        with mock.patch.object(names, "catalog", lambda: [(name, name) for name in art]):
+            found = names.identify(library, piles)
+        self.assertEqual([(pile.slot, pile.name, pile.count) for pile in found],
+                         [(0, "Lavish Wombgift", 1), (1, "Lavish Wombgift", 1), (3, "Chaos Orb", 7)])
 
     def test_digits_are_found_at_every_size(self):
         cv2, np = reader()
