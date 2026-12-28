@@ -1,8 +1,8 @@
-# Installeur Windows : construit et essayé sur un Windows neuf à chaque pull request.
-# Une étiquette « v… » prépare en plus une version en brouillon : c'est une personne qui la publie.
+# Installeur Windows : construit et essayé sur un Windows neuf une fois par version, sur son étiquette « v… »,
+# ou à la demande. Si l'essai réussit, l'étiquette prépare une version en brouillon : c'est une personne qui la publie.
 name: Installeur
 on:
-  pull_request:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 permissions:
