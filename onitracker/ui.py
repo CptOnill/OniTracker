@@ -120,8 +120,10 @@ class App:
 
         root.title(f"OniTracker - Version {__version__}")
         root.configure(bg=BG)
-        root.geometry(self.store.get("geometry") or f"{self.px(480)}x{self.px(800)}")
+        root.geometry(self.store.get("geometry") or self.usual_size())
         root.minsize(self.px(420), self.px(480))
+        if self.store.get("zoomed"):
+            root.state("zoomed")  # sur l'écran où se trouve la fenêtre
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.canvas = tk.Canvas(root, bg=BG, highlightthickness=0, yscrollincrement=self.px(20))
         self.canvas.pack(fill="both", expand=True)
@@ -147,6 +149,9 @@ class App:
         self.listen()
         self.complete_library()
         self.catch_up()
+
+    def usual_size(self):
+        return f"{self.px(480)}x{self.px(800)}"
 
     def px(self, value):
         return round(value * self.scale)
@@ -174,7 +179,10 @@ class App:
                 self.store.set(key, value)
 
     def close(self):
-        self.save(geometry=self.root.geometry())
+        zoomed = self.root.state() == "zoomed"
+        # Agrandie, sa taille est celle de l'écran : n'en garder que la place, pour retrouver le même écran.
+        place = f"{self.usual_size()}+{self.root.winfo_rootx() + self.px(40)}+{self.root.winfo_rooty() + self.px(40)}"
+        self.save(geometry=place if zoomed else self.root.geometry(), zoomed=zoomed)
         self.root.withdraw()  # une lecture en cours peut retarder la suite
         if self.form:
             self.form.destroy()
