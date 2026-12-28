@@ -1,0 +1,911 @@
+"""Fenêtre : Mapping, Historique, Personnage et Paramètres."""
+
+import base64
+import os
+import queue
+import threading
+import time
+import tkinter as tk
+from datetime import datetime
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
+from . import __version__, capture, game, gamelog, history, inventory, loot, names, ocr, prices, stats
+from .store import Store
+from .tracker import Tracker
+
+PAGES = (("mapping", "Mapping"), ("history", "Historique"), ("character", "Personnage"),
+         ("settings", "Paramètres"))
+BG, CARD, LINE = "#17181a", "#202124", "#303236"
+TEXT, DIM, GREEN, GOLD, RED = "#f2f3f5", "#9a9da3", "#22e06b", "#ffc53d", "#e0605e"
+COLORS = {"map": GREEN, "hideout": GOLD, "town": "#5aa9e6", "other": "#7d8087", "afk": "#b18cff"}
+LABELS = {"map": "Map", "hideout": "Hideout", "town": "Ville", "other": "Autre"}
+STATUS = {"map": "EN MAP", "hideout": "HIDEOUT", "town": "EN VILLE", "other": "EN JEU"}
+MONTHS = "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.".split()
+WEEKDAYS = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
+FONT = "Segoe UI"
+RECAPS = {"total": "Valeur totale seulement", "precious": "Valeur totale et objets précieux"}
+LEASTS = {.1: "0,1 chaos", .5: "0,5 chaos", 1: "1 chaos", 5: "5 chaos", 10: "10 chaos", 20: "20 chaos", 100: "100 chaos"}
+
+PRIVACY = (
+    "OniTracker lit Client.txt, le journal du jeu, pour connaître tes zones, morts, niveaux et moments AFK. "
+    "Il n'en garde aucune conversation. Quand tu appuies sur la touche de relevé, il copie une fois l'écran où "
+    "se trouve le jeu et n'en garde que la fenêtre du jeu, pour y lire l'infobulle d'XP et ton inventaire. L'image est "
+    "oubliée après lecture. Dans le dossier des données, "
+    "il garde l'icône des objets relevés et la zone de la dernière lecture ratée. Pour nommer ton "
+    "loot, il télécharge une fois les icônes du jeu depuis web.poecdn.com, le serveur d'images de GGG, qui n'a pas donné "
+    "d'accord écrit pour cet usage. Tant qu'il est ouvert, il lit aussi les prix sur GitHub toutes les heures. Rien de tes données n'est envoyé. Aucune action n'est faite dans le jeu."
+)
+NOTICE = "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
+
+
+def clock(seconds):
+    if seconds is None:
+        return "—"
+    hours, rest = divmod(int(seconds), 3600)
+    return f"{hours}:{rest // 60:02}:{rest % 60:02}" if hours else f"{rest // 60:02}:{rest % 60:02}"
+
+
+def duration(seconds):
+    if seconds is None:
+        return "—"
+    minutes = int(seconds // 60)
+    if minutes < 60:
+        return f"{minutes} min"
+    hours = minutes // 60
+    return f"{hours} h {minutes % 60:02}" if hours < 100 else f"{hours} h"
+
+
+def amount(value, signed=False):
+    """Nombre court à la française : 1,25 M."""
+    if value is None:
+        return "—"
+    sign = "+" if signed and value > 0 else ""
+    for size, unit in ((1e9, " Md"), (1e6, " M"), (1e3, " k")):
+        if abs(value) >= size:
+            return f"{sign}{value / size:.2f}".replace(".", ",") + unit
+    return f"{sign}{value:.0f}"
+
+
+def plural(count, word):
+    return f"{count} {word}{'s' if count > 1 else ''}"
+
+
+def day_name(at):
+    day = datetime.fromtimestamp(at)
+    return f"{WEEKDAYS[day.weekday()]} {day.day} {MONTHS[day.month - 1]} {day.year}"
+
+
+class App:
+    def __init__(self, root, folder):
+        self.root, self.folder = root, folder
+        self.store = Store(folder / "onitracker.db")
+        self.tracker = Tracker(self.store)
+        self.results = queue.SimpleQueue()
+        self.known = {row["id"]: row["icon"] for row in self.store.rows("SELECT id,icon FROM items WHERE found IS NULL")}
+        self.last = []     # comment annuler le dernier relevé
+        self.hotkey = None
+        self.scale = root.winfo_fpixels("1i") / 96
+        self.page, self.period, self.day, self.viewed = "mapping", "session", None, None
+        self.message = ("", DIM)
+        self.open = False  # loot affiché en entier
+        self.priced = 0    # dernière demande de prix
+        self.log_error = ""
+        self.scanning = False
+        self.images = {name: self.image(name) for name in ("map", "hideout", "logo", "classes")}
+
+        root.title("OniTracker")
+        root.configure(bg=BG)
+        root.iconphoto(True, self.images["logo"])
+        root.geometry(self.store.get("geometry") or f"{self.px(480)}x{self.px(800)}")
+        root.minsize(self.px(420), self.px(480))
+        root.protocol("WM_DELETE_WINDOW", self.close)
+        self.canvas = tk.Canvas(root, bg=BG, highlightthickness=0, yscrollincrement=self.px(20))
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Configure>", lambda _: self.draw())
+        root.bind("<MouseWheel>", self.scroll)
+        self.form = None
+
+        style = ttk.Style(root)
+        style.theme_use("clam")
+        style.configure("TCombobox", fieldbackground=CARD, background=CARD, foreground=TEXT, arrowcolor=TEXT,
+                        bordercolor=LINE, lightcolor=CARD, darkcolor=CARD)
+        style.map("TCombobox", fieldbackground=[("readonly", CARD)], foreground=[("readonly", TEXT)],
+                  selectbackground=[("readonly", CARD)], selectforeground=[("readonly", TEXT)])
+        for option, color in (("background", CARD), ("foreground", TEXT), ("selectBackground", LINE)):
+            root.option_add(f"*TCombobox*Listbox.{option}", color)
+
+        if not self.store.get("log"):
+            self.save(log=gamelog.find())
+        if not self.tracker.state["character"]:
+            self.page = "character"
+        self.listen()
+        self.complete_library()
+        self.tick()
+
+    def px(self, value):
+        return round(value * self.scale)
+
+    def image(self, name):
+        self.art = min((100, 125, 150, 175, 200), key=lambda s: abs(s / 100 - self.scale))
+        return tk.PhotoImage(file=ASSETS / f"{name}-{self.art}.png")
+
+    def emblem(self, title, part):
+        """Découper dans la planche des classes : médaillon (84), pastille (24) ou fond de carte (270 x 114)."""
+        order = list(game.CLASSES)
+        base = game.base_class(title)
+        row = order.index(base) if base else len(order)
+        if (row, part) not in self.images:
+            large, small, wide, high = (round(v * self.art / 100) for v in (84, 24, 270, 114))
+            x, w, h = {"medal": (0, large, large), "chip": (large, small, small),
+                       "card": (large + small, wide, high)}[part]
+            image = self.images[row, part] = tk.PhotoImage(width=w, height=h)
+            image.tk.call(image, "copy", self.images["classes"], "-from", x, row * high, x + w, row * high + h)
+        return self.images[row, part]
+
+    def save(self, **values):
+        with self.store.db:
+            for key, value in values.items():
+                self.store.set(key, value)
+
+    def close(self):
+        self.save(geometry=self.root.geometry())
+        if self.hotkey:
+            self.hotkey.stop()
+        self.store.db.close()
+        self.root.destroy()
+
+    # -- Suivi ----------------------------------------------------------------
+
+    def tick(self):
+        """Une fois par seconde : suite du journal, relevés, affichage."""
+        more = False
+        try:
+            path = self.store.get("log")
+            more = bool(path) and self.tracker.poll(path)
+            if path and not more and not self.scanning and self.store.get("history") != path:
+                self.scanning = True
+                threading.Thread(target=self.scan, args=(path,), daemon=True).start()
+            self.log_error = "" if path else "Indique l'emplacement de Client.txt dans Paramètres"
+        except OSError:
+            self.log_error = "Client.txt est introuvable : vérifie son emplacement dans Paramètres"
+        while not self.results.empty():
+            action, values = self.results.get()
+            action(*values)
+        if time.time() - self.priced > 3600:
+            self.priced = time.time()
+            threading.Thread(target=prices.refresh, daemon=True).start()
+        if self.page != "settings":
+            self.draw()
+        self.root.after(20 if more else 1000, self.tick)
+
+    def now(self):
+        """Heure courante, ou dernière activité connue si le jeu s'est arrêté sans le dire."""
+        return time.time() if capture.game_running() else self.tracker.state["seen"]
+
+    def listen(self):
+        if self.hotkey:
+            self.hotkey.stop()
+        self.hotkey = capture.Hotkey(self.store.get("key", "F2"), self.library, self.known,
+                                     lambda *result: self.results.put((self.receive, result)))
+
+    def scan(self, path):
+        """Relire le passé de Client.txt sans bloquer la fenêtre."""
+        try:
+            result = history.scan(path)
+        except OSError:
+            result = None
+        self.results.put((self.add_history, (path, result)))
+
+    def add_history(self, path, logins):
+        self.scanning = False
+        if logins is not None:
+            character = self.character()
+            unknown = history.add(self.store, logins, character["name"] if character else "")
+            self.save(history=path, found=history.found(logins), unknown=unknown)
+
+    def receive(self, at, total, piles):
+        """Enregistrer ce qu'un appui a permis de lire : XP, loot, ou les deux."""
+        character = self.tracker.state["character"]
+        read, problems, self.last = [], [], []
+        if not character:
+            problems.append("Ajoute d'abord ton personnage")
+        else:
+            ignored = self.store.get("ignored", [])
+            kept = [pile for pile in piles if pile.slot not in ignored] if isinstance(piles, list) else []
+            with self.store.db:
+                if isinstance(total, int):
+                    self.record_xp(character, at, total)
+                    read.append(f"XP {total:,}".replace(",", " "))
+                if kept:
+                    if self.record_loot(character, at, kept):
+                        read.append(f"loot : {plural(len(kept), 'pile')}")
+                    else:
+                        kept = []
+                        read.append("inventaire ignoré, aucune map jouée juste avant")
+            missing = sum(pile.count is None for pile in kept)
+            if missing:
+                problems.append(f"{plural(missing, 'quantité')} à compléter")
+            if isinstance(piles, Exception):
+                problems.append(f"Loot : {piles}")
+            if isinstance(total, Exception) and not (read and isinstance(total, ocr.NoTooltip)):
+                problems.append(str(total))
+        self.message = (f"{datetime.fromtimestamp(at):%H:%M} · " + " · ".join(read + problems),
+                        GOLD if read and problems else GREEN if read else RED)
+
+    def record_xp(self, character, at, total):
+        level = game.level_of(total)
+        reading = self.store.db.execute("INSERT INTO readings(character,at,total) VALUES(?,?,?)",
+                                        (character, at, total)).lastrowid
+        self.store.db.execute("UPDATE characters SET level=? WHERE id=? AND coalesce(level,0)<?",
+                              (level, character, level))
+        self.last.append(lambda: self.store.db.execute("DELETE FROM readings WHERE id=?", (reading,)))
+
+    def record_loot(self, character, at, piles):
+        """Renvoie False si ces piles ne viennent pas d'une map."""
+        new, found = {}, []
+        for pile in piles:
+            item = new.get(pile.item, pile.item)
+            if pile.name:
+                item = loot.found_item(self.store, pile.name, inventory.encode(pile.icon))
+            elif item < 0:
+                icon = inventory.encode(pile.icon)
+                item = new[item] = loot.add_item(self.store, icon)
+                self.known[item] = icon
+            found.append((item, pile.count))
+        haul = loot.record(self.store, character, at, found)
+        if haul:
+            self.last.append(lambda: loot.delete(self.store, haul))
+        return bool(haul)
+
+    @property
+    def library(self):
+        return self.folder / "icones.zip"
+
+    def complete_library(self):
+        """Télécharger les icônes que cette version d'OniTracker connaît et qui ne sont pas encore sur le PC."""
+        urls = names.missing(self.library)
+        if urls:
+            self.message = ("Téléchargement des icônes du jeu…", DIM)
+            threading.Thread(target=lambda: self.results.put((self.add_library, (names.download(self.library, urls),))),
+                             daemon=True).start()
+
+    def add_library(self, missed):
+        self.message = ((f"{plural(missed, 'icône')} du jeu à télécharger au prochain lancement", GOLD) if missed else
+                        ("Icônes du jeu prêtes", GREEN))
+        self.images = {key: image for key, image in self.images.items() if key[0] != "item"}
+
+    def clear_loot(self, hauls, where):
+        if messagebox.askyesno("Supprimer ce loot ?", f"Supprimer tout le loot relevé {where} ?\n\nL'XP, les maps et les "
+                               "noms des objets sont gardés.", icon="warning", default="no", parent=self.root):
+            with self.store.db:
+                for haul in hauls:
+                    loot.delete(self.store, haul.id)
+            self.draw()
+
+    def undo(self):
+        """Supprimer ce que le dernier appui a enregistré."""
+        with self.store.db:
+            for action in self.last:
+                action()
+        self.last, self.message = [], ("Dernier relevé supprimé", DIM)
+        self.draw()
+
+    # -- Dessin ---------------------------------------------------------------
+
+    def scroll(self, event):
+        if self.canvas.bbox("all") and self.canvas.bbox("all")[3] > self.canvas.winfo_height():
+            self.canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+
+    def text(self, x, y, text, size=10, color=TEXT, bold=False, anchor="nw", click=None, width=0):
+        item = self.canvas.create_text(self.px(x), self.px(y), text=text, fill=color, anchor=anchor,
+                                       width=self.px(width),
+                                       font=(FONT, -self.px(size * 4 / 3), "bold" if bold else "normal"))
+        self.clickable(item, click)
+        return item
+
+    def box(self, x, y, w, h, fill=CARD, outline=LINE, radius=7, click=None):
+        x, y, w, h, r = map(self.px, (x, y, w, h, radius))
+        a, b = x + w, y + h
+        points = (x + r, y, a - r, y, a, y, a, y + r, a, b - r, a, b, a - r, b, x + r, b, x, b, x, b - r, x, y + r, x, y)
+        doubled = [v for i in range(0, 24, 2) for v in points[i:i + 2] * (1 if (i // 2) % 3 == 2 else 2)]
+        self.clickable(self.canvas.create_polygon(doubled, smooth=True, fill=fill, outline=outline), click)
+
+    def picture(self, x, y, image, click=None):
+        self.clickable(self.canvas.create_image(self.px(x), self.px(y), image=image, anchor="nw"), click)
+
+    def bar(self, x, y, w, h, color):
+        self.canvas.create_rectangle(*map(self.px, (x, y, x + w, y + h)), fill=color, width=0)
+
+    def button(self, x, y, w, label, click, color=TEXT):
+        self.box(x, y, w, 28, CARD, LINE, click=click)
+        self.text(x + w / 2, y + 14, label, 9, color, anchor="center", click=click)
+
+    def cards(self, y, cards):
+        """Grille de trois colonnes. Renvoie le bas de la grille."""
+        w = (self.width - 16) / 3
+        for i, (label, value, color) in enumerate(cards):
+            x, top = 20 + i % 3 * (w + 8), y + i // 3 * 66
+            self.box(x, top, w, 58)
+            self.text(x + 12, top + 8, label, 9, DIM)
+            self.text(x + 12, top + 25, value, 15, color, True)
+        return y + (len(cards) + 2) // 3 * 66
+
+    def clickable(self, item, action):
+        if action:
+            self.canvas.tag_bind(item, "<Button-1>", lambda _: action())
+            self.canvas.tag_bind(item, "<Enter>", lambda _: self.canvas.configure(cursor="hand2"))
+            self.canvas.tag_bind(item, "<Leave>", lambda _: self.canvas.configure(cursor=""))
+
+    def go(self, **where):
+        """Changer de page, de période ou de jour affiché."""
+        self.__dict__.update(where)
+        self.canvas.configure(cursor="")
+        self.canvas.yview_moveto(0)
+        self.draw()
+
+    def draw(self):
+        self.canvas.delete("all")
+        self.width = max(400, self.canvas.winfo_width() / self.scale) - 40  # largeur utile, marges de 20
+        character = self.character()
+        self.canvas.create_image(self.px(20), self.px(14), image=self.images["logo"], anchor="nw")
+        self.text(56, 14, "OniTracker", 16)
+        if character:
+            show = lambda: self.go(page="character", viewed=None)
+            level = f" · {character['level']}" if character["level"] else ""
+            self.picture(20 + self.width - 24, 18, self.emblem(character["title"], "chip"), show)
+            self.text(20 + self.width - 32, 30, character["name"] + level, 10, anchor="e", click=show)
+        x = 20
+        for page, title in PAGES:
+            here = page == self.page
+            item = self.text(x, 56, title, 11, TEXT if here else DIM, here,
+                             click=lambda page=page: self.go(page=page, day=None, viewed=None))
+            right = self.canvas.bbox(item)[2]
+            if here:
+                self.canvas.create_rectangle(self.px(x), self.px(80), right, self.px(82), fill=GREEN, width=0)
+            x = right / self.scale + 22
+
+        if self.page != "settings" and self.form:
+            self.form.destroy()
+            self.form = None
+        if self.page == "settings":
+            bottom = self.draw_settings()
+        elif self.page == "character":
+            bottom = self.draw_character()
+        elif self.page == "history" and (self.viewed or character):
+            bottom = self.draw_history(self.viewed or character["id"])
+        elif not character:
+            self.text(20, 110, "Choisis le personnage que tu joues dans l'onglet Personnage.", 11, DIM,
+                      width=self.width)
+            bottom = 140
+        else:
+            bottom = self.draw_mapping(character["id"])
+        self.canvas.configure(scrollregion=(0, 0, 1, max(self.px(bottom + 16), self.canvas.winfo_height())))
+
+    def character(self, character=None):
+        """Le personnage demandé, sinon celui qui est joué."""
+        return self.store.row("SELECT * FROM characters WHERE id=?", character or self.tracker.state["character"])
+
+    def draw_mapping(self, character):
+        now = self.now()
+        self.draw_banner(now)
+        y = 222
+        error = self.log_error
+        text, color = (error, RED) if error else self.message
+        if text:
+            item = self.text(20, y, text, 10, color, width=self.width - 70)
+            if self.last and not error:
+                self.text(20 + self.width, y, "Annuler", 10, DIM, anchor="ne", click=self.undo)
+            y = self.canvas.bbox(item)[3] / self.scale + 8
+
+        half = self.width / 2
+        for i, (period, title) in enumerate((("session", "Session"), ("today", "Aujourd'hui"))):
+            here, click = period == self.period, lambda period=period: self.go(period=period)
+            self.box(20 + i * half, y, half - 4 if i == 0 else half, 30, CARD if here else BG,
+                     GREEN if here else LINE, click=click)
+            self.text(20 + i * half + half / 2, y + 15, title, 10, TEXT if here else DIM, here, "center", click)
+        if self.period == "today":
+            start, end = stats.day_bounds(time.time())
+        else:
+            periods = stats.sessions(self.store, character, now)
+            start, end = (periods[-1][0], now + 1) if periods else (now, now + 1)
+            readings = self.store.row("SELECT min(at) AS at FROM readings WHERE character=? AND at>=?",
+                                      character, start - 60)
+            start = min(start, readings["at"] or start)
+        return self.draw_summary(stats.summarize(self.store, character, start, end, now), y + 42)
+
+    def draw_banner(self, now):
+        state, zone = self.tracker.state, self.tracker.state["zone"]
+        kind = zone["kind"] if zone else None
+        title, color = zone["name"] if zone else "En attente du jeu", COLORS.get(kind, DIM)
+        status = STATUS.get(kind, "HORS JEU")
+        if state["paused"]:
+            status, color = "EN PAUSE", GOLD
+        elif state["afk"]:
+            status, color = "AFK · hors temps de jeu", COLORS["afk"]
+        self.box(20, 94, self.width, 116)
+        picture = self.images["map" if kind == "map" else "hideout"]
+        self.canvas.create_image(self.px(19 + self.width), self.px(95), image=picture, anchor="ne")
+        self.canvas.create_oval(*map(self.px, (36, 111, 44, 119)), fill=color, width=0)
+        self.text(52, 107, status, 9, color, True)
+        self.text(36, 126, title, 16, TEXT, True, width=self.width - 120)
+        live = self.store.row("SELECT run,kind,started FROM stays WHERE id=?", state["stay"])
+        seconds = None
+        if live and live["run"] and live["kind"] != "afk":
+            seconds = self.store.row("SELECT sum(coalesce(ended,?)-started) AS s FROM stays WHERE run=? "
+                                     "AND kind!='afk'", now, live["run"])["s"]
+        elif live:
+            seconds = now - live["started"]
+        if seconds is not None:
+            self.text(36, 158, clock(max(0, seconds)), 24, color, True)
+        if zone:
+            def toggle():
+                self.tracker.pause(time.time())
+                self.draw()
+            label = "Reprendre" if state["paused"] else "Pause"
+            self.box(20 + self.width - 92, 174, 80, 26, BG, LINE, click=toggle)
+            self.text(20 + self.width - 52, 187, label, 9, TEXT, anchor="center", click=toggle)
+
+    def draw_summary(self, data, y):
+        mapping = data.kinds["map"]
+        cards = (("Temps de jeu", duration(data.seconds), TEXT), ("Maps", str(len(data.runs)), TEXT),
+                 ("Morts", str(data.deaths), TEXT),
+                 ("Temps en map", duration(mapping), GREEN), ("Moyenne par map", clock(data.average), TEXT),
+                 ("Niveau suivant", duration(data.remaining), TEXT),
+                 ("XP gagnée", amount(data.xp, True), RED if (data.xp or 0) < 0 else GREEN),
+                 ("XP / heure", amount(data.xp_hour), TEXT),
+                 ("XP / map", amount(self.xp_per_map(data), True), TEXT))
+        y = self.cards(y, cards) + 10
+
+        self.text(20, y, "Répartition du temps", 11, TEXT, True)
+        if data.afk:
+            self.text(20 + self.width, y + 2, f"AFK {clock(data.afk)}, retiré du temps de jeu", 9, COLORS["afk"], anchor="ne")
+        y += 28
+        self.bar(20, y, self.width, 6, LINE)
+        x, legend = 20, 20
+        for kind, seconds in data.kinds.items():
+            if data.seconds and seconds:
+                share = seconds / data.seconds
+                self.bar(x, y, share * self.width, 6, COLORS[kind])
+                item = self.text(legend, y + 13, f"{LABELS[kind]} {share:.0%}".replace("%", " %"), 9, COLORS[kind])
+                x, legend = x + share * self.width, self.canvas.bbox(item)[2] / self.scale + 16
+        y += 44
+
+        if data.loot:
+            y = self.draw_loot(data, y)
+        self.text(20, y, "Maps", 11, TEXT, True)
+        right = 20 + self.width
+        for title, offset in (("XP", 120), ("Morts", 70), ("Durée", 0)):
+            self.text(right - offset, y + 3, title, 9, DIM, anchor="ne")
+        y += 26
+        for run in data.runs:
+            self.canvas.create_line(*map(self.px, (20, y, right, y)), fill=LINE)
+            self.text(20, y + 7, f"{datetime.fromtimestamp(run.started):%H:%M}", 10, DIM)
+            self.text(64, y + 7, run.name, 10)
+            self.text(right - 120, y + 7, amount(run.xp, True), 10, RED if (run.xp or 0) < 0 else DIM, anchor="ne")
+            self.text(right - 70, y + 7, run.deaths or "", 10, RED, anchor="ne")
+            self.text(right, y + 7, clock(run.seconds), 10, anchor="ne")
+            y += 32
+            if run.loot:
+                item = self.text(64, y - 5, self.recap(run.loot), 9, DIM, width=self.width - 74)
+                hauls = [haul for haul in data.hauls if haul.run == run.id]
+                self.text(right, y - 7, "×", 12, DIM, anchor="ne",
+                          click=lambda hauls=hauls, name=run.name: self.clear_loot(hauls, f"dans {name}"))
+                y = self.canvas.bbox(item)[3] / self.scale + 7
+        if not data.runs:
+            self.text(20, y, "Aucune map sur cette période.", 10, DIM)
+            y += 24
+        return y
+
+    def draw_loot(self, data, y):
+        """Valeur du loot, puis une case par objet : tous si la partie est ouverte, sinon selon le réglage."""
+        def toggle():
+            self.open = not self.open
+            self.draw()
+        right, total = 20 + self.width, prices.worth(data.loot)
+        self.text(20, y, "Loot", 11, TEXT, True)
+        self.text(right, y + 2, "Réduire" if self.open else "Tout afficher", 9, GREEN, anchor="ne", click=toggle)
+        if self.open:
+            self.text(right - 70, y + 2, "Tout supprimer", 9, DIM, anchor="ne",
+                      click=lambda: self.clear_loot(data.hauls, "sur cette période"))
+        y += 28
+        self.box(20, y, self.width, 58, click=toggle)
+        self.text(32, y + 8, f"Valeur estimée · {plural(len(data.loot), 'objet')}", 9, DIM, click=toggle)
+        self.text(32, y + 25, prices.show(total.chaos), 15, GOLD, True, click=toggle)
+        incomplete = sum(pile.count is None or not pile.name for pile in data.loot)
+        self.text(right - 12, y + 8, f"Prix du {datetime.fromtimestamp(prices.current().at):%d/%m à %H:%M}", 9, DIM, anchor="ne", click=toggle)
+        self.text(right - 12, y + 31, f"{plural(incomplete, 'objet')} à compléter" if incomplete else
+                  f"{total.unknown} sans prix" if total.unknown else "", 9, GOLD if incomplete else DIM,
+                  anchor="ne", click=toggle)
+        y += 66
+        if self.open:
+            piles = sorted(data.loot, key=lambda pile: (bool(pile.count and pile.name), -(prices.value(pile) or 0)))
+        elif self.store.get("recap", "total") == "precious":
+            piles = prices.precious(data.loot, self.store.get("precious", 1))
+        else:
+            piles = []
+        w = (self.width - 8) / 2
+        for i, pile in enumerate(piles):
+            x, top, click = 20 + i % 2 * (w + 8), y + i // 2 * 52, lambda pile=pile: ItemForm(self, pile)
+            self.box(x, top, w, 44, click=click)
+            self.picture(x + 8, top + 6, self.icon(pile), click)
+            mark = names.numeral(pile.name or "")
+            for dx, dy, color in ((-1, 0, BG), (1, 0, BG), (0, -1, BG), (0, 1, BG), (0, 0, "white")):
+                self.text(x + 41 + dx, top + 40 + dy, mark, 8, color, True, "se", click)
+            self.text(x + 48, top + 5, pile.count or "?", 12, TEXT if pile.count else GOLD, True, click=click)
+            self.text(x + 48, top + 25, pile.name or "À nommer", 9, DIM if pile.name else GOLD, click=click)
+            if prices.value(pile) is not None:
+                self.text(x + w - 10, top + 8, prices.show(prices.value(pile)), 9, GOLD, anchor="ne", click=click)
+        return y + (len(piles) + 1) // 2 * 52 + 12
+
+    def recap(self, piles):
+        """Loot d'une map sur une ligne : sa valeur, ses objets précieux, ou tout si la partie Loot est ouverte."""
+        total = prices.worth(piles)
+        result = [prices.show(total.chaos)]
+        if self.open or self.store.get("recap", "total") == "precious":
+            chosen = piles if self.open else prices.precious(piles, self.store.get("precious", 1))
+            result += [f"{pile.count or '?'} {pile.name}" for pile in chosen if pile.name]
+        if total.unknown:
+            result.append(f"{total.unknown} sans prix")
+        return " · ".join(result)
+
+    def icon(self, pile):
+        """Icône du jeu si l'objet a un nom connu, sinon celle vue dans l'inventaire, ramenée à 32 points."""
+        key = "item", pile.item, pile.name
+        if key not in self.images:
+            image = tk.PhotoImage(data=base64.b64encode(names.art(self.library, pile.name) or pile.icon))
+            wanted = self.px(32)
+            image = image.zoom(max(1, round(4 * wanted / image.width()))).subsample(4)
+            self.images[key] = image
+        return self.images[key]
+
+    @staticmethod
+    def xp_per_map(data):
+        known = [run.xp for run in data.runs if run.xp is not None]
+        return sum(known) / len(known) if known else None
+
+    def draw_history(self, character):
+        now = self.now()
+        if self.day:
+            start, end = self.day
+            self.text(20, 98, "‹ Tous les jours", 10, GREEN, click=lambda: self.go(day=None))
+            self.text(20 + self.width, 98, day_name(start), 10, TEXT, True, "ne")
+            return self.draw_summary(stats.summarize(self.store, character, start, end, now), 126)
+        y = 98
+        if self.viewed:
+            self.text(20, y, "‹ " + self.character(self.viewed)["name"], 10, GREEN,
+                      click=lambda: self.go(page="character"))
+            y += 28
+        first = y
+        for start, end, seconds, maps in stats.days(self.store, character, now):
+            click = lambda start=start, end=end: self.go(day=(start, end))
+            self.box(20, y, self.width, 44, click=click)
+            self.text(34, y + 22, day_name(start), 10, TEXT, True, "w", click)
+            self.text(20 + self.width - 90, y + 22, plural(maps, "map"), 10, GREEN,
+                      anchor="e", click=click)
+            self.text(20 + self.width - 14, y + 22, duration(seconds), 10, DIM, anchor="e", click=click)
+            y += 52
+        if y == first:
+            self.text(20, y, "Tes journées de jeu apparaîtront ici.", 11, DIM)
+        return y + 20
+
+    # -- Personnage -----------------------------------------------------------
+
+    def draw_character(self):
+        played, shown, y = self.tracker.state["character"], self.character(self.viewed), 96
+        if shown:
+            y = self.draw_hero(shown, shown["id"] == played, y)
+        everyone = self.store.rows("SELECT * FROM characters ORDER BY level DESC, name")
+        others = [row for row in everyone if not shown or row["id"] != shown["id"]]
+        names = {row["name"].lower() for row in everyone}
+        found = [seen for seen in self.store.get("found", []) if seen[0].lower() not in names]
+
+        self.text(20, y, "Autres personnages" if shown else "Tes personnages", 11, TEXT, True)
+        self.text(20 + self.width, y + 1, "+ Ajouter", 10, GREEN, anchor="ne", click=lambda: CharacterForm(self))
+        y += 28
+        for row in others:
+            mark = "Joué" if row["id"] == played else "›"
+            self.person(y, row["name"], row["title"], row["league"], row["level"], mark,
+                        lambda row=row: self.go(viewed=row["id"]))
+            y += 54
+        for name, title, level in found:
+            self.person(y, name, title, "vu dans ton journal", level, "Ajouter",
+                        lambda name=name: CharacterForm(self, name=name))
+            y += 54
+        if self.scanning:
+            note = "Lecture de l'historique dans Client.txt…"
+        elif found:
+            note = "Ajoute seulement tes personnages : un coéquipier régulier peut apparaître ici."
+        else:
+            note = "" if others else "Ajoute ici tes autres personnages."
+        if self.store.get("unknown", 0) >= 60:
+            note += (f"\n{duration(self.store.get('unknown'))} de jeu sans personnage connu : le journal ne permet "
+                     "pas de savoir qui jouait.")
+        item = self.text(20, y + 2, note.strip(), 9, DIM, width=self.width)
+        return self.canvas.bbox(item)[3] / self.scale + 8 if note else y
+
+    def person(self, y, name, title, detail, level, mark, click):
+        self.box(20, y, self.width, 46, click=click)
+        self.picture(32, y + 11, self.emblem(title, "chip"), click)
+        self.text(66, y + 6, name, 10, TEXT, True, click=click)
+        self.text(66, y + 25, f"{title} · {detail}" if title else detail, 9, DIM, click=click)
+        right = 20 + self.width - 14
+        self.text(right, y + 23, mark, 10, GREEN, anchor="e", click=click)
+        self.text(right - 64, y + 23, f"Niv. {level}" if level else "", 10, DIM, anchor="e", click=click)
+
+    def draw_hero(self, character, played, y):
+        now, who, right = self.now(), character["id"], 20 + self.width
+        self.box(20, y, self.width, 116)
+        self.canvas.create_image(self.px(right - 1), self.px(y + 1), image=self.emblem(character["title"], "card"),
+                                 anchor="ne")
+        self.picture(34, y + 16, self.emblem(character["title"], "medal"))
+        self.text(134, y + 12, character["name"], 16, TEXT, True)
+        self.text(134, y + 40, f"{character['title'] or 'Classe lue au prochain niveau'} · {character['league']}", 10)
+        level = character["level"]
+        self.text(134, y + 62, f"Niveau {level}" if level else "Niveau inconnu", 12, GOLD, True)
+        last = self.store.row("SELECT total FROM readings WHERE character=? ORDER BY at DESC LIMIT 1", who)
+        if last and level == game.level_of(last["total"]) and level < 100:
+            floor, target = game.EXPERIENCE[level - 1], game.EXPERIENCE[level]
+            share, room = (last["total"] - floor) / (target - floor), self.width - 130
+            self.text(right - 16, y + 65, f"{int(share * 1000) / 10:.1f} %".replace(".", ","), 10, anchor="ne")
+            self.bar(134, y + 92, room, 6, BG)
+            self.bar(134, y + 92, room * share, 6, GOLD)
+        y += 126
+
+        def play():
+            self.tracker.play(who)
+            self.go(viewed=None)
+        x = 20
+        for label, w, click, color in (
+                ("Personnage joué", 116, None, GREEN) if played else ("Jouer celui-ci", 116, play, TEXT),
+                ("Historique", 84, lambda: self.go(page="history", viewed=who), TEXT),
+                ("Modifier", 76, lambda: CharacterForm(self, character), TEXT),
+                ("Supprimer", 84, lambda: self.delete(character), RED)):
+            self.button(x, y, w, label, click, color)
+            x += w + 8
+        y += 40
+
+        data = stats.summarize(self.store, who, 0, now + 1, now)
+        y = self.cards(y, (("Temps de jeu", duration(data.seconds), TEXT), ("Maps", str(len(data.runs)), TEXT),
+                           ("Morts", str(data.deaths), TEXT), ("Temps en map", duration(data.kinds["map"]), GREEN),
+                           ("Moyenne par map", clock(data.average), TEXT),
+                           ("Temps AFK", duration(data.afk), COLORS["afk"]))) + 10
+        levels = stats.levels(self.store, who, now)[:5]
+        if levels:
+            self.text(20, y, "Derniers niveaux", 11, TEXT, True)
+            self.text(right, y + 3, "Temps de jeu", 9, DIM, anchor="ne")
+            y += 26
+        for level, at, seconds in levels:
+            self.canvas.create_line(*map(self.px, (20, y, right, y)), fill=LINE)
+            self.text(20, y + 7, f"Niveau {level}", 10)
+            self.text(120, y + 7, f"{day_name(at)}, {datetime.fromtimestamp(at):%H:%M}", 10, DIM)
+            self.text(right, y + 7, duration(seconds), 10, anchor="ne")
+            y += 32
+        return y + 14 if levels else y
+
+    def delete(self, character):
+        who, now = character["id"], self.now()
+        data = stats.summarize(self.store, who, 0, now + 1, now)
+        readings = self.store.row("SELECT count(*) AS n FROM readings WHERE character=?", who)["n"]
+        if messagebox.askyesno(
+                "Supprimer ce personnage ?",
+                f"Supprimer {character['name']} d'OniTracker ?\n\nTu perds {duration(data.seconds)} de suivi, "
+                f"{plural(len(data.runs), 'map')} et {plural(readings, 'relevé')} d'XP.\n\nEn le recréant, tu "
+                "retrouveras ce qui est encore dans Client.txt, mais pas les relevés d'XP et de loot.\n\n"
+                "Ton personnage dans le jeu n'est pas concerné.",
+                icon="warning", default="no", parent=self.root):
+            self.tracker.forget(who)
+            self.go(viewed=None)
+
+    # -- Paramètres -----------------------------------------------------------
+
+    def draw_settings(self):
+        if not self.form:
+            self.form = Settings(self)
+        window = self.canvas.create_window(self.px(20), self.px(96), window=self.form, anchor="nw",
+                                           width=self.px(self.width))
+        self.form.wrap(self.px(self.width))
+        self.root.update_idletasks()
+        return 96 + self.canvas.bbox(window)[3] / self.scale - self.canvas.bbox(window)[1] / self.scale
+
+
+class Form(tk.Frame):
+    """Briques communes aux formulaires."""
+
+    def __init__(self, app, parent):
+        super().__init__(parent, bg=BG)
+        self.app, self.store = app, app.store
+
+    def font(self, size, weight="normal"):
+        return FONT, -self.app.px(size * 4 / 3), weight
+
+    def button(self, parent, text, action):
+        return tk.Button(parent, text=text, command=action, bg=CARD, fg=TEXT, activebackground=LINE,
+                         activeforeground=TEXT, relief="flat", bd=0, highlightthickness=0, font=self.font(10),
+                         cursor="hand2", padx=self.app.px(12), pady=self.app.px(4))
+
+
+class CharacterForm(Form):
+    """Petite fenêtre pour ajouter un personnage ou corriger son nom et sa ligue."""
+
+    def __init__(self, app, character=None, name=""):
+        window = tk.Toplevel(app.root, bg=BG)
+        super().__init__(app, window)
+        self.window, self.character = window, character
+        window.title("Modifier le personnage" if character else "Ajouter un personnage")
+        window.transient(app.root)
+        window.resizable(False, False)
+        window.geometry(f"+{app.root.winfo_rootx() + app.px(40)}+{app.root.winfo_rooty() + app.px(120)}")
+        window.bind("<Escape>", lambda _: window.destroy())
+        self.pack(padx=app.px(20), pady=app.px(16))
+        latest = self.store.row("SELECT league FROM characters ORDER BY id DESC LIMIT 1")
+        self.name = self.entry("Nom exact du personnage", character["name"] if character else name)
+        self.league = self.entry("Ligue", character["league"] if character else latest["league"] if latest else "")
+        self.error = tk.Label(self, bg=BG, fg=RED, font=self.font(9), anchor="w")
+        self.error.pack(fill="x")
+        row = tk.Frame(self, bg=BG)
+        row.pack(anchor="e", pady=(app.px(8), 0))
+        self.button(row, "Annuler", window.destroy).pack(side="left", padx=app.px(8))
+        self.button(row, "Enregistrer" if character else "Ajouter", self.confirm).pack(side="left")
+        (self.league if name else self.name).focus_set()
+        window.grab_set()
+
+    def entry(self, label, value):
+        tk.Label(self, text=label, bg=BG, fg=DIM, font=self.font(9)).pack(anchor="w")
+        entry = tk.Entry(self, bg=CARD, fg=TEXT, insertbackground=TEXT, relief="flat", font=self.font(11), width=30,
+                         highlightthickness=1, highlightbackground=LINE, highlightcolor=GREEN)
+        entry.insert(0, value)
+        entry.pack(fill="x", pady=(self.app.px(3), self.app.px(10)), ipady=self.app.px(4))
+        entry.bind("<Return>", lambda _: self.confirm())
+        return entry
+
+    def confirm(self):
+        name, league = self.name.get().strip(), self.league.get().strip()
+        who = self.character["id"] if self.character else None
+        if not name or not league:
+            self.error.configure(text="Indique le nom et la ligue.")
+        elif self.store.row("SELECT 1 FROM characters WHERE name=? COLLATE NOCASE AND id IS NOT ?", name, who):
+            self.error.configure(text="Ce personnage existe déjà.")
+        else:
+            with self.store.db:
+                if who:
+                    self.store.db.execute("UPDATE characters SET name=?, league=? WHERE id=?", (name, league, who))
+                else:
+                    who = self.store.db.execute("INSERT INTO characters(name,league) VALUES(?,?)",
+                                                (name, league)).lastrowid
+                if not self.character or self.character["name"] != name:
+                    self.store.set("history", None)  # reprendre l'historique pour ce nom
+            if not self.app.tracker.state["character"]:
+                self.app.tracker.play(who)
+            self.window.destroy()
+            self.app.go(viewed=who)
+
+
+class ItemForm(Form):
+    """Petite fenêtre pour nommer un objet du loot, et compléter une quantité illisible."""
+
+    def __init__(self, app, pile):
+        window = tk.Toplevel(app.root, bg=BG)
+        super().__init__(app, window)
+        self.window, self.pile = window, pile
+        window.title("Nommer l'objet")
+        window.transient(app.root)
+        window.resizable(False, False)
+        window.geometry(f"+{app.root.winfo_rootx() + app.px(40)}+{app.root.winfo_rooty() + app.px(200)}")
+        window.bind("<Escape>", lambda _: window.destroy())
+        window.bind("<Return>", lambda _: self.confirm())
+        self.pack(padx=app.px(20), pady=app.px(16))
+        tk.Label(self, image=app.icon(pile), bg=BG).pack(anchor="w")
+        tk.Label(self, text="Nom : tape quelques lettres, puis ouvre la liste", bg=BG, fg=DIM, font=self.font(9)).pack(anchor="w")
+        self.name = ttk.Combobox(self, font=self.font(11), width=30)
+        self.name.configure(postcommand=lambda: self.name.configure(values=loot.names(self.store, self.name.get())))
+        self.name.set(pile.name or "")
+        self.name.pack(fill="x", pady=app.px(8))
+        self.count = None
+        if pile.count is None:
+            tk.Label(self, text="Quantité vue en jeu", bg=BG, fg=DIM, font=self.font(9)).pack(anchor="w")
+            self.count = tk.Entry(self, bg=CARD, fg=TEXT, insertbackground=TEXT, relief="flat", font=self.font(11))
+            self.count.pack(fill="x", pady=app.px(8), ipady=app.px(4))
+        self.button(self, "Enregistrer", self.confirm).pack(anchor="e")
+        self.name.focus_set()
+        window.grab_set()
+
+    def confirm(self):
+        with self.store.db:
+            loot.rename(self.store, self.pile.item, self.name.get())
+            if self.count and self.count.get().strip().isdigit():
+                loot.complete(self.store, self.pile.id, int(self.count.get()))
+        self.window.destroy()
+        self.app.draw()
+
+
+class Settings(Form):
+    def __init__(self, app):
+        super().__init__(app, app.canvas)
+        self.paragraphs = []
+        self.columnconfigure(0, weight=1)
+        self.title("Journal du jeu")
+        self.path = self.note(self.store.get("log") or "Client.txt n'a pas été trouvé.")
+        self.button(self, "Choisir Client.txt…", self.browse).grid(sticky="w")
+
+        self.title("Touche de relevé")
+        self.key = self.choice(capture.KEYS, self.change_key)
+        self.key.set(self.store.get("key", "F2"))
+        self.note("En jeu, ouvre ton inventaire, survole la barre d'XP et appuie sur cette touche : une fois avant la "
+                  "première map, puis au retour de chaque map, avant de ranger ton loot. Un seul des deux suffit aussi.")
+
+        self.title("Cases à ignorer")
+        self.note("Clique sur les cases où tu gardes toujours les mêmes piles : elles ne compteront pas comme du loot.")
+        self.slots()
+
+        self.title("Loot réduit")
+        self.recap = self.choice([*RECAPS.values()], self.change_recap)
+        self.recap.set(RECAPS[self.store.get("recap", "total")])
+        self.note("Un objet est précieux quand un seul exemplaire vaut au moins :")
+        self.precious = self.choice([*LEASTS.values()], self.change_recap)
+        self.precious.set(LEASTS[self.store.get("precious", 1)])
+        known = prices.current()
+        self.note(f"Prix de poe.ninja, ligue {known.league}, mis à jour toutes les heures. Tout le loot est estimé "
+                  "aux derniers prix connus, même celui des jours passés.")
+
+        self.title("Ce que fait OniTracker")
+        self.note(PRIVACY)
+        self.button(self, "Ouvrir le dossier des données", lambda: os.startfile(app.folder)).grid(sticky="w")
+        self.note("Emblèmes de classe : Lorc, Delapouite et autres auteurs de game-icons.net, licence CC BY 3.0, recolorés.")
+        self.note(f"OniTracker {__version__} · {NOTICE}")
+
+    def slots(self):
+        """Grille de l'inventaire, à cliquer pour ignorer des cases."""
+        side, gap = self.app.px(24), self.app.px(3)
+        grid = tk.Canvas(self, bg=BG, highlightthickness=0, width=inventory.COLUMNS * (side + gap),
+                         height=inventory.ROWS * (side + gap))
+        grid.grid(sticky="w", pady=self.app.px(4))
+        ignored = set(self.store.get("ignored", []))
+
+        def toggle(slot, item):
+            ignored.symmetric_difference_update({slot})
+            grid.itemconfigure(item, fill=RED if slot in ignored else CARD)
+            self.app.save(ignored=sorted(ignored))
+        for slot in range(inventory.COLUMNS * inventory.ROWS):
+            row, column = divmod(slot, inventory.COLUMNS)
+            x, y = column * (side + gap), row * (side + gap)
+            item = grid.create_rectangle(x, y, x + side, y + side, outline=LINE, fill=RED if slot in ignored else CARD)
+            grid.tag_bind(item, "<Button-1>", lambda _, slot=slot, item=item: toggle(slot, item))
+
+    def title(self, text):
+        tk.Label(self, text=text, bg=BG, fg=TEXT, font=self.font(11, "bold")).grid(
+            sticky="w", pady=(self.app.px(14), self.app.px(5)))
+
+    def note(self, text):
+        label = tk.Label(self, text=text, bg=BG, fg=DIM, font=self.font(9), justify="left")
+        label.grid(sticky="w", pady=self.app.px(5))
+        self.paragraphs.append(label)
+        return label
+
+    def wrap(self, width):
+        for label in self.paragraphs:
+            label.configure(wraplength=width - 8)
+
+    def choice(self, values, action):
+        box = ttk.Combobox(self, values=values, state="readonly", font=self.font(10))
+        box.grid(sticky="ew")
+        box.bind("<<ComboboxSelected>>", lambda _: action())
+        box.bind("<MouseWheel>", lambda _: "break")  # la molette fait défiler la page, pas la valeur
+        return box
+
+    def browse(self):
+        path = filedialog.askopenfilename(parent=self, title="Client.txt de Path of Exile 2",
+                                          filetypes=[("Journal du jeu", "Client.txt")])
+        if path:
+            self.app.save(log=path)
+            self.path.configure(text=path)
+
+    def change_recap(self):
+        self.app.save(recap=next(key for key, label in RECAPS.items() if label == self.recap.get()),
+                      precious=next(key for key, label in LEASTS.items() if label == self.precious.get()))
+
+    def change_key(self):
+        if self.key.get() != self.store.get("key", "F2"):
+            self.app.save(key=self.key.get())
+            self.app.listen()

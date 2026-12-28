@@ -1,0 +1,60 @@
+# Fonctionnement d'OniTracker
+
+## Loot
+
+- Seuls les objets qui affichent une quantité sont comptés (currency et autres piles). Les équipements, joyaux et tablettes ne le sont pas.
+- Un objet est reconnu et nommé seul, en comparant ton inventaire aux icônes du jeu, téléchargées une fois au premier lancement. En cas de doute, l'objet reste « À nommer » : clique dessus et choisis dans la liste. C'est le cas de certaines essences, dont les icônes ne diffèrent que par une nuance : elles peuvent même être réunies sur une seule ligne.
+- La liste des objets suit les versions d'OniTracker : après une mise à jour, seules les nouvelles icônes sont téléchargées. D'ici là, un objet ajouté par le jeu peut prendre le nom d'un objet très ressemblant.
+- La partie Loot est réduite à sa valeur estimée. **Tout afficher** montre chaque objet. Dans **Paramètres**, tu peux ajouter les objets précieux à la vue réduite et choisir à partir de quel prix.
+- La valeur est une estimation aux derniers prix de poe.ninja, dans la ligue softcore en cours, avec leur date affichée. Un objet sans prix n'est pas compté, et leur nombre est indiqué.
+- Une quantité illisible s'affiche « ? » : clique dessus pour la saisir.
+- Dans **Paramètres**, clique sur les cases où tu gardes toujours les mêmes piles pour les ignorer.
+- Avec le HDR, l'image est ramenée à des couleurs normales. Si une icône redevient inconnue, redonne-lui le même nom : les quantités sont réunies.
+- La lecture est réglée sur un écran 2560 × 1440. Une autre définition reste à vérifier.
+
+## Personnages et historique
+
+À l'ajout d'un personnage, son passé est repris depuis `Client.txt` : temps, maps, morts et niveaux. Le journal ne dit pas qui se connecte ; il nomme seulement les personnages qui montent de niveau ou meurent. Une connexion sans nom va au seul personnage d'un niveau suffisant pour les zones visitées, ou à celui des connexions voisines si elles s'accordent. Sinon elle reste à part, et l'onglet Personnage indique la durée concernée, sans l'écran de connexion ni le choix du personnage.
+
+L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. Supprimer un personnage efface son suivi et ses relevés dans OniTracker, jamais dans le jeu.
+
+`LatestClient.txt` n'est pas lu : il répète le lancement en cours, déjà présent dans `Client.txt`.
+
+## Comment les chiffres sont calculés
+
+| Chiffre | Règle |
+|---|---|
+| Map | Une instance de map. Les retours par portail et les zones annexes visitées depuis la map en font partie. |
+| Temps de jeu | Temps passé dans les zones, sans les moments AFK ni les pauses. |
+| Temps AFK | Entre « AFK mode is now ON » et « OFF » dans le journal. Il commence quand le jeu te déclare AFK, pas dès que tu lâches la souris. |
+| Session | Période de jeu sans coupure de plus de 30 minutes. |
+| Moyenne par map | Maps quittées uniquement. |
+| XP gagnée | Différence entre les relevés d'une même session, pertes à la mort comprises. |
+| XP / heure | XP gagnée divisée par tout le temps écoulé entre ces relevés, hideout et pauses compris. |
+| XP d'une map | Seulement si elle est seule entre deux relevés. Sinon « — », mais le total reste juste. |
+| Loot d'une map | Piles vues entre cette map et la suivante. Deux relevés sans rejouer ne comptent pas double : la plus grande quantité est gardée. Un relevé sans map dans les 30 minutes d'avant n'est pas compté. |
+| Niveau suivant | Estimation au rythme actuel. Le niveau et son seuil viennent de l'XP totale ([table d'XP](https://poe2db.tw/us/Experience)). |
+
+Une map comptée n'est pas forcément une map réussie : le journal du jeu ne le dit pas.
+
+## Prix
+
+Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règles interdisent à une application de bureau de l'appeler depuis le PC des joueurs. Une tâche GitHub (`.github/workflows/prix.yml`) la lit donc toutes les heures et publie `prix.txt` dans la branche `prix`. OniTracker ne lit que ce fichier.
+
+## Code
+
+| Fichier de `onitracker/` | Rôle |
+|---|---|
+| `gamelog.py` | Trouver et lire `Client.txt`, reconnaître les lignes utiles |
+| `history.py` | Reprendre le passé et l'attribuer aux personnages |
+| `game.py` | Zones, classes et table d'XP |
+| `tracker.py` | Transformer ces lignes en moments de jeu et en maps |
+| `stats.py` | Tous les calculs |
+| `capture.py` | Touche globale et copie de l'image |
+| `ocr.py` | Lecture de l'infobulle |
+| `inventory.py` | Lecture des piles de l'inventaire et reconnaissance des icônes |
+| `names.py` | Icônes du jeu et noms des objets |
+| `loot.py` | Relevés de loot |
+| `prices.py` | Valeur du loot |
+| `store.py` | Base SQLite |
+| `ui.py` | Fenêtre |

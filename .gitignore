@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Données personnelles : journaux du jeu, statistiques, captures
+Client.txt
+LatestClient.txt
+*.log
+*.db
+*.db-*
+*.sqlite
+derniere-lecture-ratee.png
+essai-hdr/
+
+# Images de GGG, à ne jamais distribuer
+icones.zip
+
+# Secrets et fichiers temporaires
+.env
+*.tmp

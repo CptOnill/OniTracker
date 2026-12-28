@@ -1,0 +1,469 @@
+"""Suivi, calculs et lecture du texte, sur un journal inventé. Fonctionne sans le jeu."""
+
+import sqlite3
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+
+from onitracker import game, gamelog, history, loot, names, ocr, prices, stats
+from onitracker.store import Store
+from onitracker.tracker import Tracker
+
+START = datetime(2026, 12, 20, 14, 0).timestamp()
+
+
+class Journal:
+    """Écrire un faux Client.txt ; les heures sont en secondes depuis START."""
+
+    def __init__(self, path):
+        self.path = path
+        path.write_bytes(b"")
+
+    def raw(self, at, text):
+        stamp = datetime.fromtimestamp(START + at).strftime("%Y/%m/%d %H:%M:%S")
+        with self.path.open("ab") as file:
+            file.write(f"{stamp} {text}\r\n".encode())
+
+    def line(self, at, text, channel="INFO"):
+        self.raw(at, f"123 ab [{channel} Client 7] {text}")
+
+    def open(self, at):
+        self.raw(at, "***** LOG FILE OPENING *****")
+
+    def login(self, at):
+        self.line(at, "Async Connecting to fra.login.pathofexile2.com:20481")
+
+    def zone(self, at, instance, area, name=None, level=80):
+        self.line(at, f"Client-Safe Instance ID = {instance}", "DEBUG")
+        self.line(at, f'Generating level {level} area "{area}" with seed 111', "DEBUG")
+        if name:
+            self.line(at, f"[LOADING SCREEN] ({name}) Duration = 2.5 seconds")
+
+    def home(self, at):
+        self.zone(at, 5, "HideoutFelled", "Felled Hideout")
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.log = Journal(self.folder / "Client.txt")
+        self.store = Store(self.folder / "test.db")
+        self.addCleanup(lambda: self.store.db.close())
+        with self.store.db:
+            for name in ("Oni", "Alt"):
+                self.store.db.execute("INSERT INTO characters(name,league) VALUES(?,'Test')", (name,))
+        self.tracker = Tracker(self.store)
+        self.tracker.play(1)
+
+    def poll(self):
+        while self.tracker.poll(str(self.log.path)):
+            pass
+
+    def summary(self, now, character=1, start=0, end=86400):
+        return stats.summarize(self.store, character, START + start, START + end, START + now)
+
+    def read_xp(self, at, total):
+        with self.store.db:
+            self.store.db.execute("INSERT INTO readings(character,at,total) VALUES(1,?,?)", (START + at, total))
+
+    def import_history(self):
+        logins = history.scan(self.log.path)
+        return history.add(self.store, logins, "Oni")
+
+
+class Tracking(Case):
+    def test_portal_return_is_the_same_map(self):
+        self.log.open(0)
+        self.log.home(10)
+        self.log.zone(70, 100, "MapWoodland", "Woodland")
+        self.log.home(170)
+        self.log.zone(200, 100, "MapWoodland", "Woodland")
+        self.log.home(250)
+        self.log.zone(280, 101, "MapWoodland", "Woodland")
+        self.log.home(300)
+        self.poll()
+        data = self.summary(300)
+        self.assertEqual([run.seconds for run in data.runs], [20, 150])
+        self.assertEqual(data.average, 85)
+        self.assertEqual(data.kinds, {"map": 170, "hideout": 120, "town": 0, "other": 0})
+        self.assertEqual(data.runs[0].name, "Woodland")
+
+    def test_side_zone_counts_only_when_returning_to_the_map(self):
+        self.log.open(0)
+        self.log.zone(0, 100, "MapA")
+        self.log.zone(60, 200, "Abyss_Depths", "Abyssal Depths")
+        self.log.zone(90, 100, "MapA")
+        self.log.zone(100, 201, "Abyss_Depths", "Abyssal Depths")
+        self.log.home(140)
+        self.poll()
+        data = self.summary(140)
+        self.assertEqual((data.runs[0].seconds, data.kinds["other"]), (100, 40))
+
+    def test_afk_and_pause_are_not_play_time(self):
+        self.log.open(0)
+        self.log.home(0)
+        self.log.line(100, ": AFK mode is now ON. Autoreply \"This player is AFK.\"")
+        self.log.line(400, ": AFK mode is now OFF.")
+        self.poll()
+        self.tracker.pause(START + 450)
+        self.tracker.pause(START + 500)
+        data = self.summary(520)
+        self.assertEqual((data.seconds, data.afk), (100 + 50 + 20, 300))
+
+    def test_afk_in_a_map_does_not_split_or_lengthen_it(self):
+        self.log.open(0)
+        self.log.zone(0, 100, "MapA")
+        self.log.line(60, ': AFK mode is now ON. Autoreply "x"')
+        self.log.line(200, ": AFK mode is now OFF.")
+        self.log.home(230)
+        self.poll()
+        data = self.summary(230)
+        self.assertEqual(([run.seconds for run in data.runs], data.kinds["map"], data.afk), ([90], 90, 140))
+
+    def test_crash_stops_at_the_last_known_line(self):
+        self.log.open(0)
+        self.log.zone(0, 100, "MapA")
+        self.log.line(50, "anything")
+        self.poll()
+        self.log.open(9000)
+        self.poll()
+        self.assertEqual(self.summary(9000).seconds, 50)
+
+    def test_restart_and_partial_line_lose_and_repeat_nothing(self):
+        self.log.open(0)
+        self.log.zone(0, 100, "MapA")
+        self.poll()
+        self.tracker = Tracker(self.store)
+        with self.log.path.open("ab") as file:
+            file.write(b"2026/12/20 14:01:00 1 ab [INFO Client 7] Closing ga")
+        self.poll()
+        self.assertIsNotNone(self.tracker.state["zone"])
+        with self.log.path.open("ab") as file:
+            file.write(b"me gracefully\r\n")
+        self.poll()
+        data = self.summary(500)
+        self.assertEqual((len(data.runs), data.seconds), (1, 60))
+
+    def test_first_use_starts_at_the_last_launch(self):
+        self.log.open(-5000)
+        self.log.zone(-4000, 1, "MapOld")
+        self.log.open(0)
+        self.log.home(10)
+        self.poll()
+        self.assertEqual(len(self.store.rows("SELECT * FROM stays")), 1)
+
+    def test_deaths_levels_and_party_members(self):
+        self.log.open(0)
+        self.log.zone(0, 100, "MapA")
+        self.log.line(5, ": Friend has been slain.")
+        self.log.line(6, ": Oni has been slain.")
+        self.log.line(7, "@From Troll: Oni has been slain.")
+        self.log.line(8, ": Oni (Titan) is now level 92")
+        self.poll()
+        self.assertEqual(self.summary(10).deaths, 1)
+        self.assertEqual(self.store.row("SELECT level FROM characters WHERE id=1")["level"], 92)
+
+    def test_other_character_takes_what_follows_the_login(self):
+        self.log.open(0)
+        self.log.zone(0, 100, "MapA")
+        self.log.login(50)
+        self.log.zone(60, 101, "MapB")
+        self.log.line(70, ": Alt (Witch) is now level 12")
+        self.log.home(80)
+        self.poll()
+        self.assertEqual(self.tracker.state["character"], 2)
+        self.assertEqual([len(self.summary(80, who).runs) for who in (1, 2)], [1, 1])
+
+    def test_choosing_a_character_out_of_game_moves_nothing(self):
+        self.log.open(0)
+        self.log.zone(0, 100, "MapA")
+        self.log.line(50, "Closing game gracefully")
+        self.poll()
+        self.tracker.play(2)
+        self.assertEqual([len(self.summary(80, who).runs) for who in (1, 2)], [1, 0])
+
+    def test_chat_is_never_an_event(self):
+        for text in ("Oni: Closing game now", "#Bob: AFK mode is now ON.", '$X: Generating level 1 area "MapZ" with'):
+            event = gamelog.parse(f"2026/12/20 14:00:00 1 ab [INFO Client 7] {text}")
+            self.assertEqual((event.kind, event.values), (None, ()))
+
+
+class Calculations(Case):
+    def five_maps(self):
+        self.log.open(0)
+        self.log.home(0)
+        self.read_xp(30, 1_000_000)
+        for i in range(5):
+            self.log.zone(60 + i * 360, 100 + i, "MapA")
+            self.log.home(360 + i * 360)
+            self.read_xp(390 + i * 360, 1_000_000 + (i + 1) * 10_000)
+        self.poll()
+
+    def test_five_maps_with_xp(self):
+        self.five_maps()
+        data = self.summary(1830)
+        self.assertEqual([run.xp for run in data.runs], [10_000] * 5)
+        self.assertEqual((data.xp, data.xp_hour), (50_000, 100_000))
+        # Niveau 22 à 1 249 629
+        self.assertAlmostEqual(data.remaining, 199_629 / 100_000 * 3600)
+
+    def test_missed_reading_keeps_the_total_but_not_the_split(self):
+        self.five_maps()
+        with self.store.db:
+            self.store.db.execute("DELETE FROM readings WHERE total=1020000")
+        data = self.summary(1830)
+        self.assertEqual(data.xp, 50_000)
+        self.assertEqual([run.xp for run in data.runs], [10_000, 10_000, None, None, 10_000])
+
+    def test_death_penalty_is_a_loss(self):
+        self.log.open(0)
+        self.log.home(0)
+        self.poll()
+        self.read_xp(10, 500)
+        self.read_xp(110, 400)
+        data = self.summary(200)
+        self.assertEqual((data.xp, data.remaining), (-100, None))
+
+    def test_no_xp_rate_across_a_long_break(self):
+        self.log.open(0)
+        self.log.home(0)
+        self.log.line(100, "Closing game gracefully")
+        self.poll()
+        self.log.open(20000)
+        self.log.home(20000)
+        self.poll()
+        self.read_xp(50, 500)
+        self.read_xp(20050, 900)
+        self.assertIsNone(self.summary(20100).xp)
+        self.assertEqual(len(stats.sessions(self.store, 1, START + 20100)), 2)
+
+    def test_map_across_midnight(self):
+        self.log.open(0)
+        self.log.zone(10 * 3600 - 60, 100, "MapA")
+        self.log.home(10 * 3600 + 60)
+        self.log.line(10 * 3600 + 90, "Closing game gracefully")
+        self.poll()
+        days = stats.days(self.store, 1, START + 11 * 3600)
+        self.assertEqual([(seconds, maps) for _, _, seconds, maps in days], [(90, 0), (60, 1)])
+
+
+class Loot(Case):
+    def setUp(self):
+        super().setUp()
+        with self.store.db:
+            self.exalted, self.chaos = (loot.add_item(self.store, icon) for icon in (b"a", b"b"))
+        self.log.open(0)
+        for i in range(2):
+            self.log.zone(i * 200, 100 + i, "MapA", f"Map {i}")
+            self.log.home(i * 200 + 100)
+        self.poll()
+
+    def haul(self, at, *piles):
+        with self.store.db:
+            return loot.record(self.store, 1, START + at, piles)
+
+    @staticmethod
+    def counts(piles):
+        return {pile.item: pile.count for pile in piles}
+
+    def test_each_reading_goes_to_the_map_just_played(self):
+        self.haul(110, (self.exalted, 3), (self.exalted, 2))
+        self.haul(310, (self.exalted, 1), (self.chaos, 4))
+        data = self.summary(400)
+        self.assertEqual(self.counts(data.loot), {self.exalted: 6, self.chaos: 4})
+        self.assertEqual([self.counts(run.loot) for run in data.runs],
+                         [{self.exalted: 1, self.chaos: 4}, {self.exalted: 5}])
+
+    def test_reading_again_without_playing_neither_doubles_nor_loses(self):
+        self.haul(110, (self.exalted, 3), (self.chaos, 2))
+        self.haul(120, (self.exalted, 4))
+        self.assertEqual(self.counts(self.summary(400).loot), {self.exalted: 4, self.chaos: 2})
+
+    def test_unread_quantity_waits_for_the_player(self):
+        self.haul(110, (self.exalted, 3), (self.chaos, None))
+        data = self.summary(400)
+        self.assertEqual(data.loot[0][::3], (self.chaos, None))
+        with self.store.db:
+            loot.complete(self.store, data.loot[0].id, 7)
+        self.assertEqual(self.counts(self.summary(400).loot), {self.exalted: 3, self.chaos: 7})
+
+    def test_inventory_before_the_first_map_is_not_loot(self):
+        self.assertIsNone(self.haul(310 + 3600, (self.exalted, 3)))
+
+    def test_two_icons_with_one_name_are_one_item(self):
+        self.haul(110, (self.exalted, 3), (self.chaos, 2))
+        self.assertEqual([pile.name for pile in self.summary(400).loot], [None, None])
+        with self.store.db:
+            for item in (self.exalted, self.chaos):
+                loot.rename(self.store, item, "Exalted Orb")
+        self.assertEqual([(pile.name, pile.count) for pile in self.summary(400).loot], [("Exalted Orb", 5)])
+
+    def test_names_are_found_from_a_few_letters(self):
+        self.assertIn("Greater Exalted Orb", loot.names(self.store, "great exal"))
+
+    def test_a_name_corrected_by_the_player_stays(self):
+        with self.store.db:
+            item = loot.found_item(self.store, "Exalted Orb", b"c")
+            loot.rename(self.store, item, "Mon nom")
+            self.assertEqual(loot.found_item(self.store, "Exalted Orb", b"d"), item)
+            self.assertNotEqual(loot.found_item(self.store, "Chaos Orb", b"d"), item)
+        self.assertEqual(self.store.row("SELECT name FROM items WHERE id=?", item)["name"], "Mon nom")
+
+    def test_versions_sharing_an_icon_need_their_numeral(self):
+        chaos = {"Chaos Orb", "Greater Chaos Orb", "Perfect Chaos Orb"}
+        self.assertEqual([names.choose(chaos, bars) for bars in range(4)],
+                         ["Chaos Orb", None, "Greater Chaos Orb", "Perfect Chaos Orb"])
+        self.assertIsNone(names.choose({"Rune A", "Rune BB"}, 0))
+
+    def test_numeral_is_only_for_versions_sharing_an_icon(self):
+        self.assertEqual([names.numeral(name) for name in
+                          ("Chaos Orb", "Greater Chaos Orb", "Perfect Chaos Orb", "Greater Jeweller's Orb")],
+                         ["", "II", "III", ""])
+
+    def test_worth_leaves_out_what_has_no_price(self):
+        chaos, other, unread = (loot.Pile(1, name, b"", count) for name, count in
+                                (("Chaos Orb", 3), ("Objet sans prix", 2), ("Chaos Orb", None)))
+        self.assertEqual(prices.worth([chaos, other, unread]), (3, 2))
+        self.assertEqual(prices.show(3), "3 chaos")
+        self.assertEqual(prices.show(prices.current().chaos["Divine Orb"] * 2.5), "2,5 div")
+        self.assertEqual(prices.precious([other, chaos], 1), [chaos])
+
+    def test_prices_without_a_divine_are_refused(self):
+        self.assertEqual(prices.parse("5\tLigue\nDivine Orb\t20\n"), (5, "Ligue", {"Divine Orb": 20}))
+        with self.assertRaises(KeyError):
+            prices.parse("5\tLigue\nChaos Orb\t1\n")
+
+    def test_deleted_loot_leaves_the_map(self):
+        self.haul(110, (self.exalted, 3))
+        with self.store.db:
+            for haul in self.summary(400).hauls:
+                loot.delete(self.store, haul.id)
+        data = self.summary(400)
+        self.assertEqual((data.loot, data.hauls), ([], []))
+        self.assertTrue(data.runs)
+
+    def test_loot_follows_and_leaves_with_its_character(self):
+        self.haul(110, (self.exalted, 3))
+        self.tracker.play(2)
+        self.assertEqual(self.counts(self.summary(400, 2).loot), {self.exalted: 3})
+        self.tracker.forget(2)
+        self.assertEqual(len(self.store.rows("SELECT * FROM piles") + self.store.rows("SELECT * FROM hauls")), 0)
+
+
+class History(Case):
+    def past(self):
+        """Quatre connexions : Oni nommé, inconnue, Oni nommé, inconnue, puis Alt."""
+        for day, signal in enumerate((": Oni (Monk) is now level 8", None, ": Oni (Invoker) is now level 9", None,
+                                      ": Alt (Witch) is now level 3")):
+            at = day * 5000
+            self.log.open(at)
+            self.log.login(at)
+            self.log.zone(at, 100 + day, "MapA", level=5)
+            if signal:
+                self.log.line(at + 50, signal)
+            self.log.home(at + 100)
+            self.log.line(at + 160, "Closing game gracefully")
+        self.log.open(26000)  # lancement en cours
+
+    def test_logins_go_to_the_named_character_and_doubt_is_left_out(self):
+        self.past()
+        self.assertEqual(self.import_history(), 160)
+        self.assertEqual([len(self.summary(90000, who).runs) for who in (1, 2)], [3, 1])
+        self.assertEqual(self.summary(90000).seconds, 3 * 160)
+        row = self.store.row("SELECT level,title FROM characters WHERE id=1")
+        self.assertEqual((row["level"], game.base_class(row["title"])), (9, "Monk"))
+        self.assertEqual([(level, seconds) for level, _, seconds in stats.levels(self.store, 1, START + 90000)],
+                         [(9, 110 + 160 + 50), (8, None)])
+
+    def test_zone_levels_tell_who_was_playing(self):
+        """Une map entre deux connexions d'un petit personnage revient au personnage de haut niveau."""
+        for i, (level, zone, signal) in enumerate(((80, "MapA", ": Oni (Lich) is now level {}"),
+                                                   (2, "G1_2", ": Alt (Witch) is now level {}"),
+                                                   (81, "MapB", None),
+                                                   (4, "G1_4", ": Alt (Witch) is now level 1{}"))):
+            at = i * 5000
+            self.log.open(at)
+            self.log.login(at)
+            self.log.zone(at + 60, 100 + i, zone, level=level)
+            for step in range(3 if signal else 0):
+                self.log.line(at + 70 + step, signal.format(90 + step if level == 80 else 2 + step))
+            self.log.line(at + 100, "Closing game gracefully")
+        self.log.open(26000)
+        self.assertEqual(self.import_history(), 0)
+        self.assertEqual([[run.name for run in self.summary(90000, who).runs] for who in (1, 2)], [["B", "A"], []])
+
+    def test_importing_twice_or_after_live_tracking_adds_nothing(self):
+        self.past()
+        self.poll()
+        self.log.home(26010)
+        self.log.open(27000)
+        self.poll()  # la connexion à 26000 est déjà suivie en direct
+        self.import_history()
+        before = [tuple(row) for row in self.store.rows("SELECT * FROM stays")]
+        self.import_history()
+        self.assertEqual([tuple(row) for row in self.store.rows("SELECT * FROM stays")], before)
+        self.assertEqual(len(self.summary(90000, 2).runs), 1)
+        self.assertEqual(len([row for row in before if row[5] >= START + 26000]), 1)
+
+    def test_deleted_character_can_come_back_from_the_log(self):
+        self.past()
+        self.import_history()
+        self.tracker.forget(2)
+        self.assertEqual(len(self.store.rows("SELECT * FROM stays WHERE character=2")), 0)
+        with self.store.db:
+            self.store.db.execute("INSERT INTO characters(id,name,league) VALUES(2,'Alt','Test')")
+        self.import_history()
+        self.assertEqual([len(self.summary(90000, who).runs) for who in (1, 2)], [3, 1])
+
+    def test_after_deleting_the_played_character_the_next_one_gets_the_current_login(self):
+        self.log.open(0)
+        self.log.zone(0, 100, "MapA")
+        self.poll()
+        self.tracker.forget(1)
+        self.log.home(50)
+        self.poll()
+        self.assertEqual(self.store.rows("SELECT * FROM stays"), [])
+        self.tracker.play(2)
+        self.poll()
+        data = self.summary(100, 2)
+        self.assertEqual((data.kinds["map"], data.kinds["hideout"]), (50, 50))
+
+    def test_first_beta_keeps_characters_and_readings(self):
+        path = self.folder / "beta.db"
+        db = sqlite3.connect(path)
+        db.executescript("""
+            CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            CREATE TABLE characters(id INTEGER PRIMARY KEY, name TEXT, league TEXT, level INTEGER, UNIQUE(name,league));
+            CREATE TABLE runs(id INTEGER PRIMARY KEY, character INTEGER, instance TEXT, deaths INTEGER);
+            CREATE TABLE stays(id INTEGER PRIMARY KEY, character INTEGER, run INTEGER, started REAL);
+            CREATE TABLE readings(id INTEGER PRIMARY KEY, character INTEGER, at REAL, total INTEGER, target INTEGER);
+            INSERT INTO characters VALUES(4,'Oni','Test',77);
+            INSERT INTO readings VALUES(1,4,5,600,900);
+            INSERT INTO stays VALUES(1,4,NULL,5);
+            INSERT INTO settings VALUES('tracker','{"offset":99,"path":"x","character":4}');""")
+        db.close()
+        store = Store(path)
+        self.addCleanup(store.db.close)
+        self.assertEqual(store.row("SELECT total FROM readings")["total"], 600)
+        self.assertEqual((Tracker(store).state["character"], Tracker(store).state["path"]), (4, ""))
+        self.assertEqual(store.rows("SELECT * FROM stays"), [])
+
+
+class ReadingText(unittest.TestCase):
+    def test_total(self):
+        text = "Current Exp: 2,457,519,023 / Next Level: 2,526,369,847"
+        self.assertEqual(ocr.parse(text), 2457519023)
+
+    def test_rate_and_bare_numbers_are_not_a_total(self):
+        self.assertIsNone(ocr.parse("Exp Per Hour: 42 / Next Level: 50\n12 / 14"))
+
+    def test_levels_follow_the_total(self):
+        self.assertEqual((game.level_of(701229566), game.next_level(701229566)), (77, 723298169))
+        self.assertEqual((game.level_of(0), game.level_of(4250334444), game.next_level(4250334444)), (1, 100, None))
+
+
+if __name__ == "__main__":
+    unittest.main()

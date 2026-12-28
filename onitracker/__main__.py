@@ -1,0 +1,36 @@
+"""Lancer OniTracker, une seule fois à la fois."""
+
+import ctypes
+import tkinter as tk
+from tkinter import messagebox
+
+from .ocr import DATA
+from .ui import App
+
+
+def main():
+    ctypes.windll.shcore.SetProcessDpiAwareness(1)  # texte net sur un écran agrandi
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW(None, False, "OniTracker")  # Windows le libère à la fermeture
+    already_open = ctypes.get_last_error() == 183
+    root = tk.Tk()
+    if already_open:
+        root.withdraw()
+        messagebox.showinfo("OniTracker", "OniTracker est déjà ouvert.")
+        return
+    root.report_callback_exception = lambda _, error, trace: show(root, error, trace)
+    DATA.mkdir(parents=True, exist_ok=True)
+    App(root, DATA)
+    root.mainloop()
+
+
+def show(root, error, trace):
+    """Un imprévu s'affiche avec son origine au lieu de passer inaperçu."""
+    while trace.tb_next:
+        trace = trace.tb_next
+    place = f"{trace.tb_frame.f_code.co_filename}, ligne {trace.tb_lineno}"
+    messagebox.showerror("OniTracker", f"{type(error).__name__} : {error}\n{place}\n\nRelance OniTracker si le suivi s'arrête.", parent=root)
+
+
+if __name__ == "__main__":
+    main()
