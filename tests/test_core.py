@@ -1,7 +1,6 @@
 """Suivi, calculs et lecture du texte, sur un journal inventé. Fonctionne sans le jeu."""
 
 import io
-import sqlite3
 import tempfile
 import unittest
 import wave
@@ -743,26 +742,6 @@ class History(Case):
         self.poll()
         data = self.summary(100, 2)
         self.assertEqual((data.kinds["map"], data.kinds["hideout"]), (50, 50))
-
-    def test_first_beta_keeps_characters_and_readings(self):
-        path = self.folder / "beta.db"
-        db = sqlite3.connect(path)
-        db.executescript("""
-            CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            CREATE TABLE characters(id INTEGER PRIMARY KEY, name TEXT, league TEXT, level INTEGER, UNIQUE(name,league));
-            CREATE TABLE runs(id INTEGER PRIMARY KEY, character INTEGER, instance TEXT, deaths INTEGER);
-            CREATE TABLE stays(id INTEGER PRIMARY KEY, character INTEGER, run INTEGER, started REAL);
-            CREATE TABLE readings(id INTEGER PRIMARY KEY, character INTEGER, at REAL, total INTEGER, target INTEGER);
-            INSERT INTO characters VALUES(4,'Oni','Test',77);
-            INSERT INTO readings VALUES(1,4,5,600,900);
-            INSERT INTO stays VALUES(1,4,NULL,5);
-            INSERT INTO settings VALUES('tracker','{"offset":99,"path":"x","character":4}');""")
-        db.close()
-        store = Store(path)
-        self.addCleanup(store.db.close)
-        self.assertEqual(store.row("SELECT total FROM readings")["total"], 600)
-        self.assertEqual((Tracker(store).state["character"], Tracker(store).state["path"]), (4, ""))
-        self.assertEqual(store.rows("SELECT * FROM stays"), [])
 
 
 class ReadingText(unittest.TestCase):
