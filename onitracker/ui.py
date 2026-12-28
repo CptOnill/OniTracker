@@ -47,7 +47,7 @@ PRIVACY = {
         "gardée, pour y lire l'infobulle d'XP et ton inventaire. L'image est oubliée après lecture."),
     "Ce qu'il télécharge": (
         "Les icônes du jeu, une fois chacune, pour nommer ton loot. Elles viennent de web.poecdn.com, le serveur "
-        "d'images de GGG, qui n'a pas donné d'accord écrit pour cet usage.",
+        "d'images de GGG.",
         "Les prix, sur GitHub, toutes les heures tant qu'il est ouvert.",
         "Ses nouvelles versions : une fois installé, il les cherche sur GitHub au même rythme, et les télécharge "
         "seulement si tu cliques sur « Mettre à jour »."),
