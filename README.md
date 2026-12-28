@@ -13,17 +13,11 @@ Tes données restent sur ton PC. OniTracker est en bêta et son interface est en
 
 ## Installer
 
-Il faut Windows, Python 3.12 et le moteur de lecture Tesseract. Dans PowerShell :
+Il faut Windows 10 ou 11, en 64 bits. Télécharge `OniTracker-Installation.exe` dans [Releases](https://github.com/CptOnill/OniTracker/releases) et lance-le : tout est inclus, sans droits d'administrateur.
 
-```powershell
-winget install Python.Python.3.12
-$ocr = "$env:LOCALAPPDATA\OniTracker\ocr\m009"
-py -3.12 -m pip install --target $ocr tesserocr==2.13.0 opencv-python-headless==5.1.0.95 numpy==2.3.5
-mkdir "$ocr\tessdata" -Force
-curl.exe -L -o "$ocr\tessdata\eng.traineddata" https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata
-```
+L'installeur n'est pas encore signé, donc Windows peut afficher « Windows a protégé votre ordinateur ». Vérifie que le fichier vient bien de cette page, puis clique sur **Informations complémentaires** et **Exécuter quand même**.
 
-Télécharge ensuite ce dépôt et double-clique sur `OniTracker.cmd`.
+Pour mettre à jour, ferme OniTracker et lance le nouvel installeur : tes statistiques sont gardées. Elles restent aussi après une désinstallation ; pour les effacer, supprime le dossier indiqué dans [Données](#données).
 
 ## Utiliser
 
@@ -52,7 +46,17 @@ Tout est dans `%LOCALAPPDATA%\OniTracker` : `onitracker.db` (tes statistiques), 
 
 ## Développer
 
-Lis d'abord [AGENTS.md](AGENTS.md). Tests, sans le jeu : `py -3.12 -m unittest`.
+Lis d'abord [AGENTS.md](AGENTS.md). Pour lancer OniTracker depuis le code, dans PowerShell, à la racine du dépôt :
+
+```powershell
+winget install Python.Python.3.12
+$ocr = "$env:LOCALAPPDATA\OniTracker\ocr\m009"
+py -3.12 -m pip install --target $ocr -r requirements.txt
+mkdir "$ocr\tessdata" -Force
+curl.exe -L -o "$ocr\tessdata\eng.traineddata" https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata
+```
+
+Double-clique ensuite sur `OniTracker.cmd`. Tests, sans le jeu : `py -3.12 -m unittest`. L'installeur est construit par `.github/workflows/installeur.yml`.
 
 ## Licence
 

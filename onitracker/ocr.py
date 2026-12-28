@@ -8,7 +8,7 @@ from pathlib import Path
 from .game import EXPERIENCE
 
 DATA = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "OniTracker"
-# Moteur livré dans l'application installée ; sinon voir « Installer » dans le README.
+# Moteur livré dans l'application installée ; sinon voir « Développer » dans le README.
 PACKAGES = Path(getattr(sys, "_MEIPASS", DATA / "ocr" / "m009"))
 for limit in ("OMP_THREAD_LIMIT", "OPENBLAS_NUM_THREADS"):  # tesserocr et numpy : laisser le processeur au jeu
     os.environ.setdefault(limit, "1")
@@ -34,7 +34,7 @@ def load():
         import numpy
         import tesserocr
     except ImportError:
-        raise ReadError("Moteur de lecture absent : voir « Installer » dans le README") from None
+        raise ReadError("Moteur de lecture absent : voir « Développer » dans le README") from None
     cv2.setNumThreads(1)
     return cv2, numpy, tesserocr
 
