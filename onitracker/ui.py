@@ -105,7 +105,7 @@ class App:
         self.open = False  # loot affiché en entier
         self.priced = 0    # dernière demande de prix
         self.reminded = 0  # dernière alerte signalée par un son
-        self.no_xp = 0     # dernier relevé, s'il a vu l'inventaire mais pas l'XP
+        self.seen = None   # ce que les derniers appuis ont lu
         self.log_error = ""
         self.scanning = False
         self.images = {name: self.image(name) for name in ("map", "hideout", "logo", "classes")}
@@ -199,14 +199,18 @@ class App:
         self.root.after(20 if more else 1000, self.tick)
 
     def alert(self, way):
-        """Relevé oublié ou sans XP, à signaler de cette façon si elle est choisie dans Paramètres."""
+        """Relevé oublié ou incomplet, à signaler de cette façon si elle est choisie dans Paramètres."""
         if way not in self.store.get("reminders", [*REMINDERS]):
             return None
-        due = reminder.forgotten(self.store, self.tracker.state, self.now())
-        if self.no_xp and (self.no_xp >= due.since if due else time.time() - self.no_xp < 30):
-            return Alert("XP manquante", f"Survole la barre d'XP et refais {self.store.get('key', 'F2')}", self.no_xp)
-        if due:
-            return Alert(self.words(), f"Encore {due.left:.0f} s pour la map d'avant" if due.left else "", due.since)
+        character, key = self.tracker.state["character"], self.store.get("key", "F2")
+        left = reminder.pending(self.store, self.tracker.state, self.now())
+        lacking = reminder.missing(self.store, character, self.seen, left, time.time())
+        if lacking:
+            since = max(self.seen.at, left.since) if left else self.seen.at
+            return Alert(*(("XP manquante", f"Survole la barre d'XP et refais {key}") if lacking == "xp" else
+                           ("Loot manquant", f"Ouvre ton inventaire et refais {key}")), since)
+        if left and reminder.forgotten(self.store, character, left):
+            return Alert(self.words(), f"Encore {left.left:.0f} s pour la map d'avant" if left.left else "", left.since)
 
     def words(self):
         """Texte du rappel, au choix du joueur."""
@@ -260,8 +264,9 @@ class App:
             ignored = self.store.get("ignored", [])
             kept = [pile for pile in piles if pile.slot not in ignored] if isinstance(piles, list) else []
             when = reminder.moment(self.store, character, at)
-            unread = isinstance(piles, list) and not isinstance(total, int)
-            self.no_xp = at if unread and not reminder.capped(self.store, character) else 0
+            what = {name for name, value, kind in (("xp", total, int), ("loot", piles, list)) if isinstance(value, kind)}
+            if what:
+                self.seen = reminder.add(self.seen, reminder.pending(self.store, self.tracker.state, at), at, what)
             with self.store.db:
                 if isinstance(total, int):
                     self.record_xp(character, when, total)
@@ -272,6 +277,8 @@ class App:
                     else:
                         kept = []
                         read.append("inventaire ignoré, aucune map jouée juste avant")
+                elif isinstance(piles, list):
+                    read.append("inventaire vide")
             missing = sum(pile.count is None for pile in kept)
             if missing:
                 problems.append(f"{plural(missing, 'quantité')} à compléter")
@@ -337,7 +344,7 @@ class App:
         with self.store.db:
             for action in self.last:
                 action()
-        self.last, self.message = [], ("Dernier relevé supprimé", DIM)
+        self.last, self.seen, self.message = [], None, ("Dernier relevé supprimé", DIM)
         self.draw()
 
     # -- Dessin ---------------------------------------------------------------
@@ -890,11 +897,11 @@ class Settings(Form):
         self.key = self.choice(capture.KEYS, self.change_key)
         self.key.set(self.store.get("key", "F2"))
         self.note("En jeu, ouvre ton inventaire, survole la barre d'XP et appuie sur cette touche : une fois avant la "
-                  "première map, puis au retour de chaque map, avant de ranger ton loot. S'il voit ton inventaire mais pas l'XP, il te le signale : ton loot est déjà noté, "
-                  "refais juste l'appui en survolant la barre.")
+                  "première map, puis au retour de chaque map, avant de ranger ton loot. Si l'XP ou l'inventaire manque, il te le signale : ce qui est lu est déjà noté, "
+                  "refais juste l'appui pour le reste.")
 
         self.title("Rappel en sortie de map")
-        self.note("Quand tu quittes une map sans faire de relevé, ou que l'XP manque, OniTracker te prévient avec :")
+        self.note("Quand tu quittes une map sans faire de relevé, ou que l'XP ou le loot manque, OniTracker te prévient avec :")
         chosen = self.store.get("reminders", [*REMINDERS])
         self.reminders = {way: self.check(label, way in chosen, lambda way=way: self.change_reminders(way))
                           for way, label in REMINDERS.items()}

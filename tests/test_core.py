@@ -392,10 +392,30 @@ class Loot(Case):
 
     def due(self, at):
         self.poll()
-        return reminder.forgotten(self.store, self.tracker.state, START + at)
+        left = reminder.pending(self.store, self.tracker.state, START + at)
+        return left if left and reminder.forgotten(self.store, 1, left) else None
+
+    def press(self, at, *what):
+        """Appui qui lit ceci. Renvoie ce qui manque encore."""
+        left = reminder.pending(self.store, self.tracker.state, START + at)
+        self.seen = reminder.add(getattr(self, "seen", None), left, START + at, set(what))
+        return reminder.missing(self.store, 1, self.seen, left, START + at)
+
+    def test_two_presses_complete_each_other(self):
+        self.assertEqual(self.press(310, "loot"), "xp")
+        self.assertIsNone(self.press(320, "xp"))
+        self.assertIsNone(self.press(330, "loot"))
+        self.back_to_the_map()  # nouvelle sortie : tout est à relire
+        self.assertEqual(self.press(460, "xp"), "loot")
+        self.assertIsNone(self.press(470, "loot"))
+
+    def test_loot_is_not_expected_without_a_map_just_played(self):
+        self.assertIsNone(self.press(5000, "xp"))
+        self.assertEqual(self.press(5010, "loot"), "xp")
+        self.assertIsNone(reminder.missing(self.store, 1, self.seen, None, START + 5050))
 
     def test_leaving_a_map_without_reading_is_reminded(self):
-        self.assertEqual(self.due(310), (START + 300, None))
+        self.assertEqual(self.due(310), (START + 300, START + 300, None))
         self.assertIsNone(self.due(300 + 1801))
         self.haul(320, (self.exalted, 1))  # l'XP manque encore
         self.assertIsNotNone(self.due(330))
@@ -418,7 +438,7 @@ class Loot(Case):
 
     def test_a_new_map_leaves_one_minute(self):
         self.log.zone(400, 110, "MapB", "Map 2")
-        self.assertEqual(self.due(420), (START + 400, 40))
+        self.assertEqual(self.due(420), (START + 300, START + 400, 40))
         self.assertIsNone(self.due(461))
         self.assertEqual(reminder.moment(self.store, 1, START + 420), START + 399)
         self.assertEqual(reminder.moment(self.store, 1, START + 461), START + 461)
