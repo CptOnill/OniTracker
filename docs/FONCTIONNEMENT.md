@@ -11,7 +11,7 @@
 - Au retour d'une map sans relevé, ou si l'XP ou l'inventaire n'a pas été lu, OniTracker te le rappelle par un son, un texte par-dessus le jeu et un texte dans le bandeau. Chacun se coupe dans **Paramètres**, où tu choisis aussi le son (un de ceux d'OniTracker ou ton fichier .wav, dont les 5 premières secondes sont jouées), son volume et ton propre texte. Le texte par-dessus le jeu demande le mode fenêtré plein écran (« Windowed Fullscreen »). Si tu entres dans la map suivante, il te prévient encore : un appui pendant sa première minute compte pour la map d'avant.
 - Dans **Paramètres**, clique sur les cases où tu gardes toujours les mêmes piles pour les ignorer.
 - Avec le HDR, l'image est ramenée à des couleurs normales. Si une icône redevient inconnue, redonne-lui le même nom : les quantités sont réunies.
-- La lecture est réglée sur un écran 2560 × 1440. Une autre définition reste à vérifier.
+- La lecture s'adapte à la hauteur du jeu et écarte les bandes noires des écrans plus larges que 21:9. Elle est vérifiée sur de vraies captures en 2560 × 1440 et, avec peu de piles, en 1920 × 1080. Les autres définitions sont testées sur ces captures, agrandies ou réduites : en 1080p et au-delà, presque toutes les quantités sont lues, et celles qui ne le sont pas s'affichent « ? ». Vers 900 pixels de haut, il en reste plus à compléter ; en dessous, le loot n'est pas lu. Le 16:10 et le 21:9 supposent que l'inventaire garde sa place au bord droit.
 
 ## Personnages et historique
 

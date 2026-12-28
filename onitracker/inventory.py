@@ -1,12 +1,17 @@
 """Lire les piles de l'inventaire ouvert dans une image de la fenêtre du jeu."""
 
+from collections import Counter
 from typing import NamedTuple
 
-from .ocr import engine, load
+from .ocr import ReadError, engine, load
 
 COLUMNS, ROWS = 12, 5
+BLACK = 8          # au plus, dans une bande noire
+SMALLEST = 900     # hauteur du jeu sous laquelle les quantités sont trop fines pour être sûres
 # Place de la grille, en part de la hauteur du jeu. Le panneau est collé au bord droit.
 RIGHT, TOP, CELL = 0.6014, 0.5465, 0.04883
+LARGE = 280        # taille commune où chercher les chiffres, quelle que soit la définition
+WHITES = .4, .5, .6, .7, .8
 SIDE = 64          # taille d'une icône apprise
 SHIFT = 2          # décalage toléré, en points d'icône
 SAME = 21          # écart maximal entre deux vues d'une même icône
@@ -27,6 +32,20 @@ def panel(image):
     return image[top:top + round(ROWS * CELL * height) + 1, left:]
 
 
+def frame(image):
+    """Place du jeu dans l'image, sans les bandes noires : au-delà du 21:9, il n'occupe que le milieu de sa fenêtre."""
+    _, np, _ = load()
+    places = []
+    for view in (image[::8], image[:, ::8].swapaxes(0, 1)):
+        # Un compteur d'images par seconde affiché dans une bande n'en fait pas un morceau du jeu.
+        lit = np.flatnonzero((view.max(axis=2) > BLACK).mean(axis=0) > .03)
+        size = view.shape[1]
+        band = min(lit[0], size - 1 - lit[-1]) if len(lit) else 0
+        places.append((int(band), int(size - 2 * band)) if band > .02 * size else (0, size))
+    (x, width), (y, height) = places
+    return x, y, width, height
+
+
 def cells(image):
     """Découper les 60 cases, ou None si l'inventaire n'est pas ouvert."""
     _, np, _ = load()
@@ -39,31 +58,47 @@ def cells(image):
         # Bas de la case, presque jamais couvert par l'objet : bleu si occupée, gris foncé si vide.
         edge = np.median(cell[-round(size * .12):-round(size * .05), round(size * .06):-round(size * .06)]
                          .reshape(-1, 3), axis=0)
-        blue = edge[0] > 1.8 * max(edge[1], edge[2], 1)
+        blue = edge[0] > 1.45 * max(edge[1], edge[2], 1)
         familiar += blue or edge.max() < 60 and edge.max() - edge.min() < 20
         result.append((slot, cell, blue))
     return result if familiar >= 0.7 * len(result) else None
 
 
 def digits(cell):
-    """Chiffres de la quantité, en haut à gauche : blancs, entourés de noir. Renvoie leur masque ou None."""
+    """Chiffres de la quantité, en haut à gauche : blancs, entourés de noir.
+
+    Renvoie une liste par chiffre, avec ses masques selon le seuil de blanc, dans un coin agrandi à une taille commune.
+    Un seul seuil ne suffit pas : plus l'image est petite, plus les traits fins sont gris. Un chiffre deviné mais mal
+    détouré donne une liste vide, pour ne pas lire une quantité tronquée.
+    """
     cv2, np, _ = load()
-    size = len(cell)
-    corner = cell[:round(size * .32), :round(size * .75)].min(axis=2)
-    white = (corner > .8 * corner.max()).astype(np.uint8)
-    _, labels, boxes, _ = cv2.connectedComponentsWithStats(white, connectivity=4)
-    mask, right = np.zeros_like(white), 0
-    for label in np.argsort(boxes[:, 0]):
-        x, y, w, h, _ = boxes[label]
-        if label and .16 <= h / size <= .26 and w <= .2 * size and .06 <= y / size <= .13 \
-                and x - right <= (.05 if right else .2) * size:
-            shape = (labels == label).astype(np.uint8)
-            around = cv2.dilate(shape, np.ones((3, 3), np.uint8)) > shape
-            if (corner[around] < .6 * corner.max()).mean() > .72:
-                mask, right = mask | shape, x + w
-            elif right:  # sans doute un chiffre mal détouré : ne pas lire une quantité tronquée
-                return np.zeros_like(white)
-    return mask if right else None
+    corner = cell[:round(len(cell) * .4), :round(len(cell) * .8)]
+    light = cv2.resize(corner, None, fx=LARGE / len(cell), fy=LARGE / len(cell),
+                       interpolation=cv2.INTER_CUBIC).min(axis=2)
+    dark, found = cv2.erode(light, np.ones((9, 9), np.uint8)), []
+    for white in WHITES:
+        _, labels, boxes, _ = cv2.connectedComponentsWithStats((light > white * light.max()).astype(np.uint8),
+                                                               connectivity=4)
+        for label, (x, y, w, h, _) in enumerate(boxes / LARGE):
+            if label and .15 <= h <= .26 and .02 <= w <= .22 and .05 <= y <= .14:
+                shape = (labels == label).astype(np.uint8)
+                around = cv2.dilate(shape, np.ones((3, 3), np.uint8)) > shape
+                tone = np.percentile(light[shape > 0], 80)
+                outlined = (dark[around] < .45 * tone).mean()
+                if tone > .72 * light.max() and outlined > .7:
+                    found.append((x, w, light * shape, outlined > .88 and w <= .2))
+    result, right = [], 0
+    while True:
+        near = [digit for digit in found if (-.02 <= digit[0] - right <= .06 if right else .08 <= digit[0] <= .2)]
+        sure = [digit for digit in near if digit[3]]
+        if not sure:
+            # Un premier chiffre manqué laisse le second seul à sa place habituelle.
+            alone = not result and any(.2 < x < .32 and trusted for x, _, _, trusted in found)
+            return result + [[]] if result and near or alone else result
+        # Un « 0 » coupé en deux par un seuil trop haut ressemble à deux « 1 » : ne garder que les formes entières.
+        whole = [digit for digit in sure if digit[1] > .55 * max(w for _, w, _, _ in sure)]
+        result.append([shape for _, _, shape, _ in whole])
+        right = float(np.median([x + w for x, w, _, _ in whole]))
 
 
 def read(image):
@@ -71,45 +106,50 @@ def read(image):
     grid = cells(image)
     if grid is None:
         return None
+    if len(image) < SMALLEST:
+        raise ReadError(f"définition trop petite pour lire les quantités, il faut au moins {SMALLEST} pixels de haut")
     piles = []
     with engine() as api:
         api.SetVariable("tessedit_char_whitelist", "0123456789")
         for slot, cell, occupied in grid:
-            mask = digits(cell) if occupied else None
-            if mask is not None:
-                piles.append(Pile(slot, clean(cell, mask), number(api, cell, mask)))
+            count = digits(cell) if occupied else None
+            if count:
+                piles.append(Pile(slot, clean(cell, count), number(api, count)))
     return piles
 
 
-def number(api, cell, mask):
-    """Lire chaque chiffre à plusieurs tailles. Une lecture vide est permise, un désaccord ne l'est pas."""
-    cv2, np, tesserocr = load()
-    light = cell[:mask.shape[0], :mask.shape[1]].min(axis=2)
-    _, labels, boxes, _ = cv2.connectedComponentsWithStats(mask, connectivity=4)
+def number(api, count):
+    """Lire chaque chiffre sous toutes ses formes. Il est retenu si elles s'accordent nettement."""
+    cv2, _, tesserocr = load()
     api.SetPageSegMode(tesserocr.PSM.SINGLE_CHAR)
-    count = ""
-    for label in np.argsort(boxes[1:, 0]) + 1:
-        x, y, w, h, _ = boxes[label]
-        ink = 255 - (light * (labels == label))[y:y + h, x:x + w].astype(np.uint8)
-        found = []
-        for zoom, margin in ((120, 10), (120, 24), (140, 24), (160, 10), (160, 24)):
-            large = cv2.resize(ink, None, fx=zoom / len(cell), fy=zoom / len(cell), interpolation=cv2.INTER_CUBIC)
-            large = cv2.copyMakeBorder(large, *[margin] * 4, cv2.BORDER_CONSTANT, value=255)
-            api.SetImageBytes(large.tobytes(), large.shape[1], large.shape[0], 1, large.shape[1])
-            api.SetSourceResolution(150)
-            found.append(api.GetUTF8Text().strip())
-        found = [text for text in found if text]
-        if len(found) < 2 or len(set(found)) > 1:
+    result = ""
+    for shapes in count:
+        votes = Counter()
+        inks = [255 - shape[y:y + h, x:x + w] for shape in shapes for x, y, w, h in [cv2.boundingRect(shape)]]
+        for zoom, margin in ((120, 24), (160, 10), (120, 10), (140, 24), (160, 24)):
+            for ink in inks:
+                large = cv2.resize(ink, None, fx=zoom / LARGE, fy=zoom / LARGE, interpolation=cv2.INTER_AREA)
+                large = cv2.copyMakeBorder(large, *[margin] * 4, cv2.BORDER_CONSTANT, value=255)
+                api.SetImageBytes(large.tobytes(), large.shape[1], large.shape[0], 1, large.shape[1])
+                api.SetSourceResolution(150)
+                votes[api.GetUTF8Text().strip()] += 1
+            if len(votes) == 1 and "" not in votes and votes.total() >= 4:
+                break  # déjà unanime
+        del votes[""]
+        if not votes or votes.most_common(1)[0][1] < max(2, .75 * votes.total()):
             return None
-        count += found[0]
-    return int(count or 0) or None
+        result += votes.most_common(1)[0][0]
+    return int(result) or None
 
 
-def clean(cell, mask):
+def clean(cell, count):
     """Icône sans sa quantité, à une taille commune."""
     cv2, np, _ = load()
-    hole = np.zeros(cell.shape[:2], np.uint8)
-    hole[:mask.shape[0], :mask.shape[1]] = cv2.dilate(mask, np.ones((5, 5), np.uint8))
+    size, hole = len(cell), np.zeros(cell.shape[:2], np.uint8)
+    corner = hole[:round(size * .4), :round(size * .8)]
+    for shape in (shape for shapes in count for shape in shapes):
+        mask = cv2.dilate((shape > 0).astype(np.uint8), np.ones((17, 17), np.uint8)).astype(np.float32)
+        corner |= (cv2.resize(mask, corner.shape[::-1], interpolation=cv2.INTER_AREA) > .2).astype(np.uint8)
     return cv2.resize(cv2.inpaint(cell, hole, 3, cv2.INPAINT_TELEA), (SIDE, SIDE), interpolation=cv2.INTER_AREA)
 
 

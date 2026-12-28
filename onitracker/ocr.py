@@ -78,8 +78,11 @@ def read(image):
             words = api.GetIterator()
             level = tesserocr.RIL.WORD
             for word in tesserocr.iterate_level(words, level) if words else ():
-                if re.fullmatch(r"\W*current\W*", word.GetUTF8Text(level) or "", re.I):
-                    yield word.BoundingBox(level)
+                left, top, right, bottom = word.BoundingBox(level)
+                # Le moteur se trompe parfois de cadre : trop étroit, il couperait le début de la ligne.
+                if re.fullmatch(r"\W*current\W*", word.GetUTF8Text(level) or "", re.I) \
+                        and right - left > 3 * (bottom - top):
+                    yield left, top, right, bottom
 
         # 1. Trouver la ligne « Current Exp: … / Next Level: … ».
         large = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)

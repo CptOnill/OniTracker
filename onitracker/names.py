@@ -120,9 +120,11 @@ def level(vectors):
 
 def tier(icon):
     """Nombre de barres du chiffre romain en bas à droite."""
-    corner = icon[46:53, 44:62].min(axis=2)
-    # Une barre est blanche et identique sur toute sa hauteur, contrairement à un reflet de l'objet.
-    white = (corner.min(axis=0) > 190) & (corner.max(axis=0) - corner.min(axis=0) < 12)
+    # Une barre est blanche sur toute sa hauteur et bordée de noir, contrairement à un reflet de l'objet.
+    profile = load()[1].median(icon[44:55, 44:62].min(axis=2), axis=0)
+    white = profile > 125
+    if not white[10:].any():
+        return 0
     return sum(bool(b and not a) for a, b in zip([False, *white], white))
 
 

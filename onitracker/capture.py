@@ -127,7 +127,9 @@ def grab():
         raise ocr.ReadError(f"Windows n'a pas fourni l'image : {error}") from None
     row, column = top - screen_top, left - screen_left
     image = desktop[row:row + h, column:column + w]
-    x, y, wide, high = region(w, h, cursor.x - left)
+    x, y, w, h = inventory.frame(image)
+    image = image[y:y + h, x:x + w]
+    x, y, wide, high = region(w, h, cursor.x - left - x)
     return image, image[y:y + high, x:x + wide]
 
 

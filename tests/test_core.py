@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from onitracker import game, gamelog, history, loot, names, ocr, prices, reminder, sound, stats
+from onitracker import game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stats
 from onitracker.store import Store
 from onitracker.tracker import Tracker
 
@@ -751,6 +751,35 @@ class ReadingText(unittest.TestCase):
     def test_levels_follow_the_total(self):
         self.assertEqual((game.level_of(701229566), game.next_level(701229566)), (77, 723298169))
         self.assertEqual((game.level_of(0), game.level_of(4250334444), game.next_level(4250334444)), (1, 100, None))
+
+
+def reader():
+    try:
+        return ocr.load()[:2]
+    except ocr.ReadError:
+        raise unittest.SkipTest("moteur de lecture absent") from None
+
+
+class ReadingImage(unittest.TestCase):
+    def test_black_bands_are_left_out(self):
+        _, np = reader()
+        game_image = np.full((1440, 3440, 3), 90, np.uint8)
+        self.assertEqual(inventory.frame(game_image), (0, 0, 3440, 1440))
+        wide = np.zeros((1440, 5120, 3), np.uint8)
+        wide[:, 840:4280] = game_image
+        wide[5:30, 5:90] = 255  # compteur d'images par seconde
+        self.assertEqual(inventory.frame(wide), (840, 0, 3440, 1440))
+
+    def test_digits_are_found_at_every_size(self):
+        cv2, np = reader()
+        large = np.full((560, 560, 3), (60, 20, 15), np.uint8)
+        for color, thickness in (((0, 0, 0), 36), ((255, 255, 255), 14)):
+            for x, digit in ((75, "2"), (160, "0")):
+                cv2.putText(large, digit, (x, 155), cv2.FONT_HERSHEY_SIMPLEX, 4, color, thickness, cv2.LINE_AA)
+        for height in (900, 1080, 1440, 2160):
+            size = round(inventory.CELL * height)
+            cell = cv2.resize(large, (size, size), interpolation=cv2.INTER_AREA)
+            self.assertEqual([bool(shapes) for shapes in inventory.digits(cell)], [True, True], height)
 
 
 if __name__ == "__main__":
