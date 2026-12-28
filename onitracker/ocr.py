@@ -8,7 +8,8 @@ from pathlib import Path
 from .game import EXPERIENCE
 
 DATA = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "OniTracker"
-PACKAGES = DATA / "ocr" / "m009"  # voir « Installer » dans le README
+# Moteur livré dans l'application installée ; sinon voir « Installer » dans le README.
+PACKAGES = Path(getattr(sys, "_MEIPASS", DATA / "ocr" / "m009"))
 for limit in ("OMP_THREAD_LIMIT", "OPENBLAS_NUM_THREADS"):  # tesserocr et numpy : laisser le processeur au jeu
     os.environ.setdefault(limit, "1")
 

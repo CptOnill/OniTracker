@@ -45,3 +45,17 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Dans l'application installée
+
+L'installeur contient aussi ces logiciels, non modifiés. Les textes de licence de numpy, d'OpenCV, de tesserocr et des bibliothèques qu'ils contiennent sont dans le dossier `_internal` de l'application, sous les noms en `.dist-info`.
+
+| Logiciel | Licence |
+|---|---|
+| [Python 3.12](https://docs.python.org/3.12/license.html) | PSF |
+| [Tcl/Tk](https://www.tcl-lang.org/software/tcltk/license.html) | Tcl/Tk (type BSD) |
+| [numpy](https://github.com/numpy/numpy) | BSD 3 clauses |
+| [OpenCV](https://github.com/opencv/opencv), par [opencv-python-headless](https://github.com/opencv/opencv-python) | Apache 2.0 et MIT |
+| [tesserocr](https://github.com/sirfz/tesserocr) | MIT |
+| [Tesseract](https://github.com/tesseract-ocr/tesseract) et ses [données pour l'anglais](https://github.com/tesseract-ocr/tessdata_fast) | Apache 2.0 |
+| [PyInstaller](https://github.com/pyinstaller/pyinstaller) (lanceur) | GPL 2 avec exception pour les applications produites |

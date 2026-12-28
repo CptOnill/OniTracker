@@ -1,0 +1,60 @@
+# Installeur Windows : construit et essayé sur un Windows neuf à chaque pull request.
+# Une étiquette « v… » prépare en plus une version en brouillon : c'est une personne qui la publie.
+name: Installeur
+on:
+  pull_request:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  installeur:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PYTHONUTF8: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Moteur de lecture et outils
+        run: |
+          pip install -r requirements.txt pyinstaller==6.22.3
+          mkdir tessdata | Out-Null
+          curl.exe -sSL -o tessdata/eng.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata
+          if ((Get-FileHash tessdata/eng.traineddata).Hash -ne "7D4322BD2A7749724879683FC3912CB542F19906C83BCC1A52132556427170B2") { throw "eng.traineddata inattendu" }
+      - name: Tests
+        run: python -m unittest
+      - name: Application
+        run: pyinstaller --noconfirm installeur/OniTracker.spec
+      - name: Installeur
+        run: |
+          python -c "import pathlib; from onitracker.ui import NOTICE, PRIVACY; pathlib.Path('installeur/confidentialite.txt').write_text(PRIVACY + '\n\n' + NOTICE, encoding='utf-8-sig')"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y; if ($LASTEXITCODE) { throw "Inno Setup absent" } }
+          $version = python -c "import onitracker; print(onitracker.__version__)"
+          & $iscc /Q "/DVersion=$version" installeur/OniTracker.iss
+          if ($LASTEXITCODE) { throw "installeur non construit" }
+          Get-Item dist/OniTracker-Installation.exe | Select-Object Length
+      - name: Essai de l'installeur
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          python tests/windows.py dist/OniTracker-Installation.exe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: OniTracker
+          retention-days: 7
+          path: |
+            dist/OniTracker-Installation.exe
+            essai/*.png
+      - name: Brouillon de version
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist/OniTracker-Installation.exe --draft --title "OniTracker $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes

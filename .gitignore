@@ -22,3 +22,10 @@ icones.zip
 # Secrets et fichiers temporaires
 .env
 *.tmp
+
+# Construction de l'installeur
+/build/
+/dist/
+/essai/
+/tessdata/
+installeur/confidentialite.txt
