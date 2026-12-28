@@ -21,7 +21,9 @@ class Pile(NamedTuple):
 
 class Haul(NamedTuple):
     id: int
+    at: float
     stay: int  # dernier passage en map avant le relevé
+    entered: float
     run: int
 
 
@@ -74,8 +76,8 @@ def names(store, text=""):
 
 def between(store, character, start, end):
     """Relevés des maps jouées dans la période, dans l'ordre."""
-    return [Haul(row["id"], row["stay"], row["run"]) for row in store.rows(
-        "SELECT hauls.id, stays.id AS stay, stays.run FROM hauls JOIN stays ON stays.id=("
+    return [Haul(row["id"], row["at"], row["stay"], row["started"], row["run"]) for row in store.rows(
+        "SELECT hauls.id, hauls.at, stays.id AS stay, started, stays.run FROM hauls JOIN stays ON stays.id=("
         "SELECT id FROM stays WHERE character=hauls.character AND run IS NOT NULL AND started<=hauls.at "
         "ORDER BY started DESC, id DESC LIMIT 1) WHERE hauls.character=? AND started>=? AND started<? ORDER BY at",
         character, start, end)]

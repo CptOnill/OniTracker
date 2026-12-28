@@ -79,11 +79,14 @@ def amount(number, unit):
     return f"{number:,.{digits}f} {unit}".replace(",", " ").replace(".", ",").replace(",0 ", " ")
 
 
+def divines(chaos):
+    return chaos / current().chaos["Divine Orb"]
+
+
 def show(chaos):
     """En divines dès que la somme en vaut une, sinon en chaos."""
-    divine = current().chaos["Divine Orb"]
-    return amount(chaos / divine, "div") if chaos >= divine else amount(chaos, "chaos")
+    return amount(divines(chaos), "div") if divines(chaos) >= 1 else amount(chaos, "chaos")
 
 
 def both(chaos):
-    return f"{amount(chaos, 'chaos')} / {amount(chaos / current().chaos['Divine Orb'], 'div')}"
+    return f"{amount(chaos, 'chaos')} / {amount(divines(chaos), 'div')}"

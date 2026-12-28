@@ -4,7 +4,7 @@ Compagnon Windows pour Path of Exile 2, à garder sur le deuxième écran.
 
 - **Maps** : temps par map, temps en hideout, morts, sessions et historique jour par jour.
 - **XP** : gain par map, XP par heure et estimation du niveau suivant.
-- **Loot** : piles de l'inventaire reconnues et nommées, avec leur valeur estimée en chaos et en divines.
+- **Loot** : piles de l'inventaire reconnues et nommées, avec leur valeur estimée en chaos et en divines, par heure et par map.
 
 Tes données restent sur ton PC. OniTracker est en bêta et son interface est en français.
 

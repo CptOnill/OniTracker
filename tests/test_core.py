@@ -282,6 +282,48 @@ class Loot(Case):
         self.haul(120, (self.exalted, 4))
         self.assertEqual(self.counts(self.summary(400).loot), {self.exalted: 4, self.chaos: 2})
 
+    def test_loot_time_runs_between_readings(self):
+        self.haul(110, (self.exalted, 3))
+        self.haul(310, (self.exalted, 1))
+        self.assertEqual(self.summary(400).loot_seconds, 310)  # entrée dans la première map à 0
+
+    def test_a_map_without_reading_takes_no_loot_time(self):
+        self.haul(310, (self.exalted, 1))
+        self.assertEqual(self.summary(400).loot_seconds, 110)
+        self.log.zone(400, 110, "MapB", "Map 2")
+        self.log.home(500)
+        self.log.zone(600, 111, "MapC", "Map 3")
+        self.log.home(700)
+        self.poll()
+        self.haul(720, (self.exalted, 1))
+        self.assertEqual(self.summary(800).loot_seconds, 110 + 120)
+
+    def test_a_break_takes_no_loot_time(self):
+        self.haul(110, (self.exalted, 3))
+        self.haul(310, (self.exalted, 3))
+        self.log.line(350, "Closing game gracefully")
+        self.log.open(20000)
+        self.log.zone(20050, 120, "MapB", "Map 2")
+        self.log.home(20150)
+        self.poll()
+        self.haul(20160, (self.exalted, 1))
+        self.assertEqual(self.summary(20200).loot_seconds, 310 + 110)
+
+    def test_loot_read_after_a_long_afk_in_the_map(self):
+        self.log.zone(400, 110, "MapB", "Map 2")
+        self.log.line(450, ": AFK mode is now ON. Autoreply")
+        self.poll()
+        self.haul(4000, (self.exalted, 1))
+        self.assertEqual(self.summary(4100).loot_seconds, 3600)
+
+    def test_returning_to_the_same_map_keeps_the_time(self):
+        self.haul(110, (self.exalted, 3))
+        self.log.zone(400, 101, "MapA", "Map 1")
+        self.log.home(450)
+        self.poll()
+        self.haul(460, (self.exalted, 1))
+        self.assertEqual(self.summary(500).loot_seconds, 460)
+
     def test_unread_quantity_waits_for_the_player(self):
         self.haul(110, (self.exalted, 3), (self.chaos, None))
         data = self.summary(400)

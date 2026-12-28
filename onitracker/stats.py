@@ -34,6 +34,7 @@ class Summary(NamedTuple):
     remaining: float | None  # secondes estimées avant le niveau suivant
     loot: list
     hauls: list         # relevés d'où vient ce loot
+    loot_seconds: float  # temps qu'il a demandé
 
 
 def day_bounds(at):
@@ -55,16 +56,35 @@ def sessions(store, character, now, since=0):
     return result
 
 
+def session(periods, at):
+    return next((period for period in periods if period[0] - SESSION_GAP <= at <= period[1] + SESSION_GAP), None)
+
+
 def gains(store, character, start, end, periods):
     """Écarts entre relevés voisins d'une même session : (début, fin, gain)."""
     readings = store.rows("SELECT at,total FROM readings WHERE character=? AND at>=? AND at<? ORDER BY at",
                           character, start, end)
-
-    def session(at):
-        return next((i for i, (a, b) in enumerate(periods) if a - SESSION_GAP <= at <= b + SESSION_GAP), None)
-
     return [(a["at"], b["at"], b["total"] - a["total"]) for a, b in zip(readings, readings[1:])
-            if session(a["at"]) is not None and session(a["at"]) == session(b["at"])]
+            if session(periods, a["at"]) and session(periods, a["at"]) == session(periods, b["at"])]
+
+
+def looting(store, character, hauls, periods):
+    """Temps entre relevés de loot, hideout et pauses compris, comme pour l'XP.
+
+    Après une map sans relevé, ou au début d'une session, il part de l'entrée dans la map relevée.
+    """
+    seconds, before = 0, None
+    for haul in hauls:
+        period = session(periods, haul.entered)
+        follows = before and session(periods, before.entered) == period
+        entered = store.rows("SELECT run, started FROM stays WHERE character=? AND run IS NOT NULL AND started>=? "
+                             "AND started<=? ORDER BY started", character, before.at if follows else period[0], haul.at)
+        if follows and all(stay["run"] == haul.run for stay in entered):
+            seconds += haul.at - before.at
+        else:
+            seconds += haul.at - next(stay["started"] for stay in entered if stay["run"] == haul.run)
+        before = haul
+    return seconds
 
 
 def summarize(store, character, start, end, now):
@@ -103,7 +123,8 @@ def summarize(store, character, start, end, now):
                        character, start, end)["n"]
     afk = kinds.pop("afk")
     return Summary(sum(kinds.values()), afk, kinds, runs, sum(finished) / len(finished) if finished else None,
-                   deaths, xp, rate, remaining, loot.total(store, hauls), hauls)
+                   deaths, xp, rate, remaining, loot.total(store, hauls), hauls,
+                   looting(store, character, hauls, periods))
 
 
 def levels(store, character, now):

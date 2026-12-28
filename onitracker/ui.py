@@ -458,6 +458,11 @@ class App:
                  ("XP gagnée", amount(data.xp, True), RED if (data.xp or 0) < 0 else GREEN),
                  ("XP / heure", amount(data.xp_hour), TEXT),
                  ("XP / map", amount(self.xp_per_map(data), True), TEXT))
+        if data.loot:
+            divines, maps = prices.divines(prices.worth(data.loot).chaos), len({haul.run for haul in data.hauls})
+            cards += (("Loot", prices.amount(divines, "div"), GOLD),
+                      ("Loot / heure", prices.amount(divines * 3600 / data.loot_seconds, "div"), TEXT),
+                      ("Loot / map", prices.amount(divines / maps, "div"), TEXT))
         y = self.cards(y, cards) + 10
 
         self.text(20, y, "Répartition du temps", 11, TEXT, True)
