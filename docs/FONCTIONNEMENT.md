@@ -8,6 +8,7 @@
 - La partie Loot est réduite à sa valeur estimée. **Tout afficher** montre chaque objet. Dans **Paramètres**, **Affichage du loot** permet d'y ajouter les piles qui valent au moins un certain prix, avec un exemple.
 - La valeur est une estimation aux derniers prix de poe.ninja, dans la ligue softcore en cours, avec leur date affichée. Un objet sans prix n'est pas compté, et leur nombre est indiqué.
 - Une quantité illisible s'affiche « ? » : clique dessus pour la saisir.
+- Au retour d'une map sans relevé, OniTracker te le rappelle par un son et un texte, réglables séparément dans **Paramètres**, où tu peux aussi écrire ton propre texte. Si tu entres dans la map suivante, il te prévient encore : un appui pendant sa première minute compte pour la map d'avant.
 - Dans **Paramètres**, clique sur les cases où tu gardes toujours les mêmes piles pour les ignorer.
 - Avec le HDR, l'image est ramenée à des couleurs normales. Si une icône redevient inconnue, redonne-lui le même nom : les quantités sont réunies.
 - La lecture est réglée sur un écran 2560 × 1440. Une autre définition reste à vérifier.
@@ -54,6 +55,7 @@ Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règl
 | `stats.py` | Tous les calculs |
 | `capture.py` | Touche globale et copie de l'image |
 | `ocr.py` | Lecture de l'infobulle |
+| `reminder.py` | Rappel du relevé oublié, et map à laquelle un relevé appartient |
 | `inventory.py` | Lecture des piles de l'inventaire et reconnaissance des icônes |
 | `names.py` | Icônes du jeu et noms des objets |
 | `loot.py` | Relevés de loot |

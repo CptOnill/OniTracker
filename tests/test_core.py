@@ -6,7 +6,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-from onitracker import game, gamelog, history, loot, names, ocr, prices, stats
+from onitracker import game, gamelog, history, loot, names, ocr, prices, reminder, stats
 from onitracker.store import Store
 from onitracker.tracker import Tracker
 
@@ -323,6 +323,45 @@ class Loot(Case):
         self.poll()
         self.haul(460, (self.exalted, 1))
         self.assertEqual(self.summary(500).loot_seconds, 460)
+
+    def due(self, at):
+        self.poll()
+        return reminder.forgotten(self.store, self.tracker.state, START + at)
+
+    def test_leaving_a_map_without_reading_is_reminded(self):
+        self.assertEqual(self.due(310), (START + 300, None))
+        self.assertIsNone(self.due(300 + 1801))
+        self.haul(320, (self.exalted, 1))
+        self.assertIsNone(self.due(330))
+
+    def test_xp_alone_ends_the_reminder(self):
+        self.read_xp(320, 500)
+        self.assertIsNone(self.due(330))
+
+    def test_going_back_to_the_same_map_ends_the_reminder(self):
+        self.log.zone(400, 101, "MapA", "Map 1")
+        self.assertIsNone(self.due(410))
+        self.log.home(450)
+        self.assertEqual(self.due(460).since, START + 450)
+
+    def test_a_new_map_leaves_one_minute(self):
+        self.log.zone(400, 110, "MapB", "Map 2")
+        self.assertEqual(self.due(420), (START + 400, 40))
+        self.assertIsNone(self.due(461))
+        self.assertEqual(reminder.moment(self.store, 1, START + 420), START + 399)
+        self.assertEqual(reminder.moment(self.store, 1, START + 461), START + 461)
+        self.haul(399, (self.exalted, 2))
+        self.assertIsNone(self.due(430))
+        self.assertEqual([len(run.loot) for run in self.summary(500).runs], [0, 1, 0])
+
+    def test_no_reminder_out_of_game_or_paused(self):
+        self.poll()
+        self.tracker.pause(START + 310)
+        self.assertIsNone(self.due(320))
+        self.tracker.pause(START + 330)
+        self.assertIsNotNone(self.due(340))
+        self.log.line(350, "Closing game gracefully")
+        self.assertIsNone(self.due(360))
 
     def test_unread_quantity_waits_for_the_player(self):
         self.haul(110, (self.exalted, 3), (self.chaos, None))

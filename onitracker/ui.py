@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from . import __version__, capture, game, gamelog, history, inventory, loot, names, ocr, prices, stats
+from . import __version__, capture, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, stats
 from .store import Store
 from .tracker import Tracker
 
@@ -28,6 +28,9 @@ FONT = "Segoe UI"
 REDUCED = {None: "La valeur totale seulement"} | {
     least: f"La valeur totale, et les piles valant au moins {least:g} chaos".replace(".", ",")
     for least in (.1, .5, 1, 5, 10, 20, 100)}
+REMINDERS = {"both": "Un son et un texte dans le bandeau", "sound": "Un son seulement",
+             "text": "Un texte dans le bandeau seulement", None: "Aucun rappel"}
+WORDS = 26  # longueur du rappel qui tient sur une ligne du bandeau
 EXAMPLE = [loot.Pile(0, name, b"", count) for name, count in (("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25))]
 
 PRIVACY = (
@@ -93,6 +96,7 @@ class App:
         self.message = ("", DIM)
         self.open = False  # loot affiché en entier
         self.priced = 0    # dernière demande de prix
+        self.reminded = 0  # dernier oubli signalé par un son
         self.log_error = ""
         self.scanning = False
         self.images = {name: self.image(name) for name in ("map", "hideout", "logo", "classes")}
@@ -175,12 +179,30 @@ class App:
         while not self.results.empty():
             action, values = self.results.get()
             action(*values)
+        if not more:
+            self.remind()
         if time.time() - self.priced > 3600:
             self.priced = time.time()
             threading.Thread(target=prices.refresh, daemon=True).start()
         if self.page != "settings":
             self.draw()
         self.root.after(20 if more else 1000, self.tick)
+
+    def forgotten(self, way):
+        """Oubli à signaler de cette façon, « sound » ou « text », selon le réglage."""
+        if self.store.get("reminder", "both") in ("both", way):
+            return reminder.forgotten(self.store, self.tracker.state, self.now())
+
+    def words(self):
+        """Texte du rappel, au choix du joueur."""
+        return self.store.get("words") or "Pense à screen !"
+
+    def remind(self):
+        """Un son par oubli, seulement au moment où il se produit : pas pour un ancien, au lancement."""
+        due = self.forgotten("sound")
+        if due and due.since != self.reminded and time.time() - due.since < 15:
+            self.reminded = due.since
+            capture.play(ASSETS / "rappel.wav")
 
     def now(self):
         """Heure courante, ou dernière activité connue si le jeu s'est arrêté sans le dire."""
@@ -216,12 +238,13 @@ class App:
         else:
             ignored = self.store.get("ignored", [])
             kept = [pile for pile in piles if pile.slot not in ignored] if isinstance(piles, list) else []
+            when = reminder.moment(self.store, character, at)
             with self.store.db:
                 if isinstance(total, int):
-                    self.record_xp(character, at, total)
+                    self.record_xp(character, when, total)
                     read.append(f"XP {total:,}".replace(",", " "))
                 if kept:
-                    if self.record_loot(character, at, kept):
+                    if self.record_loot(character, when, kept):
                         read.append(f"loot : {plural(len(kept), 'pile')}")
                     else:
                         kept = []
@@ -426,12 +449,16 @@ class App:
             status, color = "EN PAUSE", GOLD
         elif state["afk"]:
             status, color = "AFK · hors temps de jeu", COLORS["afk"]
+        due = self.forgotten("text")
+        if due:
+            status = f"{title} · encore {due.left:.0f} s pour la map d'avant" if due.left else f"{status} · {title}"
+            title, color = self.words(), RED
         self.box(20, 94, self.width, 116)
         picture = self.images["map" if kind == "map" else "hideout"]
         self.canvas.create_image(self.px(19 + self.width), self.px(95), image=picture, anchor="ne")
         self.canvas.create_oval(*map(self.px, (36, 111, 44, 119)), fill=color, width=0)
         self.text(52, 107, status, 9, color, True)
-        self.text(36, 126, title, 16, TEXT, True, width=self.width - 120)
+        self.text(36, 126, title, 16, RED if due else TEXT, True, width=self.width - 120)
         live = self.store.row("SELECT run,kind,started FROM stays WHERE id=?", state["stay"])
         seconds = None
         if live and live["run"] and live["kind"] != "afk":
@@ -843,6 +870,18 @@ class Settings(Form):
         self.note("En jeu, ouvre ton inventaire, survole la barre d'XP et appuie sur cette touche : une fois avant la "
                   "première map, puis au retour de chaque map, avant de ranger ton loot. Un seul des deux suffit aussi.")
 
+        self.title("Rappel en sortie de map")
+        self.note("Quand tu quittes une map sans faire de relevé, OniTracker te prévient avec :")
+        self.reminder = self.choice([*REMINDERS.values()], self.change_reminder)
+        self.reminder.set(REMINDERS[self.store.get("reminder", "both")])
+        self.note(f"Texte du rappel, à écrire comme tu veux ({WORDS} caractères au plus) :")
+        self.words = tk.StringVar(value=app.words())
+        self.words.trace_add("write", lambda *_: self.change_words())
+        tk.Entry(self, textvariable=self.words, bg=CARD, fg=TEXT, insertbackground=TEXT, relief="flat", font=self.font(10),
+                 highlightthickness=1, highlightbackground=LINE, highlightcolor=GREEN).grid(sticky="ew")
+        self.note("Si tu es déjà dans la map suivante, il te prévient encore : un appui pendant la première minute compte "
+                  "pour la map d'avant.")
+
         self.title("Cases à ignorer")
         self.note("Clique sur les cases où tu gardes toujours les mêmes piles : elles ne compteront pas comme du loot.")
         self.slots()
@@ -915,6 +954,18 @@ class Settings(Form):
     def change_reduced(self):
         self.app.save(reduced=next(least for least, label in REDUCED.items() if label == self.reduced.get()))
         self.example.configure(text=self.show_example())
+
+    def change_words(self):
+        """Un champ vidé reprend le texte de départ."""
+        if len(self.words.get()) > WORDS:
+            self.words.set(self.words.get()[:WORDS])
+        self.app.save(words=self.words.get().strip())
+
+    def change_reminder(self):
+        chosen = next(key for key, label in REMINDERS.items() if label == self.reminder.get())
+        self.app.save(reminder=chosen)
+        if chosen in ("both", "sound"):
+            capture.play(ASSETS / "rappel.wav")
 
     def change_key(self):
         if self.key.get() != self.store.get("key", "F2"):

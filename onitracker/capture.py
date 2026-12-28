@@ -5,6 +5,7 @@ Aucune minuterie, aucune touche ni aucun clic envoyé au jeu, aucun accès à sa
 
 import ctypes
 import time
+import winsound
 from ctypes import wintypes
 from threading import Thread
 
@@ -24,6 +25,13 @@ for function, result, *arguments in (
         (user.MonitorFromWindow, H, H, wintypes.DWORD),
         (user.SetThreadDpiAwarenessContext, H, H)):
     function.restype, function.argtypes = result, arguments
+
+
+def play(sound):
+    try:
+        winsound.PlaySound(str(sound), winsound.SND_FILENAME | winsound.SND_ASYNC)
+    except RuntimeError:  # aucune sortie audio : le suivi continue sans son
+        pass
 
 
 def game_running():
