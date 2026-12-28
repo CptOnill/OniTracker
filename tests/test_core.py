@@ -324,6 +324,52 @@ class Loot(Case):
         self.haul(460, (self.exalted, 1))
         self.assertEqual(self.summary(500).loot_seconds, 460)
 
+    def items(self, *counts):
+        """Relevé d'objets différents, dans l'ordre, avec ces quantités."""
+        with self.store.db:
+            return [(loot.found_item(self.store, f"Objet {i}", b"o"), n) for i, n in enumerate(counts)]
+
+    def test_a_bag_not_emptied_counts_once(self):
+        self.haul(310, *self.items(3))
+        self.log.zone(400, 101, "MapA", "Map 1")  # retour dans la même map
+        self.log.home(450)
+        self.poll()
+        self.haul(460, *self.items(3, 2))
+        data = self.summary(500)
+        self.assertEqual([pile.count for pile in data.loot], [3, 2])
+        self.assertEqual([len(run.loot) for run in data.runs], [2, 0])
+
+    def test_an_emptied_bag_adds_up_in_the_same_map(self):
+        self.haul(310, *self.items(3, 2))
+        self.log.zone(400, 101, "MapA", "Map 1")
+        self.log.home(450)
+        self.poll()
+        self.haul(460, *self.items(4))
+        self.assertEqual([pile.count for pile in self.summary(500).loot], [7, 2])
+
+    def test_a_full_bag_kept_for_the_next_map_leaves_only_what_is_new(self):
+        self.haul(110, *self.items(1, 2, 3, 4, 5))
+        self.haul(310, *self.items(1, 2, 3, 4, 9, 7))
+        after, before = self.summary(400).runs
+        self.assertEqual([pile.count for pile in before.loot], [5, 4, 3, 2, 1])
+        self.assertEqual([pile.count for pile in after.loot], [7, 4])
+        # Même résultat pour une période qui commence après le premier relevé
+        self.assertEqual([pile.count for pile in self.summary(400, start=150).loot], [7, 4])
+
+    def test_a_few_common_items_do_not_prove_the_bag_was_kept(self):
+        self.haul(110, *self.items(1, 2))
+        self.haul(310, *self.items(3, 2))
+        self.assertEqual([pile.count for pile in self.summary(400).loot], [4, 4])
+
+    def test_an_unread_quantity_does_not_hide_a_kept_bag(self):
+        self.haul(110, *self.items(1, 2, 3, 4, 5))
+        self.haul(310, *self.items(1, 2, 3, None, 5))
+        data = self.summary(400)
+        self.assertEqual([pile.count for pile in data.loot], [None, 5, 4, 3, 2, 1])
+        with self.store.db:
+            loot.complete(self.store, data.loot[0].id, 6)
+        self.assertEqual([pile.count for pile in self.summary(400).loot], [6, 5, 3, 2, 1])
+
     def due(self, at):
         self.poll()
         return reminder.forgotten(self.store, self.tracker.state, START + at)

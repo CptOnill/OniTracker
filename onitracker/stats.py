@@ -103,13 +103,14 @@ def summarize(store, character, start, end, now):
         "FROM runs JOIN stays ON run=runs.id WHERE runs.character=? GROUP BY runs.id "
         "HAVING first>=? AND first<? ORDER BY first DESC", now, now, character, start, end)
     hauls = loot.between(store, character, start, end)
+    gained = loot.gains(store, character, hauls)
     runs = []
     for row in rows:
         # Attribuer un gain à une map seulement si elle est seule entre les deux relevés.
         xp = next((gain for a, b, gain in pairs if a <= row["first"] and row["last"] <= b
                    and not any(o["id"] != row["id"] and o["first"] < b and o["last"] > a for o in rows)), None)
         runs.append(Run(row["id"], row["name"], row["level"], row["deaths"], row["first"], row["last"],
-                        row["seconds"], xp, loot.total(store, [haul for haul in hauls if haul.run == row["id"]])))
+                        row["seconds"], xp, loot.total([gain for gain in gained if gain[0] == row["id"]])))
     finished = [row["seconds"] for row in rows if not row["live"]]
 
     xp = sum(gain for _, _, gain in pairs) if pairs else None
@@ -123,7 +124,7 @@ def summarize(store, character, start, end, now):
                        character, start, end)["n"]
     afk = kinds.pop("afk")
     return Summary(sum(kinds.values()), afk, kinds, runs, sum(finished) / len(finished) if finished else None,
-                   deaths, xp, rate, remaining, loot.total(store, hauls), hauls,
+                   deaths, xp, rate, remaining, loot.total(gained), hauls,
                    looting(store, character, hauls, periods))
 
 
