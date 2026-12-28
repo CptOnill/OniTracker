@@ -139,14 +139,16 @@ def update(installer):
     window = wait("ancienne version ouverte", lambda: app_window("1.0.0-beta.1"))
     time.sleep(8)
     shot("mise-a-jour")
-    click(window, 340, 115)  # onglet Paramètres, sous le bandeau
+    tab = wintypes.POINT(340, 115)  # onglet Paramètres, sous le bandeau
+    ctypes.windll.user32.ClientToScreen(window, ctypes.byref(tab))
+    click(window, tab.x, tab.y)
     time.sleep(1)
     before = len(asked)
-    click(window, 80, 204)  # « Vérifier maintenant »
+    click(window, *buttons(window)[1])  # « Vérifier maintenant », sous le bandeau
     wait("recherche à la demande", lambda: len(asked) > before, 15)
     time.sleep(3)
     shot("recherche")
-    click(window, user_width(window) - 60, 24)  # « Mettre à jour », à droite du bandeau
+    click(window, *buttons(window)[0])  # « Mettre à jour », dans le bandeau
     begun = time.time()
     window = wait("mise à jour installée et rouverte", app_window, 120)
     print(f"mise à jour en {time.time() - begun:.1f} s")
@@ -157,19 +159,28 @@ def update(installer):
     time.sleep(3)
 
 
+def buttons(window):
+    """Milieu des boutons visibles à l'écran, de haut en bas."""
+    user, found = ctypes.windll.user32, []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def look(child, _):
+        kind, area = ctypes.create_unicode_buffer(32), wintypes.RECT()
+        user.GetClassNameW(child, kind, 32)
+        if kind.value == "Button" and user.IsWindowVisible(child):
+            user.GetWindowRect(child, ctypes.byref(area))
+            found.append(((area.top + area.bottom) // 2, (area.left + area.right) // 2))
+        return True
+    user.EnumChildWindows(window, look, 0)
+    return [(x, y) for y, x in sorted(found)]
+
+
 def click(window, x, y):
-    user, place = ctypes.windll.user32, wintypes.POINT(x, y)
-    user.ClientToScreen(window, ctypes.byref(place))
+    user = ctypes.windll.user32
     user.SetForegroundWindow(window)
-    user.SetCursorPos(place.x, place.y)
+    user.SetCursorPos(x, y)
     user.mouse_event(2, 0, 0, 0, 0)
     user.mouse_event(4, 0, 0, 0, 0)
-
-
-def user_width(window):
-    area = wintypes.RECT()
-    ctypes.windll.user32.GetClientRect(window, ctypes.byref(area))
-    return area.right
 
 
 def main(installer, old):

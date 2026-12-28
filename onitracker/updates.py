@@ -87,7 +87,7 @@ def download(update, progress):
 
 
 def install(path):
-    """Lancer l'installeur, qui montre son avancement puis rouvre OniTracker. À appeler juste avant de quitter."""
+    """Lancer l'installeur sans fenêtre ; il rouvre OniTracker. À appeler juste avant de quitter."""
     ctypes.windll.kernel32.SetDllDirectoryW(None)  # sinon l'installeur chercherait ses DLL dans le dossier à remplacer
-    subprocess.Popen([path, "/SILENT", "/NORESTART", "/rouvrir=oui"], cwd=DATA,
+    subprocess.Popen([path, "/VERYSILENT", "/NORESTART", "/rouvrir=oui"], cwd=DATA,
                      env=os.environ | {"PYINSTALLER_RESET_ENVIRONMENT": "1"})

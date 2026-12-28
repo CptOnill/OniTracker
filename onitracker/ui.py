@@ -120,8 +120,11 @@ class App:
         self.days = DAYS   # jours affichés dans l'historique
         self.message = ("", DIM)
         self.open = False  # loot affiché en entier
-        self.priced = 0    # dernière demande de prix et de nouvelle version
-        self.updating = False  # une nouvelle version se télécharge
+        self.priced = 0    # dernière demande de prix
+        self.heard = queue.SimpleQueue()  # nouvelles des mises à jour, à lire même avant le choix du personnage
+        self.update = None  # nouvelle version à proposer
+        self.answer = ""    # où en est la mise à jour
+        self.updating = False  # une nouvelle version se télécharge ou s'installe
         self.setup = None      # installeur à lancer une fois la fenêtre fermée
         self.reminded = 0  # dernière alerte signalée par un son
         self.seen = None   # ce que les derniers appuis ont lu
@@ -143,9 +146,11 @@ class App:
         self.canvas = tk.Canvas(root, bg=BG, highlightthickness=0, yscrollincrement=self.px(20))
         self.canvas.pack(fill="both", expand=True)
         self.notice = tk.Frame(root, bg=GREEN)  # nouvelle version, au-dessus de toutes les pages
-        self.news = tk.Label(self.notice, bg=GREEN, fg=BG, font=(FONT, -self.px(14), "bold"))
-        self.news.pack(side="left", padx=self.px(12), pady=self.px(12))
-        self.accept = tk.Button(self.notice, text="Mettre à jour", bg=BG, fg=TEXT, activebackground=LINE,
+        middle = tk.Frame(self.notice, bg=GREEN)
+        middle.pack(pady=self.px(8))
+        self.news = tk.Label(middle, bg=GREEN, fg=BG, font=(FONT, -self.px(14), "bold"))
+        self.news.pack(side="left", padx=self.px(8), pady=self.px(4))
+        self.accept = tk.Button(middle, text="Mettre à jour", command=self.upgrade, bg=BG, fg=TEXT, activebackground=LINE,
                                 activeforeground=TEXT, relief="flat", bd=0, padx=self.px(14), pady=self.px(5),
                                 cursor="hand2", font=(FONT, -self.px(13), "bold"))
         self.canvas.bind("<Configure>", lambda _: self.draw())
@@ -165,12 +170,16 @@ class App:
 
         if not self.store.get("log"):
             self.save(log=gamelog.find())
-        several = len(self.store.rows("SELECT id FROM characters")) > 1
+        resumed = time.time() - (self.store.get("updated") or 0) < 300  # rouvert par une mise à jour : même personnage
+        several = len(self.store.rows("SELECT id FROM characters")) > 1 and not resumed
         self.picked = None if several else self.tracker.state["character"]
         self.waiting = several  # il reste à dire qui joue
         self.listen()
         self.complete_library()
         self.catch_up()
+        if updates.installed():
+            self.watch_updates()
+            self.hear()
 
     def usual_size(self):
         return f"{self.px(480)}x{self.px(800)}"
@@ -250,11 +259,19 @@ class App:
             self.tracker.play(self.picked)
         self.__dict__.update(page="mapping" if self.picked else "character", viewed=None)
         self.canvas.configure(cursor="")
+        self.show_update()
         self.tick()
 
     def draw_loading(self):
         """Une ligne par personnage, le dernier joué d'abord, et l'avancement du journal s'il est en retard."""
         y, last = 72, self.tracker.state["character"]
+        x = max(20 + self.width / 2, 330)  # au milieu, sans toucher le logo si la fenêtre est étroite
+        if self.update and not self.updating:
+            self.text(x, 18, self.answer, 10, GREEN, True, "center")
+            self.box(x - 60, 31, 120, 28, GREEN, GREEN, click=self.upgrade)
+            self.text(x, 45, "Mettre à jour", 10, BG, True, "center", self.upgrade)
+        else:
+            self.text(x, 30, self.answer, 10, DIM, anchor="center")
         if self.waiting:
             self.text(20, y, "Qui joues-tu ?", 16, TEXT, True)
             self.text(20 + self.width, y + 6, "+ Ajouter", 10, GREEN, anchor="ne", click=lambda: CharacterForm(self))
@@ -302,56 +319,84 @@ class App:
         if time.time() - self.priced > 3600:
             self.priced = time.time()
             threading.Thread(target=prices.refresh, daemon=True).start()
-            if updates.installed():
-                self.look_for_update()
         due = self.page == "mapping" or self.stale or time.time() - self.drawn >= 60
         if due and not more and self.page != "settings" and self.root.state() != "iconic":
             self.draw()
         self.root.after(20 if more else 1000, self.tick)
 
-    def look_for_update(self, tell=lambda answer: None):
-        """Chercher une nouvelle version, l'annoncer s'il y en a une, et donner la réponse à qui l'a demandée."""
+    def watch_updates(self):
+        self.look_for_update()
+        self.root.after(3_600_000, self.watch_updates)
+
+    def hear(self):
+        while not self.heard.empty():
+            action, values = self.heard.get()
+            action(*values)
+        self.root.after(200, self.hear)
+
+    def look_for_update(self):
         def run():
             try:
                 update = updates.find()
-                answer = (f"La version {update.version} est disponible : clique sur « Mettre à jour », en haut de la fenêtre."
-                          if update else "Tu as la dernière version.")
+                answer = (f"Mise à jour disponible : {update.version}" if update else
+                          f"OniTracker est à jour · {__version__}")
             except updates.FAILURES:
-                update, answer = None, "GitHub ne répond pas : réessaie plus tard."
-            self.results.put((self.offer, (update,)))
-            self.results.put((tell, (answer,)))
+                update, answer = None, f"Version {__version__} · GitHub ne répond pas"
+            self.heard.put((self.offer, (update, answer)))
         if not self.updating:
+            if not self.update:
+                self.say("Recherche d'une mise à jour…")
             threading.Thread(target=run, daemon=True).start()
 
-    def offer(self, update, problem=""):
+    def offer(self, update, answer):
         """Annoncer la nouvelle version. Rien ne se télécharge avant le clic."""
-        if update and not self.updating:
-            self.news.configure(text=problem or f"Nouvelle version : {update.version}")
-            self.accept.configure(command=lambda: self.upgrade(update))
-            self.accept.pack(side="right", padx=self.px(12), before=self.news)  # jamais coupé par le texte
-            self.notice.pack(fill="x", before=self.canvas)
+        if not self.updating and (update or not self.update):
+            self.update = update
+            self.say(answer)
 
-    def upgrade(self, update):
+    def say(self, answer):
+        self.answer = answer
+        self.show_update()
+
+    def show_update(self):
+        """En haut de la page de lancement, puis dans un bandeau s'il y a une nouvelle version, et dans Paramètres."""
+        if self.loading:
+            self.draw()
+        elif self.update:
+            self.news.configure(text=self.answer)
+            if self.updating:
+                self.accept.pack_forget()
+            else:
+                self.accept.pack(side="left", padx=self.px(8))
+            self.notice.pack(fill="x", before=self.canvas)
+            self.root.update_idletasks()  # placer le bandeau avant tout autre affichage
+        if self.page == "settings" and self.form:
+            self.form.show_answer()
+
+    def upgrade(self):
         self.updating = True
-        self.accept.pack_forget()
+        self.canvas.configure(cursor="")
         self.show_download(0)
 
         def run():
-            path = updates.download(update, lambda share: self.results.put((self.show_download, (share,))))
-            self.results.put((self.downloaded, (update, path)))
+            path = updates.download(self.update, lambda share: self.heard.put((self.show_download, (share,))))
+            self.heard.put((self.downloaded, (path,)))
         threading.Thread(target=run, daemon=True).start()
 
     def show_download(self, share):
-        self.news.configure(text=f"Téléchargement de la mise à jour… {share} %")
+        self.say(f"Téléchargement de la mise à jour… {share} %")
 
-    def downloaded(self, update, path):
+    def downloaded(self, path):
         """Fermer OniTracker pour laisser l'installeur le remplacer et le rouvrir."""
-        self.updating = False
         if path:
             self.setup = path
-            self.root.after_idle(self.close)
+            if not self.waiting:
+                self.save(updated=time.time())
+            self.say("OniTracker se ferme et se rouvre à jour…")
+            self.root.after(1500, self.close)
         else:
-            self.offer(update, "Téléchargement raté : réessaie")
+            self.updating = False
+            self.say("Téléchargement raté : réessaie")
 
     def alert(self, way):
         """Relevé oublié ou incomplet, à signaler de cette façon si elle est choisie dans Paramètres."""
@@ -1109,9 +1154,13 @@ class Settings(Form):
         self.columnconfigure(0, weight=1)
         if updates.installed():
             self.title("Mises à jour")
-            self.button(self, "Vérifier maintenant", self.look_for_update).grid(sticky="w")
-            self.about_update = self.note(f"Tu utilises la version {__version__}. OniTracker cherche aussi seul, au lancement "
-                                          "puis toutes les heures.")
+            row = tk.Frame(self, bg=BG)
+            row.grid(sticky="w")
+            self.button(row, "Vérifier maintenant", app.look_for_update).pack(side="left")
+            self.about_update = tk.Label(row, bg=BG, fg=TEXT, font=self.font(9))
+            self.about_update.pack(side="left", padx=app.px(12))
+            self.show_answer()
+            self.note("OniTracker cherche aussi seul, au lancement puis toutes les heures.")
         self.title("Journal du jeu")
         self.path = self.note(self.store.get("log") or "Client.txt n'a pas été trouvé.")
         self.button(self, "Choisir Client.txt…", self.browse).grid(sticky="w")
@@ -1177,12 +1226,8 @@ class Settings(Form):
         self.note("Emblèmes de classe : icônes de Lorc, Delapouite et Carl Olsen (game-icons.net), licence CC BY 3.0, recolorées.")
         self.note(f"OniTracker {__version__} · {NOTICE}")
 
-    def look_for_update(self):
-        def tell(answer):
-            if self.about_update.winfo_exists():  # la page a pu être quittée entre-temps
-                self.about_update.configure(text=answer)
-        tell("Recherche en cours…")
-        self.app.look_for_update(tell)
+    def show_answer(self):
+        self.about_update.configure(text=self.app.answer)
 
     def slots(self):
         """Grille de l'inventaire, à cliquer pour ignorer des cases."""
