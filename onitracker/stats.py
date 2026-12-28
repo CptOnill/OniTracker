@@ -1,5 +1,7 @@
 """Tous les calculs affichés, à partir des moments de jeu et des relevés d'XP."""
 
+from bisect import bisect_left, bisect_right
+from collections import Counter
 from datetime import datetime, timedelta
 from typing import NamedTuple
 
@@ -44,15 +46,16 @@ def day_bounds(at):
     return day.timestamp(), (day + timedelta(days=1)).timestamp()
 
 
-def sessions(store, character, now, since=0):
-    """Bornes des périodes de jeu sans coupure longue, dans l'ordre."""
+def sessions(store, character, now, since=0, until=float("inf")):
+    """Bornes des périodes de jeu sans coupure longue, dans l'ordre. until évite de lire tout ce qui suit."""
     result = []
     closes = [row["at"] for row in store.rows("SELECT at FROM closes WHERE at>=? ORDER BY at", since)]
     for started, ended in store.db.execute(
             "SELECT started, coalesce(ended,?) FROM stays WHERE character=? AND kind!='afk' AND coalesce(ended,?)>=? "
-            "ORDER BY started", (now, character, now, since)):
+            "AND started<=? ORDER BY started", (now, character, now, since, until)):
         before = result[-1][1] if result else 0
-        closed = next((at for at in closes if before <= at <= started), started)
+        close = bisect_left(closes, before)
+        closed = min(closes[close], started) if close < len(closes) else started
         if started - before <= SESSION_GAP and started - closed <= CLOSED_GAP:
             result[-1][1] = max(before, ended)
         else:
@@ -105,8 +108,17 @@ def looting(store, character, hauls, periods):
     return seconds
 
 
+def alone(rows, pairs):
+    """XP de chaque map seule entre deux relevés : les autres gains ne sont à personne."""
+    starts, ends = [a for a, _, _ in pairs], [b for _, b, _ in pairs]
+    crossed = {row["id"]: range(bisect_right(ends, row["first"]), bisect_left(starts, row["last"])) for row in rows}
+    maps = Counter(i for span in crossed.values() for i in span)
+    return {row["id"]: pairs[span[0]][2] for row in rows if len(span := crossed[row["id"]]) == 1
+            and maps[span[0]] == 1 and starts[span[0]] <= row["first"] and row["last"] <= ends[span[0]]}
+
+
 def summarize(store, character, start, end, now):
-    periods = sessions(store, character, now, start - SESSION_GAP)
+    periods = sessions(store, character, now, start - SESSION_GAP, end + SESSION_GAP)
     pairs = gains(store, character, start, end, periods)
     kinds = dict.fromkeys((*KINDS, "afk"), 0.0)
     for stay in store.rows("SELECT run, kind, started, coalesce(ended,?) AS ended FROM stays "
@@ -118,17 +130,15 @@ def summarize(store, character, start, end, now):
         "SELECT runs.*, min(started) AS first, max(coalesce(ended,?)) AS last, "
         "sum(CASE WHEN kind='afk' THEN 0 ELSE coalesce(ended,?)-started END) AS seconds, max(ended IS NULL) AS live, "
         "(SELECT count(*) FROM marks WHERE run=runs.id AND marks.level IS NULL) AS deaths "
-        "FROM runs JOIN stays ON run=runs.id WHERE runs.character=? GROUP BY runs.id "
-        "HAVING first>=? AND first<? ORDER BY first DESC", now, now, character, start, end)
+        "FROM runs JOIN stays ON run=runs.id WHERE runs.character=? AND runs.id IN "
+        "(SELECT run FROM stays WHERE character=? AND started>=? AND started<?) GROUP BY runs.id "
+        "HAVING first>=? AND first<? ORDER BY first DESC", now, now, character, character, start, end, start, end)
     hauls = loot.between(store, character, start, end)
     gained = loot.gains(store, character, hauls)
-    runs = []
+    runs, earned = [], alone(rows, pairs)
     for row in rows:
-        # Attribuer un gain à une map seulement si elle est seule entre les deux relevés.
-        xp = next((gain for a, b, gain in pairs if a <= row["first"] and row["last"] <= b
-                   and not any(o["id"] != row["id"] and o["first"] < b and o["last"] > a for o in rows)), None)
         runs.append(Run(row["id"], row["name"], row["level"], row["deaths"], row["first"], row["last"],
-                        row["seconds"], xp, loot.total([gain for gain in gained if gain[0] == row["id"]])))
+                        row["seconds"], earned.get(row["id"]), loot.total([gain for gain in gained if gain[0] == row["id"]])))
     finished = [row["seconds"] for row in rows if not row["live"]]
 
     xp = sum(gain for _, _, gain in pairs) if pairs else None

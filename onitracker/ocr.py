@@ -9,7 +9,8 @@ from .game import EXPERIENCE
 
 DATA = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "OniTracker"
 PACKAGES = DATA / "ocr" / "m009"  # voir « Installer » dans le README
-os.environ.setdefault("OMP_THREAD_LIMIT", "1")  # laisser le processeur au jeu
+for limit in ("OMP_THREAD_LIMIT", "OPENBLAS_NUM_THREADS"):  # tesserocr et numpy : laisser le processeur au jeu
+    os.environ.setdefault(limit, "1")
 
 NUMBER = r"([0-9](?:[0-9 .,]*[0-9])?)"
 TOTAL = re.compile(r"current\s*exp\s*[:;.]?\s*" + NUMBER + r"\s*(?:[/|]|next)", re.I)
@@ -33,6 +34,7 @@ def load():
         import tesserocr
     except ImportError:
         raise ReadError("Moteur de lecture absent : voir « Installer » dans le README") from None
+    cv2.setNumThreads(1)
     return cv2, numpy, tesserocr
 
 
