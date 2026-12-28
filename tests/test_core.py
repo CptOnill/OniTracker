@@ -647,6 +647,7 @@ class Loot(Case):
                                  ("Finie", "Neuve"), ("HC Finie", "HC Neuve"), ("Hardcore", "HC Neuve")):
                 prices.choose(chosen)
                 self.assertEqual(prices.current().league, used)
+            self.assertEqual(prices.running(), ["Neuve", "HC Neuve", "Standard", "Hardcore"])
         self.assertEqual([prices.label(league) for league in ("Neuve", "HC Neuve", "Standard", "Hardcore")],
                          ["Neuve, softcore", "Neuve, hardcore", "Standard, softcore", "Standard, hardcore"])
 
