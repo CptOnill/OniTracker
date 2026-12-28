@@ -25,8 +25,10 @@ MONTHS = "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.".spl
 WEEKDAYS = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 FONT = "Segoe UI"
-RECAPS = {"total": "Valeur totale seulement", "precious": "Valeur totale et objets précieux"}
-LEASTS = {.1: "0,1 chaos", .5: "0,5 chaos", 1: "1 chaos", 5: "5 chaos", 10: "10 chaos", 20: "20 chaos", 100: "100 chaos"}
+REDUCED = {None: "La valeur totale seulement"} | {
+    least: f"La valeur totale, et les objets valant au moins {least:g} chaos pièce".replace(".", ",")
+    for least in (.1, .5, 1, 5, 10, 20, 100)}
+EXAMPLE = [loot.Pile(0, name, b"", count) for name, count in (("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25))]
 
 PRIVACY = (
     "OniTracker lit Client.txt, le journal du jeu, pour connaître tes zones, morts, niveaux et moments AFK. "
@@ -488,7 +490,7 @@ class App:
             self.text(right, y + 7, clock(run.seconds), 10, anchor="ne")
             y += 32
             if run.loot:
-                item = self.text(64, y - 5, self.recap(run.loot), 9, DIM, width=self.width - 74)
+                item = self.text(64, y - 5, self.recap(run.loot, self.open), 9, DIM, width=self.width - 74)
                 hauls = [haul for haul in data.hauls if haul.run == run.id]
                 self.text(right, y - 7, "×", 12, DIM, anchor="ne",
                           click=lambda hauls=hauls, name=run.name: self.clear_loot(hauls, f"dans {name}"))
@@ -521,10 +523,8 @@ class App:
         y += 66
         if self.open:
             piles = sorted(data.loot, key=lambda pile: (bool(pile.count and pile.name), -(prices.value(pile) or 0)))
-        elif self.store.get("recap", "total") == "precious":
-            piles = prices.precious(data.loot, self.store.get("precious", 1))
         else:
-            piles = []
+            piles = self.precious(data.loot)
         w = (self.width - 8) / 2
         for i, pile in enumerate(piles):
             x, top, click = 20 + i % 2 * (w + 8), y + i // 2 * 52, lambda pile=pile: ItemForm(self, pile)
@@ -539,13 +539,16 @@ class App:
                 self.text(x + w - 10, top + 8, prices.show(prices.value(pile)), 9, GOLD, anchor="ne", click=click)
         return y + (len(piles) + 1) // 2 * 52 + 12
 
-    def recap(self, piles):
-        """Loot d'une map sur une ligne : sa valeur, ses objets précieux, ou tout si la partie Loot est ouverte."""
+    def precious(self, piles):
+        """Objets montrés quand le loot est réduit, selon le réglage."""
+        least = self.store.get("reduced")
+        return [] if least is None else prices.precious(piles, least)
+
+    def recap(self, piles, everything=False):
+        """Loot sur une ligne : sa valeur, puis tous ses objets ou seulement ceux de la vue réduite."""
         total = prices.worth(piles)
-        result = [prices.show(total.chaos)]
-        if self.open or self.store.get("recap", "total") == "precious":
-            chosen = piles if self.open else prices.precious(piles, self.store.get("precious", 1))
-            result += [f"{pile.count or '?'} {pile.name}" for pile in chosen if pile.name]
+        chosen = piles if everything else self.precious(piles)
+        result = [prices.show(total.chaos)] + [f"{pile.count or '?'} {pile.name}" for pile in chosen if pile.name]
         if total.unknown:
             result.append(f"{total.unknown} sans prix")
         return " · ".join(result)
@@ -839,12 +842,11 @@ class Settings(Form):
         self.note("Clique sur les cases où tu gardes toujours les mêmes piles : elles ne compteront pas comme du loot.")
         self.slots()
 
-        self.title("Loot réduit")
-        self.recap = self.choice([*RECAPS.values()], self.change_recap)
-        self.recap.set(RECAPS[self.store.get("recap", "total")])
-        self.note("Un objet est précieux quand un seul exemplaire vaut au moins :")
-        self.precious = self.choice([*LEASTS.values()], self.change_recap)
-        self.precious.set(LEASTS[self.store.get("precious", 1)])
+        self.title("Affichage du loot")
+        self.note("OniTracker résume ton loot, et « Tout afficher » montre chaque objet. Dans le résumé, je veux voir :")
+        self.reduced = self.choice([*REDUCED.values()], self.change_reduced)
+        self.reduced.set(REDUCED[self.store.get("reduced")])
+        self.example = self.note(self.show_example())
         known = prices.current()
         self.note(f"Prix de poe.ninja, ligue {known.league}, mis à jour toutes les heures. Tout le loot est estimé "
                   "aux derniers prix connus, même celui des jours passés.")
@@ -901,9 +903,13 @@ class Settings(Form):
             self.app.save(log=path)
             self.path.configure(text=path)
 
-    def change_recap(self):
-        self.app.save(recap=next(key for key, label in RECAPS.items() if label == self.recap.get()),
-                      precious=next(key for key, label in LEASTS.items() if label == self.precious.get()))
+    def show_example(self):
+        picked = ", ".join(f"{pile.count} {pile.name}" for pile in EXAMPLE)
+        return f"Exemple : si tu ramasses {picked}, tu verras\n{self.app.recap(EXAMPLE)}"
+
+    def change_reduced(self):
+        self.app.save(reduced=next(least for least, label in REDUCED.items() if label == self.reduced.get()))
+        self.example.configure(text=self.show_example())
 
     def change_key(self):
         if self.key.get() != self.store.get("key", "F2"):
