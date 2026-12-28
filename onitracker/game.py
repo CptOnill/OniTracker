@@ -3,17 +3,23 @@
 import re
 from bisect import bisect_right
 
+# Classe de base : titres possibles dans le journal, en anglais puis en français. Source : repoe-fork.github.io/poe2.
 CLASSES = {
-    "Witch": ("Infernalist", "Blood Mage", "Lich"),
-    "Sorceress": ("Stormweaver", "Chronomancer", "Disciple of Varashta"),
-    "Warrior": ("Titan", "Warbringer", "Smith of Kitava"),
-    "Duelist": ("Master at Arms", "Knight"),
-    "Shadow": ("Assassin", "Infiltrator"),
-    "Ranger": ("Deadeye", "Pathfinder"),
-    "Huntress": ("Amazon", "Ritualist", "Spirit Walker"),
-    "Monk": ("Invoker", "Acolyte of Chayula", "Martial Artist"),
-    "Mercenary": ("Witchhunter", "Gemling Legionnaire", "Tactician"),
-    "Druid": ("Shaman", "Oracle"),
+    "Witch": ("Infernalist", "Blood Mage", "Lich", "Abyssal Lich",
+              "Sorcière", "Infernaliste", "Mage de sang", "Liche", "Liche abyssale"),
+    "Sorceress": ("Stormweaver", "Chronomancer", "Disciple of Varashta",
+                  "Magicienne", "Tisseuse d'orages", "Chronomancienne", "Disciple de Varashta"),
+    "Warrior": ("Titan", "Warbringer", "Smith of Kitava", "Guerrier", "Héraut de la guerre", "Forgeron de Kitava"),
+    "Duelist": ("Master at Arms", "Knight", "Duelliste", "Maître d'armes", "Chevalier"),
+    "Shadow": ("Assassin", "Infiltrator", "Ombre", "Infiltrateur"),
+    "Ranger": ("Deadeye", "Pathfinder", "Rôdeuse", "Sagittaire", "Exploratrice"),
+    "Huntress": ("Amazon", "Ritualist", "Spirit Walker",
+                 "Chasseresse", "Amazone", "Ritualiste", "Marcheuse spirituelle"),
+    "Monk": ("Invoker", "Acolyte of Chayula", "Martial Artist",
+             "Moine", "Évocateur", "Acolyte de Chayula", "Artiste martial"),
+    "Mercenary": ("Witchhunter", "Gemling Legionnaire", "Tactician",
+                  "Mercenaire", "Chasseur de sorcières", "Légionnaire Serti", "Tacticien"),
+    "Druid": ("Shaman", "Oracle", "Druide", "Chaman"),
 }
 
 # XP totale nécessaire pour chaque niveau, du 1 au 100. Source : poe2db.tw/us/Experience.
@@ -40,7 +46,7 @@ def next_level(total):
 
 
 def base_class(title):
-    """Classe de base d'un titre lu dans le journal : Lich donne Witch."""
+    """Classe de base d'un titre lu dans le journal : Lich ou Liche donne Witch."""
     return next((base for base, ascendancies in CLASSES.items() if title == base or title in ascendancies), None)
 
 

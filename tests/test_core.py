@@ -170,6 +170,20 @@ class Tracking(Case):
         self.assertEqual(self.summary(10).deaths, 1)
         self.assertEqual(self.store.row("SELECT level FROM characters WHERE id=1")["level"], 92)
 
+    def test_game_in_french(self):
+        self.log.open(0)
+        self.log.zone(0, 100, "MapA")
+        self.log.line(5, ": Ami vient de mourir.")
+        self.log.line(6, ": Oni vient de mourir.")
+        self.log.line(7, ": Oni (Maître d'armes) vient de passer au niveau 92.")
+        self.log.line(10, ": Le mode Absent (AFK) est désormais activé. Réponse automatique : «\u00a0Ce joueur est absent.\u00a0»")
+        self.log.line(40, ": Le mode Absent (AFK) est désactivé.")
+        self.poll()
+        data = self.summary(50)
+        self.assertEqual((data.deaths, data.seconds, data.afk), (1, 20, 30))
+        character = self.store.row("SELECT level,title FROM characters WHERE id=1")
+        self.assertEqual((character["level"], game.base_class(character["title"])), (92, "Duelist"))
+
     def test_other_character_takes_what_follows_the_login(self):
         self.log.open(0)
         self.log.zone(0, 100, "MapA")
@@ -769,6 +783,10 @@ class ReadingText(unittest.TestCase):
     def test_total(self):
         text = "Current Exp: 2,457,519,023 / Next Level: 2,526,369,847"
         self.assertEqual(ocr.parse(text), 2457519023)
+
+    def test_total_in_french(self):
+        text = "Exp. actuelle : 1 044 716 248 / Prochain niveau dans : 1 096 169 525 exp."
+        self.assertEqual(ocr.parse(text), 1044716248)
 
     def test_rate_and_bare_numbers_are_not_a_total(self):
         self.assertIsNone(ocr.parse("Exp Per Hour: 42 / Next Level: 50\n12 / 14"))

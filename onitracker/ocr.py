@@ -14,7 +14,7 @@ for limit in ("OMP_THREAD_LIMIT", "OPENBLAS_NUM_THREADS"):  # tesserocr et numpy
     os.environ.setdefault(limit, "1")
 
 NUMBER = r"([0-9](?:[0-9 .,]*[0-9])?)"
-TOTAL = re.compile(r"current\s*exp\s*[:;.]?\s*" + NUMBER + r"\s*(?:[/|]|next)", re.I)
+TOTAL = re.compile(r"(?:current\s*exp|actuelle)\s*[:;.]?\s*" + NUMBER + r"\s*(?:[/|]|next|prochain)", re.I)
 
 
 class ReadError(Exception):
@@ -74,18 +74,18 @@ def read(image):
             return api.GetUTF8Text()
 
         def label_boxes(image):
-            """Position des mots « Current » dans l'image entière."""
+            """Position des mots « Current » ou « actuelle » dans l'image entière."""
             text(image, tesserocr.PSM.SPARSE_TEXT)
             words = api.GetIterator()
             level = tesserocr.RIL.WORD
             for word in tesserocr.iterate_level(words, level) if words else ():
                 left, top, right, bottom = word.BoundingBox(level)
                 # Le moteur se trompe parfois de cadre : trop étroit, il couperait le début de la ligne.
-                if re.fullmatch(r"\W*current\W*", word.GetUTF8Text(level) or "", re.I) \
+                if re.fullmatch(r"\W*(?:current|actuelle)\W*", word.GetUTF8Text(level) or "", re.I) \
                         and right - left > 3 * (bottom - top):
                     yield left, top, right, bottom
 
-        # 1. Trouver la ligne « Current Exp: … / Next Level: … ».
+        # 1. Trouver la ligne « Current Exp: … / Next Level: … », ou « Exp. actuelle : … / Prochain niveau dans : … ».
         large = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
         em = max(15, round(large.shape[0] / 20)) | 1
         contrast = cv2.morphologyEx(large, cv2.MORPH_TOPHAT, np.ones((em, em), np.uint8))
@@ -99,7 +99,7 @@ def read(image):
         if len(boxes) > 1:
             raise ReadError("Plusieurs infobulles visibles : réessaie avec une seule")
 
-        # 2. Mesurer le mot « Current » : couleur du texte et hauteur des lettres.
+        # 2. Mesurer ce mot : couleur du texte et hauteur des lettres.
         left, top, right, bottom = boxes[0]
         word = large[top:bottom, left:right]
         white = np.percentile(word, 90)

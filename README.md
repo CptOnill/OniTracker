@@ -25,7 +25,7 @@ Quand une nouvelle version sort, OniTracker l'annonce en haut de sa fenêtre (tu
 2. Au lancement, clique sur celui que tu joues. Joue : les maps sont suivies seules, et l'application rattrape ce qui s'est passé quand elle était fermée.
 3. Pour l'XP et le loot, ouvre ton inventaire, survole la barre d'XP et appuie sur **F2** (à changer dans Paramètres si tu veux). Fais-le une fois avant la première map, puis au retour de chaque map, avant de ranger. **Annuler** supprime le dernier relevé.
 
-L'infobulle d'XP doit être en anglais (`Current Exp: … / Next Level: …`). La lecture s'adapte à la définition du jeu. Le loot demande au moins 900 pixels de haut.
+Le jeu peut être en anglais ou en français ; dans une autre langue, l'XP, les niveaux, les morts et l'AFK ne sont pas lus. La lecture s'adapte à la définition du jeu. Le loot demande au moins 900 pixels de haut.
 
 Le détail des calculs et du code est dans [Fonctionnement](docs/FONCTIONNEMENT.md).
 

@@ -43,7 +43,7 @@ L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. S
 |---|---|
 | Map | Une instance de map. Les retours par portail et les zones annexes visitées depuis la map en font partie. |
 | Temps de jeu | Temps passé dans les zones, sans les moments AFK ni les pauses. |
-| Temps AFK | Entre « AFK mode is now ON » et « OFF » dans le journal. Il commence quand le jeu te déclare AFK, pas dès que tu lâches la souris. |
+| Temps AFK | Entre les messages « AFK mode is now ON » et « OFF » du journal, ou leur équivalent français. Il commence quand le jeu te déclare AFK, pas dès que tu lâches la souris. |
 | Session | Elle se termine si tu fermes le jeu plus de 5 minutes. Après un plantage, un AFK ou une pause, elle continue si tu reviens en moins de 30 minutes. |
 | Moyenne par map | Maps quittées uniquement. |
 | XP gagnée | Différence entre les relevés d'une même session, pertes à la mort comprises. Si tu n'as rien joué depuis ton dernier relevé, il sert aussi de départ à la session suivante. |
