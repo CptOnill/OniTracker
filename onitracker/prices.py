@@ -84,9 +84,4 @@ def divines(chaos):
 
 
 def show(chaos):
-    """En divines dès que la somme en vaut une, sinon en chaos."""
-    return amount(divines(chaos), "div") if divines(chaos) >= 1 else amount(chaos, "chaos")
-
-
-def both(chaos):
     return f"{amount(chaos, 'chaos')} / {amount(divines(chaos), 'div')}"
