@@ -13,14 +13,16 @@ from typing import NamedTuple
 from . import inventory, names, ocr, screen
 
 GAME = "Path of Exile 2"
+AWAY = f"{GAME} n'est pas au premier plan"
 MODIFIERS = ((2, 0x11, "Ctrl"), (1, 0x12, "Alt"), (4, 0x10, "Maj"))  # valeur pour Windows, touche, nom
 ALONE = {0x10, 0x11, 0x12, 0x14, 0x5B, 0x5C, *range(0xA0, 0xA6)}  # Maj, Ctrl, Alt, Verr. Maj et Windows
 EXTENDED = {*range(0x21, 0x29), 0x2D, 0x2E, 0x5D, 0x6F, 0x90}  # flèches et voisines, à distinguer du pavé numérique
 F1, F12, F24 = 0x70, 0x7B, 0x87
 WM_HOTKEY, WM_QUIT, MOD_NOREPEAT = 0x312, 0x12, 0x4000
+BELOW_NORMAL = -1
 EXSTYLE, TRANSPARENT, TOOLWINDOW, NOACTIVATE, EXCLUDE_FROM_CAPTURE = -20, 0x20, 0x80, 0x8000000, 0x11
 
-user = ctypes.WinDLL("user32")
+user, kernel = ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32")
 H = wintypes.HANDLE
 for function, result, *arguments in (
         (user.GetForegroundWindow, H), (user.FindWindowW, H, wintypes.LPCWSTR, wintypes.LPCWSTR),
@@ -32,7 +34,8 @@ for function, result, *arguments in (
         (user.SetWindowLongPtrW, ctypes.c_ssize_t, H, ctypes.c_int, ctypes.c_ssize_t),
         (user.GetKeyState, ctypes.c_short, ctypes.c_int),
         (user.SetWindowDisplayAffinity, wintypes.BOOL, H, wintypes.DWORD),
-        (user.SetThreadDpiAwarenessContext, H, H)):
+        (user.SetThreadDpiAwarenessContext, H, H), (kernel.GetCurrentThread, H),
+        (kernel.SetThreadPriority, wintypes.BOOL, H, ctypes.c_int)):
     function.restype, function.argtypes = result, arguments
 
 
@@ -113,7 +116,7 @@ def grab():
     """Copier une fois la fenêtre du jeu. Renvoie l'image et la zone de l'infobulle."""
     place = front()
     if not place:
-        raise ocr.ReadError("Path of Exile 2 n'est pas au premier plan")
+        raise ocr.ReadError(AWAY)
     window, (left, top, w, h) = place
     cursor = wintypes.POINT()
     user.GetCursorPos(ctypes.byref(cursor))
@@ -148,6 +151,7 @@ class Hotkey(Thread):
 
     def run(self):
         user.SetThreadDpiAwarenessContext(H(-4))  # coordonnées réelles, quel que soit le zoom de Windows
+        kernel.SetThreadPriority(kernel.GetCurrentThread(), BELOW_NORMAL)  # le jeu passe avant la lecture
         if not user.RegisterHotKey(None, 1, self.key.modifiers | MOD_NOREPEAT, self.key.code):
             self.deliver(time.time(), ocr.ReadError(
                 f"{self.key.name} est déjà prise par un autre logiciel : choisis une autre touche dans Paramètres"), None)

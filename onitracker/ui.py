@@ -112,6 +112,8 @@ class App:
         self.seen = None   # ce que les derniers appuis ont lu
         self.log_error = ""
         self.scanning = False
+        self.stale = True  # du nouveau à afficher
+        self.drawn = 0     # dernier affichage
         self.images = {name: self.image(name) for name in ("map", "hideout", "logo", "classes")}
 
         root.title("OniTracker")
@@ -179,13 +181,16 @@ class App:
     # -- Suivi ----------------------------------------------------------------
 
     def tick(self):
-        """Une fois par seconde : suite du journal, relevés, affichage."""
+        """Une fois par seconde : suite du journal, relevés, affichage.
+
+        Seule la page Mapping a un chrono. Les autres attendent du nouveau, ou la minute suivante.
+        """
         more = False
         try:
             path = self.store.get("log")
             more = bool(path) and self.tracker.poll(path)
             if path and not more and not self.scanning and self.store.get("history") != path:
-                self.scanning = True
+                self.scanning = self.stale = True
                 threading.Thread(target=self.scan, args=(path,), daemon=True).start()
             self.log_error = "" if path else "Indique l'emplacement de Client.txt dans Paramètres"
         except OSError:
@@ -193,12 +198,17 @@ class App:
         while not self.results.empty():
             action, values = self.results.get()
             action(*values)
+            self.stale = True
+        self.stale |= more
+        if self.message[0].endswith(capture.AWAY) and capture.front():  # il est revenu : le message n'a plus lieu d'être
+            self.message = ("", DIM)
         if not more:
             self.remind()
         if time.time() - self.priced > 3600:
             self.priced = time.time()
             threading.Thread(target=prices.refresh, daemon=True).start()
-        if self.page != "settings":
+        due = self.page == "mapping" or self.stale or time.time() - self.drawn >= 60
+        if due and not more and self.page != "settings" and self.root.state() != "iconic":
             self.draw()
         self.root.after(20 if more else 1000, self.tick)
 
@@ -422,6 +432,7 @@ class App:
         self.draw()
 
     def draw(self):
+        self.stale, self.drawn = False, time.time()
         self.canvas.delete("all")
         self.width = max(400, self.canvas.winfo_width() / self.scale) - 40  # largeur utile, marges de 20
         character = self.character()
@@ -493,8 +504,9 @@ class App:
     def draw_banner(self, now):
         state, zone = self.tracker.state, self.tracker.state["zone"]
         kind = zone["kind"] if zone else None
-        title, color = zone["name"] if zone else "En attente du jeu", COLORS.get(kind, DIM)
-        status = STATUS.get(kind, "HORS JEU")
+        running = capture.game_running()
+        title = zone["name"] if zone else "Connecte-toi avec ton personnage" if running else "En attente du jeu"
+        color, status = COLORS.get(kind, DIM), STATUS.get(kind, "JEU OUVERT" if running else "HORS JEU")
         if state["paused"]:
             status, color = "EN PAUSE", GOLD
         elif state["afk"]:
