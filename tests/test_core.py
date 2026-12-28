@@ -175,7 +175,7 @@ class Tracking(Case):
         self.log.zone(0, 100, "MapA")
         self.log.line(5, ": Ami vient de mourir.")
         self.log.line(6, ": Oni vient de mourir.")
-        self.log.line(7, ": Oni (Maître d'armes) vient de passer au niveau 92.")
+        self.log.line(7, ": Oni (Maître d'armes) a atteint le niveau 92.")
         self.log.line(10, ": Le mode Absent (AFK) est désormais activé. Réponse automatique : «\u00a0Ce joueur est absent.\u00a0»")
         self.log.line(40, ": Le mode Absent (AFK) est désactivé.")
         self.poll()
