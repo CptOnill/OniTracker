@@ -23,7 +23,7 @@ Les icônes et les prix se téléchargent en arrière-plan : le lancement ne les
 
 ## Mise à jour
 
-L'application installée cherche une nouvelle version dans les Releases GitHub, au lancement puis toutes les heures, et l'annonce en haut de la fenêtre. Au clic sur **Mettre à jour**, elle télécharge l'installeur et vérifie que son empreinte SHA-256 est celle donnée par GitHub, puis se ferme ; l'installeur la remplace et la rouvre. Ce qui se passe en jeu pendant ce temps est rattrapé depuis `Client.txt`, mais aucun relevé n'est possible.
+L'application installée cherche une nouvelle version dans les Releases GitHub, au lancement, toutes les heures et quand tu cliques sur **Vérifier maintenant** dans **Paramètres**, et l'annonce en haut de la fenêtre. Au clic sur **Mettre à jour**, elle télécharge l'installeur et vérifie que son empreinte SHA-256 est celle donnée par GitHub, puis se ferme ; l'installeur la remplace et la rouvre. Ce qui se passe en jeu pendant ce temps est rattrapé depuis `Client.txt`, mais aucun relevé n'est possible.
 
 Une bêta reçoit les bêtas suivantes puis la version finale ; une version finale ne reçoit que des versions finales. Une version est proposée à tous dès qu'elle est publiée, pas tant qu'elle est en brouillon. Le code lancé depuis son dossier n'est pas concerné.
 

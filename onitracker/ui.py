@@ -302,12 +302,26 @@ class App:
         if time.time() - self.priced > 3600:
             self.priced = time.time()
             threading.Thread(target=prices.refresh, daemon=True).start()
-            if updates.installed() and not self.updating:
-                threading.Thread(target=lambda: self.results.put((self.offer, (updates.find(),))), daemon=True).start()
+            if updates.installed():
+                self.look_for_update()
         due = self.page == "mapping" or self.stale or time.time() - self.drawn >= 60
         if due and not more and self.page != "settings" and self.root.state() != "iconic":
             self.draw()
         self.root.after(20 if more else 1000, self.tick)
+
+    def look_for_update(self, tell=lambda answer: None):
+        """Chercher une nouvelle version, l'annoncer s'il y en a une, et donner la réponse à qui l'a demandée."""
+        def run():
+            try:
+                update = updates.find()
+                answer = (f"La version {update.version} est disponible : clique sur « Mettre à jour », en haut de la fenêtre."
+                          if update else "Tu as la dernière version.")
+            except updates.FAILURES:
+                update, answer = None, "GitHub ne répond pas : réessaie plus tard."
+            self.results.put((self.offer, (update,)))
+            self.results.put((tell, (answer,)))
+        if not self.updating:
+            threading.Thread(target=run, daemon=True).start()
 
     def offer(self, update, problem=""):
         """Annoncer la nouvelle version. Rien ne se télécharge avant le clic."""
@@ -1093,6 +1107,11 @@ class Settings(Form):
         super().__init__(app, app.canvas)
         self.paragraphs = []
         self.columnconfigure(0, weight=1)
+        if updates.installed():
+            self.title("Mises à jour")
+            self.button(self, "Vérifier maintenant", self.look_for_update).grid(sticky="w")
+            self.about_update = self.note(f"Tu utilises la version {__version__}. OniTracker cherche aussi seul, au lancement "
+                                          "puis toutes les heures.")
         self.title("Journal du jeu")
         self.path = self.note(self.store.get("log") or "Client.txt n'a pas été trouvé.")
         self.button(self, "Choisir Client.txt…", self.browse).grid(sticky="w")
@@ -1157,6 +1176,13 @@ class Settings(Form):
         self.button(self, "Ouvrir le dossier des données", lambda: os.startfile(app.folder)).grid(sticky="w")
         self.note("Emblèmes de classe : icônes de Lorc, Delapouite et Carl Olsen (game-icons.net), licence CC BY 3.0, recolorées.")
         self.note(f"OniTracker {__version__} · {NOTICE}")
+
+    def look_for_update(self):
+        def tell(answer):
+            if self.about_update.winfo_exists():  # la page a pu être quittée entre-temps
+                self.about_update.configure(text=answer)
+        tell("Recherche en cours…")
+        self.app.look_for_update(tell)
 
     def slots(self):
         """Grille de l'inventaire, à cliquer pour ignorer des cases."""

@@ -113,7 +113,8 @@ def close(window):
 
 
 def publish(installer):
-    """Un faux GitHub, qui propose cet installeur."""
+    """Un faux GitHub, qui propose cet installeur. Renvoie la liste des pages demandées, tenue à jour."""
+    asked = []
     content, link = Path(installer).read_bytes(), "http://127.0.0.1:8765/installeur"
     releases = json.dumps([{"tag_name": f"v{__version__}", "assets": [{
         "name": updates.SETUP, "digest": f"sha256:{hashlib.sha256(content).hexdigest()}",
@@ -121,28 +122,31 @@ def publish(installer):
 
     class Page(BaseHTTPRequestHandler):
         def do_GET(self):
+            asked.append(self.path)
             body = content if self.path == "/installeur" else releases
             self.send_response(200)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
     Thread(target=ThreadingHTTPServer(("127.0.0.1", 8765), Page).serve_forever, daemon=True).start()
+    return asked
 
 
 def update(installer):
-    """L'ancienne version annonce la nouvelle ; un clic la remplace et la rouvre."""
-    user = ctypes.windll.user32
-    publish(installer)
+    """L'ancienne version annonce la nouvelle, la cherche aussi à la demande ; un clic la remplace et la rouvre."""
+    asked = publish(installer)
     subprocess.Popen([APP / "OniTracker.exe"])
     window = wait("ancienne version ouverte", lambda: app_window("1.0.0-beta.1"))
     time.sleep(8)
     shot("mise-a-jour")
-    corner = wintypes.POINT(user_width(window) - 60, 24)  # le bouton, à droite du bandeau
-    user.ClientToScreen(window, ctypes.byref(corner))
-    user.SetForegroundWindow(window)
-    user.SetCursorPos(corner.x, corner.y)
-    user.mouse_event(2, 0, 0, 0, 0)
-    user.mouse_event(4, 0, 0, 0, 0)
+    click(window, 340, 115)  # onglet Paramètres, sous le bandeau
+    time.sleep(1)
+    before = len(asked)
+    click(window, 80, 204)  # « Vérifier maintenant »
+    wait("recherche à la demande", lambda: len(asked) > before, 15)
+    time.sleep(3)
+    shot("recherche")
+    click(window, user_width(window) - 60, 24)  # « Mettre à jour », à droite du bandeau
     begun = time.time()
     window = wait("mise à jour installée et rouverte", app_window, 120)
     print(f"mise à jour en {time.time() - begun:.1f} s")
@@ -151,6 +155,15 @@ def update(installer):
     close(window)
     wait("nouvelle version fermée", lambda: not app_window(), 15)
     time.sleep(3)
+
+
+def click(window, x, y):
+    user, place = ctypes.windll.user32, wintypes.POINT(x, y)
+    user.ClientToScreen(window, ctypes.byref(place))
+    user.SetForegroundWindow(window)
+    user.SetCursorPos(place.x, place.y)
+    user.mouse_event(2, 0, 0, 0, 0)
+    user.mouse_event(4, 0, 0, 0, 0)
 
 
 def user_width(window):

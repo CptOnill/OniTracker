@@ -17,7 +17,7 @@ Il faut Windows 10 ou 11, en 64 bits. Télécharge `OniTracker-Installation.exe`
 
 L'installeur n'est pas encore signé, donc Windows peut afficher « Windows a protégé votre ordinateur ». Vérifie que le fichier vient bien de cette page, puis clique sur **Informations complémentaires** et **Exécuter quand même**.
 
-Quand une nouvelle version sort, OniTracker l'annonce en haut de sa fenêtre : clique sur **Mettre à jour**, il la télécharge, l'installe et se rouvre. La beta.34 ne sait pas encore le faire : ferme-la et lance le nouvel installeur. Dans les deux cas, tes statistiques sont gardées. Elles restent aussi après une désinstallation ; pour les effacer, supprime le dossier indiqué dans [Données](#données).
+Quand une nouvelle version sort, OniTracker l'annonce en haut de sa fenêtre (tu peux aussi vérifier toi-même dans **Paramètres**) : clique sur **Mettre à jour**, il la télécharge, l'installe et se rouvre. La beta.34 ne sait pas encore le faire : ferme-la et lance le nouvel installeur. Dans les deux cas, tes statistiques sont gardées. Elles restent aussi après une désinstallation ; pour les effacer, supprime le dossier indiqué dans [Données](#données).
 
 ## Utiliser
 

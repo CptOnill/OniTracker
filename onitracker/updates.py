@@ -22,6 +22,7 @@ from .ocr import DATA
 
 SOURCE = f"https://api.github.com/repos/{REPOSITORY}/releases?per_page=30"
 SETUP = "OniTracker-Installation.exe"
+FAILURES = OSError, HTTPException, ValueError  # GitHub injoignable, ou réponse incomplète
 
 
 class Update(NamedTuple):
@@ -60,14 +61,11 @@ def ask(url):
 
 
 def find():
-    """Chercher une nouvelle version, et effacer l'installeur de la précédente. None aussi sans Internet."""
+    """Chercher une nouvelle version, et effacer l'installeur de la précédente. Peut lever une de FAILURES."""
     with suppress(OSError):
         (DATA / SETUP).unlink(missing_ok=True)
-    try:
-        with ask(SOURCE) as answer:
-            return newest(json.load(answer))
-    except (OSError, HTTPException, ValueError):
-        return None
+    with ask(SOURCE) as answer:
+        return newest(json.load(answer))
 
 
 def download(update, progress):
@@ -83,7 +81,7 @@ def download(update, progress):
                 if done * 100 // size > shown:
                     shown = done * 100 // size
                     progress(shown)
-    except (OSError, HTTPException):
+    except FAILURES:
         return None
     return path if digest.hexdigest() == update.sha256 else None
 
