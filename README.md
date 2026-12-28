@@ -17,11 +17,11 @@ Il faut Windows 10 ou 11, en 64 bits. Télécharge `OniTracker-Installation.exe`
 
 L'installeur n'est pas encore signé, donc Windows peut afficher « Windows a protégé votre ordinateur ». Vérifie que le fichier vient bien de cette page, puis clique sur **Informations complémentaires** et **Exécuter quand même**.
 
-Quand une nouvelle version sort, OniTracker l'annonce en haut de sa fenêtre (tu peux aussi vérifier toi-même dans **Paramètres**) : clique sur **Mettre à jour**, il la télécharge, l'installe et se rouvre. La beta.34 ne sait pas encore le faire : ferme-la et lance le nouvel installeur. Dans les deux cas, tes statistiques sont gardées. Elles restent aussi après une désinstallation ; pour les effacer, supprime le dossier indiqué dans [Données](#données).
+Quand une nouvelle version sort, OniTracker l'annonce en haut de sa fenêtre (tu peux aussi vérifier toi-même dans **Paramètres**, **Application**) : clique sur **Mettre à jour**, il la télécharge, l'installe et se rouvre. La beta.34 ne sait pas encore le faire : ferme-la et lance le nouvel installeur. Dans les deux cas, tes statistiques sont gardées. Elles restent aussi après une désinstallation ; pour les effacer, supprime le dossier indiqué dans [Données](#données).
 
 ## Utiliser
 
-1. Dans **Personnage**, ajoute les tiens, avec leur nom **exact** en jeu. Si aucun n'est proposé, choisis `Client.txt` dans **Paramètres** (dossier `logs` du jeu).
+1. Dans **Personnage**, ajoute les tiens, avec leur nom **exact** en jeu. Si aucun n'est proposé, choisis `Client.txt` dans **Paramètres**, **Application** (dossier `logs` du jeu).
 2. Au lancement, clique sur celui que tu joues. Joue : les maps sont suivies seules, et l'application rattrape ce qui s'est passé quand elle était fermée.
 3. Pour l'XP et le loot, ouvre ton inventaire, survole la barre d'XP et appuie sur **F2** (à changer dans Paramètres si tu veux). Fais-le une fois avant la première map, puis au retour de chaque map, avant de ranger. **Annuler** supprime le dernier relevé.
 

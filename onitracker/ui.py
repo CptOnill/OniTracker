@@ -16,18 +16,17 @@ from . import __version__, capture, game, gamelog, history, inventory, loot, nam
 from .overlay import Overlay
 from .store import Store
 from .tracker import Tracker
+from .widgets import BG, CARD, DIM, EDGE, FONT, GOLD, GREEN, HOVER, LINE, RED, TEXT, Box, Slider, chevron, rounded
 
 PAGES = (("mapping", "Mapping"), ("history", "Historique"), ("character", "Personnage"),
          ("settings", "Paramètres"))
-BG, CARD, LINE = "#17181a", "#202124", "#303236"
-TEXT, DIM, GREEN, GOLD, RED = "#f2f3f5", "#9a9da3", "#22e06b", "#ffc53d", "#e0605e"
+PARTS = ("Relevé", "Overlay", "Loot", "Application")  # sous-onglets de Paramètres
 COLORS = {"map": GREEN, "hideout": GOLD, "town": "#5aa9e6", "other": "#7d8087", "afk": "#b18cff"}
 LABELS = {"map": "Map", "hideout": "Hideout", "town": "Ville", "other": "Autre"}
 STATUS = {"map": "EN MAP", "hideout": "HIDEOUT", "town": "EN VILLE", "other": "EN JEU"}
 MONTHS = "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.".split()
 WEEKDAYS = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
-FONT = "Segoe UI"
 REDUCED = {None: "La valeur totale seulement"} | {
     least: f"La valeur totale, et les piles valant au moins {least:g} chaos".replace(".", ",")
     for least in (.1, .5, 1, 5, 10, 20, 100)}
@@ -117,6 +116,7 @@ class App:
         self.hotkey = None
         self.scale = root.winfo_fpixels("1i") / 96
         self.page, self.period, self.day, self.viewed = "mapping", "session", None, None
+        self.part = PARTS[0]  # sous-onglet de Paramètres
         self.days = DAYS   # jours affichés dans l'historique
         self.message = ("", DIM)
         self.open = False  # loot affiché en entier
@@ -164,6 +164,10 @@ class App:
                         bordercolor=LINE, lightcolor=CARD, darkcolor=CARD)
         style.map("TCombobox", fieldbackground=[("readonly", CARD)], foreground=[("readonly", TEXT)],
                   selectbackground=[("readonly", CARD)], selectforeground=[("readonly", TEXT)])
+        style.configure("Field.TCombobox", fieldbackground=BG, background=BG, arrowcolor=DIM, bordercolor=BG, lightcolor=BG,
+                        darkcolor=BG, borderwidth=0, padding=0)
+        style.map("Field.TCombobox", fieldbackground=[("readonly", BG)], selectbackground=[("readonly", BG)],
+                  background=[("active", BG)], bordercolor=[("focus", BG)])
         for option, color in (("background", CARD), ("foreground", TEXT), ("selectBackground", LINE),
                               ("selectForeground", TEXT)):
             root.option_add(f"*TCombobox*Listbox.{option}", color)
@@ -623,6 +627,10 @@ class App:
         self.width = max(400, self.canvas.winfo_width() / self.scale) - 40  # largeur utile, marges de 20
         self.canvas.create_image(self.px(18), self.px(11), image=self.images["logo"], anchor="nw")
         bottom = self.draw_loading() if self.loading else self.draw_page()
+        self.reach(bottom)
+
+    def reach(self, bottom):
+        """Laisser défiler la page jusqu'ici."""
         self.canvas.configure(scrollregion=(0, 0, 1, max(self.px(bottom + 16), self.canvas.winfo_height())))
 
     def draw_page(self):
@@ -1023,11 +1031,16 @@ class App:
     def draw_settings(self):
         if not self.form:
             self.form = Settings(self)
-        window = self.canvas.create_window(self.px(20), self.px(96), window=self.form, anchor="nw",
-                                           width=self.px(self.width))
-        self.form.wrap(self.px(self.width))
-        self.root.update_idletasks()
-        return 96 + self.canvas.bbox(window)[3] / self.scale - self.canvas.bbox(window)[1] / self.scale
+        width = min(self.width, 640)  # au-delà, les réglages s'éloignent de leur nom
+        self.canvas.create_window(self.px(20), self.px(96), window=self.form, anchor="nw", width=self.px(width))
+        self.form.fit(self.px(width))
+        return 96 + self.form.winfo_reqheight() / self.scale
+
+    def show_part(self, part):
+        """Changer de sous-onglet dans Paramètres."""
+        self.form.destroy()
+        self.form = None
+        self.go(part=part)
 
 
 class Form(tk.Frame):
@@ -1150,131 +1163,300 @@ class ItemForm(Form):
 
 
 class Settings(Form):
+    """Un sous-onglet de Paramètres : une carte par sujet. Les longues explications se déplient."""
+
     def __init__(self, app):
         super().__init__(app, app.canvas)
-        self.paragraphs = []
-        self.columnconfigure(0, weight=1)
-        if updates.installed():
-            self.title("Mises à jour")
-            row = tk.Frame(self, bg=BG)
-            row.grid(sticky="w")
-            self.button(row, "Vérifier maintenant", app.look_for_update).pack(side="left")
-            self.about_update = tk.Label(row, bg=BG, fg=TEXT, font=self.font(9))
-            self.about_update.pack(side="left", padx=app.px(12))
-            self.show_answer()
-            self.note("OniTracker cherche aussi seul, au lancement puis toutes les heures.")
-        self.title("Journal du jeu")
-        self.path = self.note(self.store.get("log") or "Client.txt n'a pas été trouvé.")
-        self.button(self, "Choisir Client.txt…", self.browse).grid(sticky="w")
+        self.px = app.px
+        self.paragraphs, self.boxes, self.width = [], [], 0
+        self.about_update = None
+        self.tabs = tk.Frame(self, bg=BG)
+        self.tabs.pack(fill="x", pady=(0, self.px(12)))
+        {"Relevé": self.reading, "Overlay": self.reminding, "Loot": self.valuing, "Application": self.about}[app.part]()
 
-        self.title("Touche de relevé")
+    # Les quatre sous-onglets
+
+    def reading(self):
+        card = self.card("Touche de relevé")
+        row = tk.Frame(card, bg=CARD)
+        row.pack(fill="x")
         self.choosing = False
-        self.key = self.button(self, app.key.name, self.ask_key)
-        self.key.grid(sticky="w")
+        self.key = tk.Button(row, command=self.ask_key, bg=CARD, activebackground=CARD, relief="flat", bd=0, padx=0, pady=0,
+                             highlightthickness=0, compound="center", cursor="hand2", font=self.font(13.5, "bold"))
+        self.key.pack(side="left")
         self.key.bind("<FocusOut>", lambda _: self.stop_asking())
         self.key.bind("<Destroy>", lambda _: self.stop_asking())
-        self.about_key = self.note("")
+        self.about_key = self.note("", row, beside=self.key)
+        self.show_key(self.app.key.name, TEXT)
         self.describe_key()
-        self.note("En jeu, ouvre ton inventaire, survole la barre d'XP et appuie sur cette touche : une fois avant la "
-                  "première map, puis au retour de chaque map, avant de ranger ton loot. Si l'XP ou l'inventaire manque, il te le signale : ce qui est lu est déjà noté, "
-                  "refais juste l'appui pour le reste.")
+        steps = tk.Frame(card, bg=CARD)
+        steps.pack(fill="x", pady=(self.px(12), self.px(6)))
+        for number, step in enumerate(("En jeu, ouvre ton inventaire.", "Survole la barre d'XP.", "Appuie sur la touche."), 1):
+            row = tk.Frame(steps, bg=CARD)
+            row.pack(anchor="w", pady=self.px(2))
+            side = self.px(20)
+            self.label(row, str(number), TEXT, 9, "bold", image=rounded(side, side, side / 2, LINE, CARD),
+                       compound="center").pack(side="left")
+            self.label(row, step, TEXT).pack(side="left", padx=self.px(8))
+        self.note("Une fois avant la première map, puis au retour de chaque map, avant de ranger ton loot.", card)
+        self.fold(card, "Si l'XP ou le loot manque", ("OniTracker te le signale. Ce qui est lu est déjà noté : refais juste "
+                                                     "l'appui pour le reste.",))
 
-        self.title("Rappel en sortie de map")
-        self.note("Quand tu quittes une map sans faire de relevé, ou que l'XP ou le loot manque, OniTracker te prévient avec :")
+        card = self.card("Cases à ignorer")
+        self.note("Clique sur les cases où tu gardes toujours les mêmes piles : elles ne compteront pas comme du loot.", card)
+        self.slots(card)
+
+    def reminding(self):
+        card = self.card("Rappel en sortie de map")
+        self.note("Quand tu quittes une map sans faire de relevé, ou que l'XP ou le loot manque, OniTracker te prévient avec :", card)
         chosen = self.store.get("reminders", [*REMINDERS])
-        self.reminders = {way: self.check(label, way in chosen, lambda way=way: self.change_reminders(way))
-                          for way, label in REMINDERS.items()}
-        self.about_sound = self.note("Son, et son volume :")
-        self.sound = self.choice([], self.change_sound)
+        self.reminders = {way: self.switch(card, label, way in chosen) for way, label in REMINDERS.items()}
+
+        card = self.card("Son et texte")
+        self.about_sound = self.note("Son", card)
+        row = tk.Frame(card, bg=CARD)
+        row.pack(fill="x", pady=(0, self.px(10)))
+        self.button(row, "Tester", self.app.ring).pack(side="right", padx=(self.px(8), 0))
+        self.sound = self.choice(row, [], self.change_sound)
         self.show_sound()
-        row = tk.Frame(self, bg=BG)
-        row.grid(sticky="w")
-        volume = tk.Scale(row, from_=0, to=100, resolution=5, orient="horizontal", length=app.px(220), bg=BG, fg=TEXT,
-                          troughcolor=LINE, activebackground=GREEN, highlightthickness=0, bd=0, font=self.font(9))
-        volume.set(app.volume())
-        volume.configure(command=lambda value: app.save(volume=int(value)))
-        volume.pack(side="left")
-        self.button(row, "Tester", app.ring).pack(side="left", padx=app.px(12))
-        self.note(f"Texte du rappel, à écrire comme tu veux ({WORDS} caractères au plus) :")
-        self.words = tk.StringVar(value=app.words())
+        row = tk.Frame(card, bg=CARD)
+        row.pack(fill="x")
+        self.label(row, "Volume", DIM).pack(side="left")
+        self.volume = self.label(row, self.app.volume(), TEXT, 9.75, "bold")
+        self.volume.pack(side="right")
+        Slider(card, self.px, self.app.volume(), self.change_volume).pack(fill="x", pady=(self.px(2), self.px(10)))
+        row = tk.Frame(card, bg=CARD)
+        row.pack(fill="x", pady=(0, self.px(5)))
+        self.label(row, "Texte du rappel, à écrire comme tu veux", DIM).pack(side="left")
+        self.label(row, f"{WORDS} caractères au plus", DIM, 9).pack(side="right")
+        self.words = tk.StringVar(value=self.app.words())
         self.words.trace_add("write", lambda *_: self.change_words())
-        tk.Entry(self, textvariable=self.words, bg=CARD, fg=TEXT, insertbackground=TEXT, relief="flat", font=self.font(10),
-                 highlightthickness=1, highlightbackground=LINE, highlightcolor=GREEN).grid(sticky="ew")
+        self.field(card, lambda inside: tk.Entry(inside, textvariable=self.words, bg=BG, fg=TEXT, insertbackground=TEXT,
+                                                 relief="flat", bd=0, highlightthickness=0, font=self.font(10.5)))
         self.note("Si tu es déjà dans la map suivante, il te prévient encore : un appui pendant la première minute compte "
-                  "pour la map d'avant.")
+                  "pour la map d'avant.", self)
 
-        self.title("Cases à ignorer")
-        self.note("Clique sur les cases où tu gardes toujours les mêmes piles : elles ne compteront pas comme du loot.")
-        self.slots()
-
-        self.title("Affichage du loot")
-        self.note("OniTracker résume ton loot, et « Tout afficher » montre chaque objet. Dans le résumé, je veux voir :")
-        self.reduced = self.choice([*REDUCED.values()], self.change_reduced)
+    def valuing(self):
+        card = self.card("Affichage du loot")
+        self.note("Dans le résumé, je veux voir :", card)
+        self.reduced = self.choice(card, [*REDUCED.values()], self.change_reduced)
         self.reduced.set(REDUCED[self.store.get("reduced")])
-        self.example = self.note(self.show_example())
+        box = self.box(card, BG, 12, 6, 7)
+        box.pack(fill="x", pady=(self.px(10), self.px(4)))
+        picked = ", ".join(f"{pile.count} {pile.name}" for pile in EXAMPLE)
+        self.note(f"Exemple : si tu ramasses {picked}, tu verras", box.inside, less=24)
+        self.example = self.note("", box.inside, less=24)
+        self.example.configure(fg=GOLD, text=self.app.recap(EXAMPLE))
+        self.note("« Tout afficher » montre toujours chaque objet.", card)
 
-        self.title("Ligue des prix")
-        self.league = self.choice([prices.label(known.league) for known in prices.leagues()], self.change_league)
+        card = self.card("Ligue des prix")
+        self.league = self.choice(card, [prices.label(known.league) for known in prices.leagues()], self.change_league)
         self.league.set(prices.label(prices.current().league))
-        self.note("Prix de poe.ninja, mis à jour toutes les heures. Tout le loot est estimé aux derniers prix connus de "
-                  "cette ligue, même celui des jours passés. Une ligue où personne n'échange n'a pas de prix et n'est pas "
-                  "proposée. À la fin d'une ligue, OniTracker passe à la suivante du même type.")
+        self.note("Prix de poe.ninja, mis à jour toutes les heures.", card)
+        self.fold(card, "Comment le loot est estimé", (
+            "Tout le loot est estimé aux derniers prix connus de cette ligue, même celui des jours passés. Une ligue où "
+            "personne n'échange n'a pas de prix et n'est pas proposée. À la fin d'une ligue, OniTracker passe à la suivante "
+            "du même type.",))
 
-        for title, points in PRIVACY.items():
-            self.title(title)
-            for point in points:
-                self.note(f"• {point}")
-        self.button(self, "Ouvrir le dossier des données", lambda: os.startfile(app.folder)).grid(sticky="w")
-        self.note("Emblèmes de classe : icônes de Lorc, Delapouite et Carl Olsen (game-icons.net), licence CC BY 3.0, recolorées.")
-        self.note(f"OniTracker {__version__} · {NOTICE}")
+    def about(self):
+        card = self.card("Journal du jeu")
+        row = tk.Frame(card, bg=CARD)
+        row.pack(fill="x")
+        choose = self.button(row, "Choisir Client.txt…", self.browse)
+        choose.pack(side="right", padx=(self.px(12), 0))
+        self.path = self.note(self.store.get("log") or "Client.txt n'a pas été trouvé.", row, beside=choose)
 
-    def show_answer(self):
-        self.about_update.configure(text=self.app.answer)
+        if updates.installed():
+            card = self.card("Mises à jour")
+            row = tk.Frame(card, bg=CARD)
+            row.pack(fill="x")
+            check = self.button(row, "Vérifier maintenant", self.app.look_for_update)
+            check.pack(side="right", padx=(self.px(12), 0))
+            self.about_update = self.note(self.app.answer, row, beside=check)
+            self.about_update.configure(fg=TEXT)
+            self.note("OniTracker cherche aussi seul, au lancement puis toutes les heures.", card)
 
-    def slots(self):
-        """Grille de l'inventaire, à cliquer pour ignorer des cases."""
-        side, gap = self.app.px(24), self.app.px(3)
-        grid = tk.Canvas(self, bg=BG, highlightthickness=0, width=inventory.COLUMNS * (side + gap),
-                         height=inventory.ROWS * (side + gap))
-        grid.grid(sticky="w", pady=self.app.px(4))
-        ignored = set(self.store.get("ignored", []))
+        card = self.card("Tes données")
+        for rank, (title, points) in enumerate(PRIVACY.items()):
+            if rank:
+                tk.Frame(card, bg=LINE, height=1).pack(fill="x")
+            self.fold(card, title, points, row=True)
+        self.button(card, "Ouvrir le dossier des données", lambda: os.startfile(self.app.folder)).pack(
+            anchor="w", pady=(self.px(8), 0))
+        self.note("Emblèmes de classe : icônes de Lorc, Delapouite et Carl Olsen (game-icons.net), licence CC BY 3.0, "
+                  f"recolorées.\nOniTracker {__version__} · {NOTICE}", self, 9)
 
-        def toggle(slot, item):
-            ignored.symmetric_difference_update({slot})
-            grid.itemconfigure(item, fill=RED if slot in ignored else CARD)
-            self.app.save(ignored=sorted(ignored))
-        for slot in range(inventory.COLUMNS * inventory.ROWS):
-            row, column = divmod(slot, inventory.COLUMNS)
-            x, y = column * (side + gap), row * (side + gap)
-            item = grid.create_rectangle(x, y, x + side, y + side, outline=LINE, fill=RED if slot in ignored else CARD)
-            grid.tag_bind(item, "<Button-1>", lambda _, slot=slot, item=item: toggle(slot, item))
+    # Leurs briques
 
-    def title(self, text):
-        tk.Label(self, text=text, bg=BG, fg=TEXT, font=self.font(11, "bold")).grid(
-            sticky="w", pady=(self.app.px(14), self.app.px(5)))
+    def label(self, parent, text, color, size=9.75, weight="normal", **more):
+        return tk.Label(parent, text=text, bg=parent["bg"], fg=color, font=self.font(size, weight), justify="left", bd=0,
+                        padx=0, pady=0, **more)
 
-    def note(self, text):
-        label = tk.Label(self, text=text, bg=BG, fg=DIM, font=self.font(9), justify="left")
-        label.grid(sticky="w", pady=self.app.px(5))
-        self.paragraphs.append(label)
+    def note(self, text, parent, size=9.75, less=0, beside=None):
+        """Texte qui va à la ligne, éventuellement à côté d'un bouton."""
+        label = self.label(parent, text, DIM, size, anchor="w")
+        if beside:
+            label.pack(side="left", padx=(self.px(12), 0) if beside.pack_info()["side"] == "left" else 0)
+        else:
+            label.pack(fill="x", pady=self.px(4))
+        self.paragraphs.append((label, self.px(less + (0 if parent is self else 32)), beside))
         return label
 
-    def wrap(self, width):
-        for label in self.paragraphs:
-            label.configure(wraplength=width - 8)
+    def box(self, parent, fill, across, down, radius, line=None):
+        box = Box(parent, fill, self.px(across), self.px(down), self.px(radius), line)
+        self.boxes.append(box)
+        return box
 
-    def choice(self, values, action):
-        box = ttk.Combobox(self, values=values, state="readonly", font=self.font(10))
-        box.grid(sticky="ew")
+    def card(self, title):
+        box = self.box(self, CARD, 16, 13, 9, LINE)
+        box.pack(fill="x", pady=(0, self.px(10)))
+        self.label(box.inside, title, TEXT, 11.25, "bold").pack(anchor="w", pady=(0, self.px(7)))
+        return box.inside
+
+    def button(self, parent, text, action):
+        button = tk.Button(parent, text=text, command=action, fg=TEXT, activeforeground=TEXT, font=self.font(9.75))
+        self.dress(button, button.winfo_reqwidth() + self.px(18), BG, LINE)
+        return button
+
+    def dress(self, button, width, fill, line):
+        """Donner à un bouton de Windows une forme arrondie, plus claire sous la souris."""
+        back = button.master["bg"]
+        plain, lit = (rounded(width, self.px(32), self.px(7), color, back, line) for color in (fill, HOVER))
+        button.configure(image=plain, compound="center", bg=back, activebackground=back, relief="flat", bd=0, padx=0, pady=0,
+                         highlightthickness=0, cursor="hand2")
+        button.bind("<Enter>", lambda _: button.configure(image=lit))
+        button.bind("<Leave>", lambda _: button.configure(image=plain))
+
+    def switch(self, parent, text, value):
+        row, chosen = tk.Frame(parent, bg=CARD), tk.BooleanVar(value=value)
+        row.pack(fill="x", pady=self.px(5))
+        off, on = (self.pill(color, knob, right) for color, knob, right in ((EDGE, TEXT, False), (GREEN, BG, True)))
+        button = tk.Checkbutton(row, image=off, selectimage=on, variable=chosen, command=self.change_reminders,
+                                indicatoron=False, bg=CARD, activebackground=CARD, selectcolor=CARD, relief="flat",
+                                offrelief="flat", overrelief="flat", bd=0, padx=0, pady=0, highlightthickness=0, cursor="hand2")
+        button.pack(side="right")
+        name = self.label(row, text, TEXT, 10.5, cursor="hand2")
+        name.pack(side="left")
+        name.bind("<Button-1>", lambda _: button.invoke())
+        return chosen
+
+    def pill(self, color, knob, right):
+        """Interrupteur : une pastille à gauche ou à droite de sa piste."""
+        w, h, side = self.px(40), self.px(22), self.px(16)
+        edge, key = (h - side) // 2, ("pill", color)
+        if key not in self.app.images:
+            image = self.app.images[key] = tk.PhotoImage(width=w, height=h)
+            x = w - side - edge if right else edge
+            for part, left, top in ((rounded(w, h, h / 2, color, CARD), 0, 0), (rounded(side, side, side / 2, knob, color), x, edge)):
+                image.tk.call(image, "copy", part, "-to", left, top)
+        return self.app.images[key]
+
+    def fold(self, parent, title, points, row=False):
+        """Explication fermée au départ : une ligne entière avec sa flèche au bout, ou un lien vert."""
+        color, size = (DIM, 10.5) if row else (GREEN, 9.75)
+        closed, opened = (chevron(self.px(13), color, CARD, down) for down in (False, True))
+        head = tk.Frame(parent, bg=CARD, cursor="hand2")
+        head.pack(fill="x")
+        inside = tk.Frame(parent, bg=CARD)
+        for point in points:
+            self.note(point, inside)
+        arrow = tk.Label(head, image=closed, bg=CARD, bd=0)
+
+        def toggle():
+            if inside.winfo_manager():
+                inside.pack_forget()
+            else:
+                inside.pack(fill="x", after=head, pady=(0, self.px(6)))
+            arrow.configure(image=opened if inside.winfo_manager() else closed)
+            self.settle()
+        name = tk.Button(head, text=title, command=toggle, bg=CARD, fg=TEXT if row else GREEN, activebackground=CARD,
+                         activeforeground=TEXT if row else GREEN, relief="flat", bd=0, padx=0, pady=self.px(6 if row else 3),
+                         highlightthickness=0, anchor="w", font=self.font(size), cursor="hand2")
+        arrow.pack(side="right" if row else "left", padx=0 if row else (0, self.px(4)))
+        name.pack(side="left", fill="x", expand=True)
+        arrow.bind("<Button-1>", lambda _: toggle())
+
+    def field(self, parent, make, **where):
+        """Cadre arrondi d'un champ, vert quand on y écrit."""
+        box = self.box(parent, BG, 10, 7, 7, LINE)
+        widget = make(box.inside)
+        widget.pack(fill="x")
+        widget.bind("<FocusIn>", lambda _: box.paint(GREEN))
+        widget.bind("<FocusOut>", lambda _: box.paint(LINE))
+        box.pack(fill="x", **where)
+        return widget
+
+    def choice(self, parent, values, action):
+        box = self.field(parent, lambda inside: ttk.Combobox(inside, values=values, state="readonly", style="Field.TCombobox",
+                                                             font=self.font(10)), expand=True)
         box.bind("<<ComboboxSelected>>", lambda _: action())
         box.bind("<MouseWheel>", lambda _: "break")  # la molette fait défiler la page, pas la valeur
         return box
 
-    def check(self, text, value, action):
-        chosen = tk.BooleanVar(value=value)
-        tk.Checkbutton(self, text=text, variable=chosen, command=action, bg=BG, fg=TEXT, selectcolor=CARD, activebackground=BG,
-                       activeforeground=TEXT, highlightthickness=0, bd=0, font=self.font(10), cursor="hand2").grid(sticky="w")
-        return chosen
+    def slots(self, parent):
+        """Grille de l'inventaire, à cliquer pour ignorer des cases."""
+        box = self.box(parent, BG, 6, 6, 7)
+        box.pack(fill="x", pady=(self.px(6), 0))
+        side, gap = self.px(30), self.px(3)
+        grid = tk.Canvas(box.inside, bg=BG, highlightthickness=0, width=inventory.COLUMNS * (side + gap),
+                         height=inventory.ROWS * (side + gap) - gap + 1, cursor="hand2")
+        grid.pack()
+        ignored = set(self.store.get("ignored", []))
+
+        def paint(slot):
+            color = RED if slot in ignored else CARD
+            grid.itemconfigure(items[slot], fill=color, outline=color if slot in ignored else LINE)
+
+        def toggle(slot):
+            ignored.symmetric_difference_update({slot})
+            paint(slot)
+            self.app.save(ignored=sorted(ignored))
+        items = []
+        for slot in range(inventory.COLUMNS * inventory.ROWS):
+            row, column = divmod(slot, inventory.COLUMNS)
+            x, y = column * (side + gap), row * (side + gap)
+            items.append(grid.create_rectangle(x, y, x + side, y + side))
+            grid.tag_bind(items[slot], "<Button-1>", lambda _, slot=slot: toggle(slot))
+            paint(slot)
+
+    # Mise en place
+
+    def fit(self, width):
+        """Ajuster les textes, puis les cadres, de l'intérieur vers l'extérieur."""
+        if width != self.width:
+            self.width = width
+            self.show_tabs()
+        for label, less, beside in self.paragraphs:
+            label.configure(wraplength=width - less - (beside.winfo_reqwidth() + self.px(14) if beside else 0))
+        for box in reversed(self.boxes):
+            box.fit()
+        self.update_idletasks()
+
+    def settle(self):
+        """Remettre en place après un texte changé ou déplié."""
+        if self.app.form is self and self.width:
+            self.fit(self.width)
+            self.app.reach(96 + self.winfo_reqheight() / self.app.scale)
+
+    def show_tabs(self):
+        for tab in self.tabs.winfo_children():
+            tab.destroy()
+        gap = self.px(8)
+        wide = (self.width - 3 * gap) // 4
+        self.tabs.configure(height=self.px(32))
+        for rank, part in enumerate(PARTS):
+            here = part == self.app.part
+            tab = tk.Button(self.tabs, text=part, command=lambda part=part: self.app.show_part(part), fg=TEXT if here else DIM,
+                            activeforeground=TEXT, font=self.font(10, "bold" if here else "normal"))
+            self.dress(tab, wide, CARD if here else BG, GREEN if here else LINE)
+            tab.place(x=rank * (wide + gap), y=0, width=wide, relheight=1)  # Tk ajoute sinon une marge à chaque bouton
+
+    def show_answer(self):
+        if self.about_update:
+            self.about_update.configure(text=self.app.answer)
+            self.settle()
+
+    # Changements
 
     def browse(self):
         path = filedialog.askopenfilename(parent=self, title="Client.txt de Path of Exile 2",
@@ -1282,14 +1464,15 @@ class Settings(Form):
         if path:
             self.app.save(log=path)
             self.path.configure(text=path)
+            self.settle()
 
     def show_example(self):
-        picked = ", ".join(f"{pile.count} {pile.name}" for pile in EXAMPLE)
-        return f"Exemple : si tu ramasses {picked}, tu verras\n{self.app.recap(EXAMPLE)}"
+        self.example.configure(text=self.app.recap(EXAMPLE))
+        self.settle()
 
     def change_reduced(self):
         self.app.save(reduced=next(least for least, label in REDUCED.items() if label == self.reduced.get()))
-        self.example.configure(text=self.show_example())
+        self.show_example()
 
     def show_sound(self):
         """La liste propose les sons d'OniTracker, puis celui du joueur s'il en a choisi un."""
@@ -1304,7 +1487,8 @@ class Settings(Form):
             title = self.own_sound(Path(path)) if path else None
         if title:
             self.app.save(sound=title)
-            self.about_sound.configure(text="Son, et son volume :", fg=DIM)
+            self.about_sound.configure(text="Son", fg=DIM)
+            self.settle()
             self.app.ring()
         self.show_sound()
 
@@ -1315,6 +1499,7 @@ class Settings(Form):
         except ValueError:
             self.about_sound.configure(text=f"{path.name} n'est pas un .wav que je sais lire (16, 24 ou 32 bits). "
                                             "Le son ne change pas.", fg=RED)
+            self.settle()
             return None
         if path != self.app.folder / OWN_SOUND:
             shutil.copyfile(path, self.app.folder / OWN_SOUND)
@@ -1324,7 +1509,7 @@ class Settings(Form):
         league = next(known.league for known in prices.leagues() if prices.label(known.league) == self.league.get())
         self.app.save(league=league)
         prices.choose(league)
-        self.example.configure(text=self.show_example())
+        self.show_example()
 
     def change_words(self):
         """Un champ vidé reprend le texte de départ."""
@@ -1332,16 +1517,21 @@ class Settings(Form):
             self.words.set(self.words.get()[:WORDS])
         self.app.save(words=self.words.get().strip())
 
-    def change_reminders(self, way):
+    def change_volume(self, value):
+        self.volume.configure(text=value)
+        self.app.save(volume=value)
+
+    def change_reminders(self):
         self.app.save(reminders=[key for key, chosen in self.reminders.items() if chosen.get()])
 
     def ask_key(self):
         """Attendre un appui au clavier : la prochaine touche, ou combinaison, sera celle du relevé."""
         self.app.mute()
         self.choosing = True
-        self.key.configure(text="Appuie sur la touche voulue…", fg=GREEN)
+        self.show_key("Appuie…", GREEN)
         self.about_key.configure(text="Seule, ou avec Ctrl, Alt ou Maj. Échap annule. Si rien ne se passe, un autre "
                                       "logiciel utilise déjà cette touche.", fg=DIM)
+        self.settle()
         self.key.bind("<KeyPress>", self.choose_key)
         self.key.focus_set()
 
@@ -1354,6 +1544,7 @@ class Settings(Form):
             self.stop_asking()
             if problem:
                 self.about_key.configure(text=f"{problem}. Ta touche reste {self.app.key.name}.", fg=RED)
+                self.settle()
         return "break"
 
     def stop_asking(self):
@@ -1362,8 +1553,14 @@ class Settings(Form):
             self.app.listen()
             if self.key.winfo_exists():
                 self.key.unbind("<KeyPress>")
-                self.key.configure(text=self.app.key.name, fg=TEXT)
+                self.show_key(self.app.key.name, TEXT)
                 self.describe_key()
+
+    def show_key(self, name, color):
+        """La touche, en relief comme sur un clavier, large selon son nom."""
+        self.key.configure(text=name, image="", fg=color, activeforeground=color)
+        width = max(self.px(64), self.key.winfo_reqwidth() + self.px(28))
+        self.key.configure(image=rounded(width, self.px(44), self.px(9), HOVER, CARD, EDGE, lift=self.px(3)))
 
     def describe_key(self):
         key = self.app.key
@@ -1371,3 +1568,4 @@ class Settings(Form):
             f"Attention : tant qu'OniTracker est ouvert, {key.name} ne marche plus ailleurs, ni dans le jeu ni pour "
             "écrire. Une touche F1 à F11, ou une combinaison avec Ctrl ou Alt, évite ce problème.") if
             capture.bothers(key) else "Clique, puis appuie sur la touche de ton choix.")
+        self.settle()
