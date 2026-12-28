@@ -38,16 +38,27 @@ DAYS = 30  # jours affichés d'abord dans l'historique, puis à chaque demande
 WORDS = 26  # longueur du rappel qui tient sur une ligne du bandeau
 EXAMPLE = [loot.Pile(0, name, b"", count) for name, count in (("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25))]
 
-PRIVACY = (
-    "OniTracker lit Client.txt, le journal du jeu, pour connaître tes zones, morts, niveaux et moments AFK. "
-    "Il n'en garde aucune conversation. Quand tu appuies sur la touche de relevé, il copie une fois l'écran où "
-    "se trouve le jeu et n'en garde que la fenêtre du jeu, pour y lire l'infobulle d'XP et ton inventaire. L'image est "
-    "oubliée après lecture. Dans le dossier des données, "
-    "il garde l'icône des objets relevés et la zone de la dernière lecture ratée. Pour nommer ton "
-    "loot, il télécharge une fois les icônes du jeu depuis web.poecdn.com, le serveur d'images de GGG, qui n'a pas donné "
-    "d'accord écrit pour cet usage. Tant qu'il est ouvert, il lit aussi les prix sur GitHub toutes les heures et, une fois installé, y cherche une nouvelle version, téléchargée seulement si tu cliques sur « Mettre à jour ». Rien de tes données n'est envoyé. Aucune action n'est faite dans le jeu : "
-    "le rappel affiché par-dessus est une fenêtre d'OniTracker, que tes clics traversent."
-)
+# Montré dans Paramètres et par l'installeur (installeur/texte.py)
+PRIVACY = {
+    "Ce que lit OniTracker": (
+        "Client.txt, le journal du jeu, pour connaître tes zones, morts, niveaux et moments AFK. Aucune conversation "
+        "n'est gardée.",
+        "L'écran où se trouve le jeu, une fois, quand tu appuies sur la touche de relevé. Seule la fenêtre du jeu est "
+        "gardée, pour y lire l'infobulle d'XP et ton inventaire. L'image est oubliée après lecture."),
+    "Ce qu'il télécharge": (
+        "Les icônes du jeu, une fois chacune, pour nommer ton loot. Elles viennent de web.poecdn.com, le serveur "
+        "d'images de GGG, qui n'a pas donné d'accord écrit pour cet usage.",
+        "Les prix, sur GitHub, toutes les heures tant qu'il est ouvert.",
+        "Ses nouvelles versions : une fois installé, il les cherche sur GitHub au même rythme, et les télécharge "
+        "seulement si tu cliques sur « Mettre à jour »."),
+    "Ce qu'il fait dans le jeu": (
+        "Rien : aucune touche ni aucun clic n'est envoyé.",
+        "Le rappel affiché par-dessus le jeu est une fenêtre d'OniTracker, que tes clics traversent."),
+    "Ce qu'il garde sur ton PC": (
+        "Tes statistiques, les icônes et prix téléchargés, l'icône des objets relevés et la zone de la dernière "
+        "lecture ratée.",
+        "Rien de tes données n'est envoyé."),
+}
 NOTICE = "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
 
 
@@ -1129,8 +1140,10 @@ class Settings(Form):
                   "cette ligue, même celui des jours passés. Une ligue où personne n'échange n'a pas de prix et n'est pas "
                   "proposée. À la fin d'une ligue, OniTracker passe à la suivante du même type.")
 
-        self.title("Ce que fait OniTracker")
-        self.note(PRIVACY)
+        for title, points in PRIVACY.items():
+            self.title(title)
+            for point in points:
+                self.note(f"• {point}")
         self.button(self, "Ouvrir le dossier des données", lambda: os.startfile(app.folder)).grid(sticky="w")
         self.note("Emblèmes de classe : icônes de Lorc, Delapouite et Carl Olsen (game-icons.net), licence CC BY 3.0, recolorées.")
         self.note(f"OniTracker {__version__} · {NOTICE}")

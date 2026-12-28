@@ -34,7 +34,8 @@ jobs:
         run: pyinstaller --noconfirm installeur/OniTracker.spec
       - name: Installeur
         run: |
-          python -c "import pathlib; from onitracker.ui import NOTICE, PRIVACY; pathlib.Path('installeur/confidentialite.txt').write_text(PRIVACY + '\n\n' + NOTICE, encoding='utf-8-sig')"
+          python -m installeur.texte
+          if ($LASTEXITCODE) { throw "texte de l'installeur non construit" }
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y; if ($LASTEXITCODE) { throw "Inno Setup absent" } }
           $version = python -c "import onitracker; print(onitracker.__version__)"
