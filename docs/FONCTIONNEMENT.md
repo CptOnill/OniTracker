@@ -21,6 +21,12 @@ La connexion en cours et la suite vont au personnage choisi. Les connexions déj
 
 Les icônes et les prix se téléchargent en arrière-plan : le lancement ne les attend pas, et fermer OniTracker abandonne ceux en cours.
 
+## Mise à jour
+
+L'application installée cherche une nouvelle version dans les Releases GitHub, au lancement puis toutes les heures, et l'annonce en haut de la fenêtre. Au clic sur **Mettre à jour**, elle télécharge l'installeur et vérifie que son empreinte SHA-256 est celle donnée par GitHub, puis se ferme ; l'installeur la remplace et la rouvre. Ce qui se passe en jeu pendant ce temps est rattrapé depuis `Client.txt`, mais aucun relevé n'est possible.
+
+Une bêta reçoit les bêtas suivantes puis la version finale ; une version finale ne reçoit que des versions finales. Une version est proposée à tous dès qu'elle est publiée, pas tant qu'elle est en brouillon. Le code lancé depuis son dossier n'est pas concerné.
+
 ## Personnages et historique
 
 À l'ajout d'un personnage, son passé est repris depuis `Client.txt` : temps, maps, morts et niveaux. Le journal ne dit pas qui se connecte ; il nomme seulement les personnages qui montent de niveau ou meurent. Une connexion sans nom va au seul personnage d'un niveau suffisant pour les zones visitées, ou à celui des connexions voisines si elles s'accordent. Sinon elle reste à part, et l'onglet Personnage indique la durée concernée, sans l'écran de connexion ni le choix du personnage.
@@ -72,5 +78,6 @@ Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règl
 | `names.py` | Icônes du jeu et noms des objets |
 | `loot.py` | Relevés de loot |
 | `prices.py` | Valeur du loot |
+| `updates.py` | Mise à jour de l'application installée |
 | `store.py` | Base SQLite |
 | `ui.py` | Fenêtre |

@@ -17,7 +17,7 @@ Il faut Windows 10 ou 11, en 64 bits. Télécharge `OniTracker-Installation.exe`
 
 L'installeur n'est pas encore signé, donc Windows peut afficher « Windows a protégé votre ordinateur ». Vérifie que le fichier vient bien de cette page, puis clique sur **Informations complémentaires** et **Exécuter quand même**.
 
-Pour mettre à jour, ferme OniTracker et lance le nouvel installeur : tes statistiques sont gardées. Elles restent aussi après une désinstallation ; pour les effacer, supprime le dossier indiqué dans [Données](#données).
+Quand une nouvelle version sort, OniTracker l'annonce en haut de sa fenêtre : clique sur **Mettre à jour**, il la télécharge, l'installe et se rouvre. La beta.34 ne sait pas encore le faire : ferme-la et lance le nouvel installeur. Dans les deux cas, tes statistiques sont gardées. Elles restent aussi après une désinstallation ; pour les effacer, supprime le dossier indiqué dans [Données](#données).
 
 ## Utiliser
 
@@ -36,13 +36,13 @@ Règles relues le 28 décembre 2026 : [politique sur les applications tierces](h
 - **Écran** : une seule image par appui sur la touche, dont seule la fenêtre du jeu est gardée, jamais automatique, et seulement si le jeu est au premier plan.
 - **Journal** : lecture seule de `Client.txt`. La fenêtre Paramètres explique ce qui est lu et pourquoi.
 - **Jeu** : aucune touche ni clic envoyé, aucune lecture de la mémoire, aucun fichier du jeu modifié, aucune interception réseau. Le rappel affiché par-dessus le jeu est une fenêtre d'OniTracker à part, que les clics traversent.
-- **Réseau** : deux lectures seulement. Les icônes du jeu (`web.poecdn.com`), au premier lancement puis quand une mise à jour d'OniTracker en ajoute. Les prix (GitHub), au lancement puis toutes les heures. Rien de tes données n'est envoyé. GGG n'autorise pas explicitement cet usage de ses images : elles restent sur ton PC et ne doivent pas être distribuées avec OniTracker.
+- **Réseau** : trois lectures seulement. Les icônes du jeu (`web.poecdn.com`), au premier lancement puis quand une mise à jour d'OniTracker en ajoute. Les prix (GitHub), au lancement puis toutes les heures. Les nouvelles versions d'OniTracker (GitHub), au même rythme, téléchargées seulement si tu cliques. Rien de tes données n'est envoyé. GGG n'autorise pas explicitement cet usage de ses images : elles restent sur ton PC et ne doivent pas être distribuées avec OniTracker.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way. GGG n'a pas examiné OniTracker.
 
 ## Données
 
-Tout est dans `%LOCALAPPDATA%\OniTracker` : `onitracker.db` (tes statistiques), `icones.zip` (les icônes du jeu), `prix.txt` (les derniers prix) et `derniere-lecture-ratee.png` (la zone de la dernière lecture ratée, s'il y en a une). Pour sauvegarder, ferme l'application et copie `onitracker.db`.
+Tout est dans `%LOCALAPPDATA%\OniTracker` : `onitracker.db` (tes statistiques), `icones.zip` (les icônes du jeu), `prix.txt` (les derniers prix) et `derniere-lecture-ratee.png` (la zone de la dernière lecture ratée, s'il y en a une). L'installeur d'une mise à jour y passe aussi, puis est effacé. Pour sauvegarder, ferme l'application et copie `onitracker.db`.
 
 ## Développer
 

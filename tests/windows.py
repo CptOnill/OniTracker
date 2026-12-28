@@ -1,10 +1,13 @@
-"""Essai complet sur Windows, sans le jeu : installer, suivre une map, relever l'XP avec F2, désinstaller.
+"""Essai complet sur Windows, sans le jeu : installer, mettre à jour, suivre une map, relever l'XP avec F2, désinstaller.
 
-Usage : python tests/windows.py OniTracker-Installation.exe
+Usage : python tests/windows.py OniTracker-Installation.exe ancien.exe
+« ancien.exe » installe la même application, en 1.0.0-beta.1 et qui cherche ses mises à jour sur ce PC (port 8765).
 Prévu pour un Windows jetable : il remplace les données d'OniTracker et l'emplacement de Steam de ce compte.
 """
 
 import ctypes
+import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -12,11 +15,14 @@ import time
 import tkinter as tk
 import winreg
 import zipfile
+from ctypes import wintypes
 from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from onitracker import __version__, names, ocr
+from onitracker import __version__, names, ocr, updates
 from onitracker.store import Store
 
 DATA = ocr.DATA
@@ -94,20 +100,72 @@ def fake_game():
     return root
 
 
-def app_window():
+def app_window(version=__version__):
     """Fenêtre visible d'OniTracker : Tk en garde parfois une autre, cachée, au même titre."""
     user, window = ctypes.windll.user32, 0
-    while window := user.FindWindowExW(None, window, None, f"OniTracker - Version {__version__}"):
+    while window := user.FindWindowExW(None, window, None, f"OniTracker - Version {version}"):
         if user.IsWindowVisible(window):
             return window
 
 
-def main(installer):
+def close(window):
+    ctypes.windll.user32.SendMessageW(window, 0x112, 0xF060, 0)  # comme un clic sur la croix
+
+
+def publish(installer):
+    """Un faux GitHub, qui propose cet installeur."""
+    content, link = Path(installer).read_bytes(), "http://127.0.0.1:8765/installeur"
+    releases = json.dumps([{"tag_name": f"v{__version__}", "assets": [{
+        "name": updates.SETUP, "digest": f"sha256:{hashlib.sha256(content).hexdigest()}",
+        "browser_download_url": link}]}]).encode()
+
+    class Page(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = content if self.path == "/installeur" else releases
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+    Thread(target=ThreadingHTTPServer(("127.0.0.1", 8765), Page).serve_forever, daemon=True).start()
+
+
+def update(installer):
+    """L'ancienne version annonce la nouvelle ; un clic la remplace et la rouvre."""
+    user = ctypes.windll.user32
+    publish(installer)
+    subprocess.Popen([APP / "OniTracker.exe"])
+    window = wait("ancienne version ouverte", lambda: app_window("1.0.0-beta.1"))
+    time.sleep(8)
+    shot("mise-a-jour")
+    corner = wintypes.POINT(user_width(window) - 60, 24)  # le bouton, à droite du bandeau
+    user.ClientToScreen(window, ctypes.byref(corner))
+    user.SetForegroundWindow(window)
+    user.SetCursorPos(corner.x, corner.y)
+    user.mouse_event(2, 0, 0, 0, 0)
+    user.mouse_event(4, 0, 0, 0, 0)
+    begun = time.time()
+    window = wait("mise à jour installée et rouverte", app_window, 120)
+    print(f"mise à jour en {time.time() - begun:.1f} s")
+    time.sleep(3)
+    shot("mise-a-jour-faite")
+    close(window)
+    wait("nouvelle version fermée", lambda: not app_window(), 15)
+    time.sleep(3)
+
+
+def user_width(window):
+    area = wintypes.RECT()
+    ctypes.windll.user32.GetClientRect(window, ctypes.byref(area))
+    return area.right
+
+
+def main(installer, old):
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
     SHOTS.mkdir(exist_ok=True)
-    subprocess.run([installer, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], check=True, timeout=300)
+    subprocess.run([old, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], check=True, timeout=300)
     wait("installé", (APP / "OniTracker.exe").exists)
     log, store = prepare()
+    update(installer)
     write(log, "***** LOG FILE OPENING *****", "1 a [INFO Client 1] Async Connecting to x.login.pathofexile2.com:1",
           "1 a [DEBUG Client 1] Client-Safe Instance ID = 7",
           '1 a [DEBUG Client 1] Generating level 80 area "MapBluff" with seed 1',
@@ -142,7 +200,7 @@ def main(installer):
             (SHOTS / failed.name).write_bytes(failed.read_bytes())
     assert total == TOTAL, total
     assert app.poll() is None, "OniTracker s'est arrêté"
-    user.SendMessageW(app_window(), 0x112, 0xF060, 0)  # comme un clic sur la croix
+    close(app_window())
     wait("fermé", lambda: app.poll() is not None, 15)
     subprocess.run([APP / "unins000.exe", "/VERYSILENT", "/SUPPRESSMSGBOXES"], check=True)
     wait("désinstallé", lambda: not (APP / "OniTracker.exe").exists())
@@ -150,4 +208,4 @@ def main(installer):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:])

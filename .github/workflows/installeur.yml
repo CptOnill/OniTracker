@@ -41,10 +41,18 @@ jobs:
           & $iscc /Q "/DVersion=$version" installeur/OniTracker.iss
           if ($LASTEXITCODE) { throw "installeur non construit" }
           Get-Item dist/OniTracker-Installation.exe | Select-Object Length
+      - name: Ancienne version, pour essayer la mise à jour
+        run: |
+          (Get-Content onitracker/__init__.py) -replace '__version__ = .*', '__version__ = "1.0.0-beta.1"' | Set-Content onitracker/__init__.py
+          (Get-Content onitracker/updates.py) -replace '^SOURCE = .*', 'SOURCE = "http://127.0.0.1:8765/versions"' | Set-Content onitracker/updates.py
+          pyinstaller --noconfirm installeur/OniTracker.spec
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q /DVersion=1.0.0-beta.1 "/O$PWD\ancien" /Fancien installeur/OniTracker.iss
+          if ($LASTEXITCODE) { throw "ancienne version non construite" }
+          git checkout onitracker
       - name: Essai de l'installeur
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          python tests/windows.py dist/OniTracker-Installation.exe
+          python tests/windows.py dist/OniTracker-Installation.exe ancien/ancien.exe
       - uses: actions/upload-artifact@v7
         if: always()
         with:

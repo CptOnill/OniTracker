@@ -35,3 +35,11 @@ Name: "{autoprograms}\OniTracker"; Filename: "{app}\OniTracker.exe"
 
 [Run]
 Filename: "{app}\OniTracker.exe"; Description: "Lancer OniTracker"; Flags: postinstall nowait skipifsilent
+; Mise à jour demandée dans OniTracker (updates.py) : le rouvrir.
+Filename: "{app}\OniTracker.exe"; Flags: nowait; Check: Reopen
+
+[Code]
+function Reopen: Boolean;
+begin
+  Result := ExpandConstant('{param:rouvrir|non}') = 'oui';
+end;

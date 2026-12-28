@@ -1,5 +1,6 @@
 """Suivi, calculs et lecture du texte, sur un journal inventé. Fonctionne sans le jeu."""
 
+import hashlib
 import io
 import tempfile
 import unittest
@@ -9,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from onitracker import game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stats
+from onitracker import game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stats, updates
 from onitracker.store import Store
 from onitracker.tracker import Tracker
 
@@ -800,6 +801,41 @@ class ReadingImage(unittest.TestCase):
             size = round(inventory.CELL * height)
             cell = cv2.resize(large, (size, size), interpolation=cv2.INTER_AREA)
             self.assertEqual([bool(shapes) for shapes in inventory.digits(cell)], [True, True], height)
+
+
+class Updates(unittest.TestCase):
+    @staticmethod
+    def release(version, name=updates.SETUP, digest="sha256:abc"):
+        return {"tag_name": f"v{version}", "assets": [{"name": name, "digest": digest, "browser_download_url": version}]}
+
+    def offered(self, current, *releases):
+        update = updates.newest(releases, current)
+        return update and update.version
+
+    def test_the_newest_version_is_offered(self):
+        found = [self.release(f"1.0.0-beta.{n}") for n in (9, 35, 34)]
+        self.assertEqual(self.offered("1.0.0-beta.34", *found), "1.0.0-beta.35")
+        self.assertIsNone(self.offered("1.0.0-beta.35", *found))
+        self.assertEqual(self.offered("1.0.0-beta.34", *found, self.release("1.0.0")), "1.0.0")
+
+    def test_a_final_version_ignores_betas(self):
+        self.assertIsNone(self.offered("1.0.0", self.release("1.1.0-beta.1")))
+        self.assertEqual(self.offered("1.0.0", self.release("1.1.0-beta.1"), self.release("1.0.1")), "1.0.1")
+
+    def test_a_release_without_a_verifiable_installer_is_ignored(self):
+        self.assertIsNone(self.offered("1.0.0", self.release("essai"), self.release("1.1.0", name="autre.exe"),
+                                       self.release("1.1.0", digest=None)))
+
+    def test_only_the_published_file_is_kept(self):
+        class Answer(io.BytesIO):
+            headers = {"Content-Length": "9"}
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(updates, "DATA", Path(folder)), \
+                mock.patch.object(updates, "ask", lambda _: Answer(b"installer")):
+            shares = []
+            good = updates.Update("1.0.1", "", hashlib.sha256(b"installer").hexdigest())
+            self.assertEqual(updates.download(good, shares.append), Path(folder) / updates.SETUP)
+            self.assertEqual(shares, [100])
+            self.assertIsNone(updates.download(good._replace(sha256="autre"), shares.append))
 
 
 if __name__ == "__main__":

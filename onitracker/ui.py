@@ -12,7 +12,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import NamedTuple
 
-from . import __version__, capture, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stats
+from . import __version__, capture, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stats, updates
 from .overlay import Overlay
 from .store import Store
 from .tracker import Tracker
@@ -45,7 +45,7 @@ PRIVACY = (
     "oubliée après lecture. Dans le dossier des données, "
     "il garde l'icône des objets relevés et la zone de la dernière lecture ratée. Pour nommer ton "
     "loot, il télécharge une fois les icônes du jeu depuis web.poecdn.com, le serveur d'images de GGG, qui n'a pas donné "
-    "d'accord écrit pour cet usage. Tant qu'il est ouvert, il lit aussi les prix sur GitHub toutes les heures. Rien de tes données n'est envoyé. Aucune action n'est faite dans le jeu : "
+    "d'accord écrit pour cet usage. Tant qu'il est ouvert, il lit aussi les prix sur GitHub toutes les heures et, une fois installé, y cherche une nouvelle version, téléchargée seulement si tu cliques sur « Mettre à jour ». Rien de tes données n'est envoyé. Aucune action n'est faite dans le jeu : "
     "le rappel affiché par-dessus est une fenêtre d'OniTracker, que tes clics traversent."
 )
 NOTICE = "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
@@ -109,7 +109,9 @@ class App:
         self.days = DAYS   # jours affichés dans l'historique
         self.message = ("", DIM)
         self.open = False  # loot affiché en entier
-        self.priced = 0    # dernière demande de prix
+        self.priced = 0    # dernière demande de prix et de nouvelle version
+        self.updating = False  # une nouvelle version se télécharge
+        self.setup = None      # installeur à lancer une fois la fenêtre fermée
         self.reminded = 0  # dernière alerte signalée par un son
         self.seen = None   # ce que les derniers appuis ont lu
         self.log_error = ""
@@ -129,6 +131,12 @@ class App:
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.canvas = tk.Canvas(root, bg=BG, highlightthickness=0, yscrollincrement=self.px(20))
         self.canvas.pack(fill="both", expand=True)
+        self.notice = tk.Frame(root, bg=GREEN)  # nouvelle version, au-dessus de toutes les pages
+        self.news = tk.Label(self.notice, bg=GREEN, fg=BG, font=(FONT, -self.px(14), "bold"))
+        self.news.pack(side="left", padx=self.px(12), pady=self.px(12))
+        self.accept = tk.Button(self.notice, text="Mettre à jour", bg=BG, fg=TEXT, activebackground=LINE,
+                                activeforeground=TEXT, relief="flat", bd=0, padx=self.px(14), pady=self.px(5),
+                                cursor="hand2", font=(FONT, -self.px(13), "bold"))
         self.canvas.bind("<Configure>", lambda _: self.draw())
         root.bind("<MouseWheel>", self.scroll)
         self.form = None
@@ -282,10 +290,42 @@ class App:
         if time.time() - self.priced > 3600:
             self.priced = time.time()
             threading.Thread(target=prices.refresh, daemon=True).start()
+            if updates.installed() and not self.updating:
+                threading.Thread(target=lambda: self.results.put((self.offer, (updates.find(),))), daemon=True).start()
         due = self.page == "mapping" or self.stale or time.time() - self.drawn >= 60
         if due and not more and self.page != "settings" and self.root.state() != "iconic":
             self.draw()
         self.root.after(20 if more else 1000, self.tick)
+
+    def offer(self, update, problem=""):
+        """Annoncer la nouvelle version. Rien ne se télécharge avant le clic."""
+        if update and not self.updating:
+            self.news.configure(text=problem or f"Nouvelle version : {update.version}")
+            self.accept.configure(command=lambda: self.upgrade(update))
+            self.accept.pack(side="right", padx=self.px(12), before=self.news)  # jamais coupé par le texte
+            self.notice.pack(fill="x", before=self.canvas)
+
+    def upgrade(self, update):
+        self.updating = True
+        self.accept.pack_forget()
+        self.show_download(0)
+
+        def run():
+            path = updates.download(update, lambda share: self.results.put((self.show_download, (share,))))
+            self.results.put((self.downloaded, (update, path)))
+        threading.Thread(target=run, daemon=True).start()
+
+    def show_download(self, share):
+        self.news.configure(text=f"Téléchargement de la mise à jour… {share} %")
+
+    def downloaded(self, update, path):
+        """Fermer OniTracker pour laisser l'installeur le remplacer et le rouvrir."""
+        self.updating = False
+        if path:
+            self.setup = path
+            self.root.after_idle(self.close)
+        else:
+            self.offer(update, "Téléchargement raté : réessaie")
 
     def alert(self, way):
         """Relevé oublié ou incomplet, à signaler de cette façon si elle est choisie dans Paramètres."""

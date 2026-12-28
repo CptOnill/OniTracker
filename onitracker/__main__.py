@@ -5,6 +5,7 @@ import sys
 import tkinter as tk
 from tkinter import messagebox
 
+from . import updates
 from .ocr import DATA
 from .ui import ASSETS, App
 
@@ -13,7 +14,7 @@ def main():
     ctypes.windll.shcore.SetProcessDpiAwareness(1)  # texte net sur un écran agrandi
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("OniTracker")  # son icône dans la barre des tâches, pas celle de Python
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.CreateMutexW(None, False, "OniTracker")  # Windows le libère à la fermeture
+    opened = kernel.CreateMutexW(None, False, "OniTracker")  # Windows le libère à la fermeture
     already_open = ctypes.get_last_error() == 183
     root = tk.Tk()
     root.iconbitmap(default=ASSETS / "OniTracker.ico")
@@ -24,8 +25,11 @@ def main():
     root.report_callback_exception = lambda _, error, trace: show(root, error, trace)
     sys.setswitchinterval(.0005)  # la fenêtre reprend vite la main pendant la relecture du passé
     DATA.mkdir(parents=True, exist_ok=True)
-    App(root, DATA)
+    app = App(root, DATA)
     root.mainloop()
+    if app.setup:
+        kernel.CloseHandle(opened)  # l'installeur refuse de remplacer un OniTracker ouvert
+        updates.install(app.setup)
 
 
 def show(root, error, trace):
