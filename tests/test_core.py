@@ -787,10 +787,38 @@ class ReadingImage(unittest.TestCase):
                 archive.writestr(name, inventory.encode(cv2.cvtColor(art[name], cv2.COLOR_BGR2BGRA)))
         gift, orb = art["Lavish Wombgift"], art["Chaos Orb"]
         piles = [inventory.Pile(0, gift, 0), inventory.Pile(1, gift, None), inventory.Pile(2, orb, 0), inventory.Pile(3, orb, 7)]
-        with mock.patch.object(names, "catalog", lambda: [(name, name) for name in art]):
+        entries = [[name, name] + ["1x1"] * name.endswith("Wombgift") for name in art]
+        with mock.patch.object(names, "entries", lambda: entries):
             found = names.identify(library, piles)
         self.assertEqual([(pile.slot, pile.name, pile.count) for pile in found],
                          [(0, "Lavish Wombgift", 1), (1, "Lavish Wombgift", 1), (3, "Chaos Orb", 7)])
+
+    def test_large_items_count_once_and_keys_are_told_apart_by_their_symbol(self):
+        cv2, np = reader()
+        side, random = inventory.SIDE, np.random.default_rng(2)
+
+        def drawing(columns, rows):
+            small = random.integers(0, 255, (8 * rows, 8 * columns, 3), np.uint8)
+            return cv2.resize(small, (columns * side, rows * side), interpolation=cv2.INTER_CUBIC)
+
+        art = {"Core": drawing(2, 2), "Key A": drawing(1, 1)}
+        for name in ("Key B", "Key C"):
+            art[name] = art["Key A"].copy()
+            art[name][40:, 36:] = drawing(1, 1)[40:, 36:]
+        library = Path(self.enterContext(tempfile.TemporaryDirectory())) / "icones.zip"
+        with zipfile.ZipFile(library, "w") as archive:
+            for name, image in art.items():
+                archive.writestr(name, inventory.encode(cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)))
+        entries = [[name, name, "2x2" if name == "Core" else "1x1"] for name in art] + [["Key D", "Key C", "1x1"]]
+        core = art["Core"]
+        piles = [inventory.Pile(10, core[:side, :side], 0), inventory.Pile(11, core[:side, side:], 0),
+                 inventory.Pile(12, art["Key B"], 0), inventory.Pile(13, art["Key C"], 0),
+                 inventory.Pile(22, core[side:, :side], 0), inventory.Pile(23, core[side:, side:], 0),
+                 inventory.Pile(30, core[:side, :side], 0), inventory.Pile(40, drawing(1, 1), 0)]
+        with mock.patch.object(names, "entries", lambda: entries):
+            found = names.identify(library, piles)
+        self.assertEqual([(pile.slot, pile.name, pile.count) for pile in found],
+                         [(10, "Core", 1), (12, "Key B", 1), (13, None, 1)])
 
     def test_digits_are_found_at_every_size(self):
         cv2, np = reader()

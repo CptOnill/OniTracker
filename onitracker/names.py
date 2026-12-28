@@ -12,16 +12,26 @@ from .inventory import SIDE
 from .ocr import load
 
 TONE = .7                    # la capture est plus claire que l'icône d'origine
-LIKE, CLEAR = .65, .8        # ressemblance minimale ; écart maximal avec l'icône, rapporté à celui de la suivante
-SINGLE = "Wombgift", "Inscribed Ultimatum"  # fins de noms d'objets comptés à l'unité : le jeu n'affiche pas de quantité
+LIKE, ALONE = .65, .76       # ressemblance minimale avec une quantité affichée ; sans elle, l'équipement peut tromper
+CLEAR = .8                   # écart maximal avec l'icône, rapporté à celui de la suivante
 TIERS = {0: "", 2: "Greater ", 3: "Perfect "}  # « II » et « III » en bas à droite de la case
 
 
 @cache
+def entries():
+    """Lignes de noms.txt, que refait outils/objets.py."""
+    text = (Path(__file__).parent / "data" / "noms.txt").read_text(encoding="utf-8")
+    return [line.split("\t") for line in text.splitlines()]
+
+
 def catalog():
     """Objets connus de cette version d'OniTracker : (nom, adresse de l'icône)."""
-    text = (Path(__file__).parent / "data" / "noms.txt").read_text(encoding="utf-8")
-    return [tuple(line.split("\t")) for line in text.splitlines()]
+    return [(name, url) for name, url, *_ in entries()]
+
+
+def single():
+    """Objets comptés à l'unité, car le jeu n'affiche pas leur quantité : {adresse de l'icône: (colonnes, lignes)}."""
+    return {url: tuple(map(int, size[0].split("x"))) for _, url, *size in entries() if size}
 
 
 def fetch(url):
@@ -90,36 +100,82 @@ def identify(path, piles):
     if not path.exists():
         return [pile for pile in piles if pile.count != 0]
     cv2, np, _ = load()
-    shared = {}
+    shared, alone, sizes = {}, single(), {}
     with zipfile.ZipFile(path) as archive:
         present = set(archive.namelist())
         for name, url in catalog():
             if url in present:
                 shared.setdefault(url, set()).add(plain(name))
-        library = [cv2.resize(cv2.imdecode(np.frombuffer(archive.read(url), np.uint8), cv2.IMREAD_UNCHANGED),
-                              (SIDE, SIDE), interpolation=cv2.INTER_AREA) for url in shared]
+        for url in shared:
+            columns, rows = size = alone.get(url, (1, 1))
+            icon = cv2.imdecode(np.frombuffer(archive.read(url), np.uint8), cv2.IMREAD_UNCHANGED)
+            icon = cv2.resize(icon, (columns * SIDE, rows * SIDE), interpolation=cv2.INTER_AREA)
+            sizes.setdefault(size, {})[url] = icon
+    left, named = {pile.slot: pile for pile in piles}, []
+    for size in sorted(sizes, reverse=True):  # un grand objet se cherche en entier, avant ses cases une par une
+        find = matcher(sizes[size], alone)
+        for slot in sorted(left):
+            slots = [slot + 12 * row + column for row in range(size[1]) for column in range(size[0])]
+            if slot % 12 + size[0] > 12 or any(s not in left or size != (1, 1) and left[s].count for s in slots):
+                continue
+            pile = left[slot]
+            icon = np.vstack([np.hstack([left[s].icon for s in slots[start:start + size[0]]])
+                              for start in range(0, len(slots), size[0])])
+            url, likeness, clear = find(icon)
+            if likeness > ALONE if url in alone else clear and pile.count != 0:
+                name = choose(shared[url], tier(icon)) if clear else None
+                named.append(pile._replace(name=name, count=pile.count or 1 if url in alone else pile.count))
+                for s in slots:
+                    del left[s]
+    return sorted((pile for pile in [*named, *left.values()] if pile.count != 0), key=lambda pile: pile.slot)
+
+
+def matcher(icons, alone):
+    """Fonction qui trouve, parmi ces icônes de même taille, la plus proche d'une image.
+
+    Elle renvoie l'adresse de l'icône, sa ressemblance, et si aucune autre icône ne peut convenir. Entre des objets
+    comptés à l'unité, le doute ne porte que sur le nom.
+    """
+    _, np, _ = load()
+    library = np.stack(list(icons.values()))
+    height, width = library.shape[1:3]
     seen = np.ones((SIDE, SIDE), bool)
-    seen[:26, :38] = seen[38:, 34:] = False  # quantité et niveau « II » ou « III »
-    seen[43:60, 6:30] = False  # niveau d'objet d'un Wombgift
-    seen[:3] = seen[-3:] = seen[:, :3] = seen[:, -3:] = False
-    library = np.stack(library)[:, seen].astype(np.float32) / 255
+    seen[:3] = seen[-3:] = seen[:, :3] = seen[:, -3:] = False  # bords des cases
+    symbol = seen.copy()  # en bas à droite : seule différence entre les Reliquary Keys
+    symbol[:38] = symbol[:, :34] = False
+    if (height, width) == (SIDE, SIDE):
+        seen[:26, :38] = seen[38:, 34:] = False  # quantité et niveau « II » ou « III »
+        seen[43:60, 6:30] = False  # niveau d'objet d'un Wombgift
+    whole, corner = (comparer(library, np.tile(part, (height // SIDE, width // SIDE))) for part in (seen, symbol))
+
+    def find(icon):
+        likeness = whole(icon)
+        first = likeness.argmax()
+        best = likeness[first]
+        close = 1 - best >= CLEAR * (1 - likeness)
+        if close.sum() > 1:
+            if not all(url in alone for url, near in zip(icons, close) if near):
+                return None, 0, False
+            detail = np.where(close, corner(icon), -1)
+            first = detail.argmax()
+            close = 1 - detail[first] >= CLEAR * (1 - detail)
+        return list(icons)[first], best, best > LIKE and close.sum() == 1
+    return find
+
+
+def comparer(library, seen):
+    """Fonction qui donne la ressemblance d'une image avec chaque icône, sur cette partie de la case."""
+    _, np, _ = load()
+    library = library[:, seen].astype(np.float32) / 255
     alpha = library[..., 3:]
     art, clear = library[..., :3] ** TONE * 255 * alpha, 1 - alpha
-    result = []
-    for pile in piles:
-        icon, name = pile.icon, None
+
+    def compare(icon):
         back = np.median(icon[-7:-3, 4:-4].reshape(-1, 3), axis=0).astype(np.float32)
         models = level((art + clear * back).reshape(len(art), -1))
         views = [np.roll(icon, (dy, dx), (0, 1))[seen] for dy in (-1, 0, 1) for dx in (-1, 0, 1)]
-        likeness = (models @ level(np.stack(views).reshape(9, -1).astype(np.float32)).T).max(axis=1)
-        second, first = np.argsort(likeness)[-2:]
-        if likeness[first] > LIKE and 1 - likeness[first] < CLEAR * (1 - likeness[second]):
-            name = choose(list(shared.values())[first], tier(icon))
-        if name and name.endswith(SINGLE):
-            pile = pile._replace(count=1)
-        if pile.count != 0:
-            result.append(pile._replace(name=name))
-    return result
+        return (models @ level(np.stack(views).reshape(9, -1).astype(np.float32)).T).max(axis=1)
+    return compare
 
 
 def level(vectors):

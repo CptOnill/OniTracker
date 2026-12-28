@@ -36,7 +36,7 @@ Règles relues le 28 décembre 2026 : [politique sur les applications tierces](h
 - **Écran** : une seule image par appui sur la touche, dont seule la fenêtre du jeu est gardée, jamais automatique, et seulement si le jeu est au premier plan.
 - **Journal** : lecture seule de `Client.txt`. La fenêtre Paramètres explique ce qui est lu et pourquoi.
 - **Jeu** : aucune touche ni clic envoyé, aucune lecture de la mémoire, aucun fichier du jeu modifié, aucune interception réseau. Le rappel affiché par-dessus le jeu est une fenêtre d'OniTracker à part, que les clics traversent.
-- **Réseau** : trois lectures seulement. Les icônes du jeu (`web.poecdn.com`), au premier lancement puis quand une mise à jour d'OniTracker en ajoute. Les prix (GitHub), au lancement puis toutes les heures. Les nouvelles versions d'OniTracker (GitHub), au même rythme, téléchargées seulement si tu cliques. Rien de tes données n'est envoyé. GGG n'autorise pas explicitement cet usage de ses images : elles restent sur ton PC et ne doivent pas être distribuées avec OniTracker.
+- **Réseau** : trois lectures seulement. Les icônes du jeu (`web.poecdn.com` et, pour celles qu'on n'y trouve pas, `repoe-fork.github.io`, un site de joueurs), au premier lancement puis quand une mise à jour d'OniTracker en ajoute. Les prix (GitHub), au lancement puis toutes les heures. Les nouvelles versions d'OniTracker (GitHub), au même rythme, téléchargées seulement si tu cliques. Rien de tes données n'est envoyé. GGG n'autorise pas explicitement cet usage de ses images : elles restent sur ton PC et ne doivent pas être distribuées avec OniTracker.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way. GGG n'a pas examiné OniTracker.
 

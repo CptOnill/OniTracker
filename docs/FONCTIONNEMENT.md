@@ -2,9 +2,9 @@
 
 ## Loot
 
-- Les objets qui affichent une quantité sont comptés (currency et autres piles), ainsi que les Wombgifts et les Inscribed Ultimatum, comptés à l'unité et sans prix sur poe.ninja. Les équipements, joyaux et tablettes ne le sont pas.
-- Un objet est reconnu et nommé seul, en comparant ton inventaire aux icônes du jeu, téléchargées une fois au premier lancement. En cas de doute, l'objet reste « À nommer » : clique dessus et choisis dans la liste. C'est le cas de certaines essences, dont les icônes ne diffèrent que par une nuance : elles peuvent même être réunies sur une seule ligne.
-- La liste des objets suit les versions d'OniTracker : après une mise à jour, seules les nouvelles icônes sont téléchargées. D'ici là, un objet ajouté par le jeu peut prendre le nom d'un objet très ressemblant.
+- Les objets qui affichent une quantité sont comptés (currency et autres piles). Ceux qui n'en affichent pas sont comptés à l'unité s'ils s'échangent sur poe.ninja (gemmes Lineage, Uncut Gems, Reliquary Keys, fragments...), comme les Wombgifts, les Inscribed Ultimatum et les Djinn Barya. Les équipements, joyaux, waystones, tablettes et autres gemmes ne le sont pas.
+- Un objet est reconnu et nommé seul, en comparant ton inventaire aux icônes du jeu, téléchargées une fois au premier lancement. En cas de doute, l'objet reste « À nommer » : clique dessus et choisis dans la liste. C'est le cas de certaines essences, dont les icônes ne diffèrent que par une nuance : elles peuvent même être réunies sur une seule ligne. Le niveau d'une Uncut Gem ne se voit pas sur son icône : elle est comptée sans prix.
+- La liste des objets suit les versions d'OniTracker : après une mise à jour, seules les nouvelles icônes sont téléchargées. D'ici là, un objet ajouté par le jeu peut prendre le nom d'un objet très ressemblant. Toutes les heures, la tâche des prix compare la liste aux objets échangés sur poe.ninja et ouvre un signalement sur GitHub s'il en manque ; `python outils/objets.py` refait alors la liste.
 - La partie Loot est réduite à sa valeur estimée. **Tout afficher** montre chaque objet. Dans **Paramètres**, **Affichage du loot** permet d'y ajouter les piles qui valent au moins un certain prix, avec un exemple.
 - La valeur est une estimation aux derniers prix de poe.ninja, dans la ligue choisie dans **Paramètres** (au départ, la ligue softcore en cours), avec leur date affichée. Un objet sans prix n'est pas compté, et leur nombre est indiqué.
 - Une quantité illisible s'affiche « ? » : clique dessus pour la saisir.
