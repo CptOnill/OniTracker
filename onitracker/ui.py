@@ -710,6 +710,7 @@ class App:
         everyone = self.store.rows("SELECT * FROM characters ORDER BY level DESC, name")
         others = [row for row in everyone if not shown or row["id"] != shown["id"]]
         names = {row["name"].lower() for row in everyone}
+        names.update(self.store.get("dismissed", []))
         found = [seen for seen in self.store.get("found", []) if seen[0].lower() not in names]
 
         self.text(20, y, "Autres personnages" if shown else "Tes personnages", 11, TEXT, True)
@@ -723,12 +724,13 @@ class App:
             y += 54
         for name, title, level in found:
             self.person(y, name, title, "vu dans ton journal", level, "Ajouter",
-                        lambda name=name: CharacterForm(self, name=name))
+                        lambda name=name: CharacterForm(self, name=name), 18)
+            self.text(20 + self.width - 12, y + 22, "×", 14, DIM, anchor="e", click=lambda name=name: self.dismiss(name))
             y += 54
         if self.scanning:
             note = "Lecture de l'historique dans Client.txt…"
         elif found:
-            note = "Ajoute seulement tes personnages : un coéquipier régulier peut apparaître ici."
+            note = "Ajoute seulement tes personnages : un coéquipier régulier peut apparaître ici. × retire la ligne."
         else:
             note = "" if others else "Ajoute ici tes autres personnages."
         if self.store.get("unknown", 0) >= 60:
@@ -737,14 +739,14 @@ class App:
         item = self.text(20, y + 2, note.strip(), 9, DIM, width=self.width)
         return self.canvas.bbox(item)[3] / self.scale + 8 if note else y
 
-    def person(self, y, name, title, detail, level, mark, click):
+    def person(self, y, name, title, detail, level, mark, click, shift=0):
         self.box(20, y, self.width, 46, click=click)
         self.picture(32, y + 11, self.emblem(title, "chip"), click)
         self.text(66, y + 6, name, 10, TEXT, True, click=click)
         self.text(66, y + 25, f"{title} · {detail}" if title else detail, 9, DIM, click=click)
         right = 20 + self.width - 14
-        self.text(right, y + 23, mark, 10, GREEN, anchor="e", click=click)
-        self.text(right - 74, y + 23, f"Niv. {level}" if level else "", 10, DIM, anchor="e", click=click)
+        self.text(right - shift, y + 23, mark, 10, GREEN, anchor="e", click=click)
+        self.text(right - 80, y + 23, f"Niv. {level}" if level else "", 10, DIM, anchor="e", click=click)
 
     def draw_hero(self, character, played, y):
         now, who, right = self.now(), character["id"], 20 + self.width
@@ -797,6 +799,11 @@ class App:
         self.tracker.play(character)
         self.go(viewed=None)
 
+    def dismiss(self, name):
+        """Ne plus proposer ce nom vu dans le journal. « + Ajouter » permet toujours de le créer."""
+        self.save(dismissed=sorted({*self.store.get("dismissed", []), name.lower()}))
+        self.go()
+
     def delete(self, character):
         who, now = character["id"], self.now()
         data = stats.summarize(self.store, who, 0, now + 1, now)
@@ -809,7 +816,8 @@ class App:
                 "Ton personnage dans le jeu n'est pas concerné.",
                 icon="warning", default="no", parent=self.root):
             self.tracker.forget(who)
-            self.go(viewed=None)
+            self.viewed = None
+            self.dismiss(character["name"])
 
     # -- Paramètres -----------------------------------------------------------
 

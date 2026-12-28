@@ -19,7 +19,7 @@
 
 Dans l'onglet Personnage, **Jouer** change le personnage suivi ; cliquer ailleurs sur sa ligne ouvre seulement sa fiche. Si tu es en jeu, tout ce qui suit ta dernière connexion passe au personnage choisi.
 
-L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. Supprimer un personnage efface son suivi et ses relevés dans OniTracker, jamais dans le jeu.
+L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. Supprimer un personnage efface son suivi et ses relevés dans OniTracker, jamais dans le jeu. Un personnage supprimé, ou retiré par **×** des noms vus dans ton journal, n'est plus proposé ; **+ Ajouter** permet de le recréer.
 
 `LatestClient.txt` n'est pas lu : il répète le lancement en cours, déjà présent dans `Client.txt`.
 
