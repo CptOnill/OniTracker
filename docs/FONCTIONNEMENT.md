@@ -17,6 +17,8 @@
 
 À l'ajout d'un personnage, son passé est repris depuis `Client.txt` : temps, maps, morts et niveaux. Le journal ne dit pas qui se connecte ; il nomme seulement les personnages qui montent de niveau ou meurent. Une connexion sans nom va au seul personnage d'un niveau suffisant pour les zones visitées, ou à celui des connexions voisines si elles s'accordent. Sinon elle reste à part, et l'onglet Personnage indique la durée concernée, sans l'écran de connexion ni le choix du personnage.
 
+Dans l'onglet Personnage, **Jouer** change le personnage suivi ; cliquer ailleurs sur sa ligne ouvre seulement sa fiche. Si tu es en jeu, tout ce qui suit ta dernière connexion passe au personnage choisi.
+
 L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. Supprimer un personnage efface son suivi et ses relevés dans OniTracker, jamais dans le jeu.
 
 `LatestClient.txt` n'est pas lu : il répète le lancement en cours, déjà présent dans `Client.txt`.

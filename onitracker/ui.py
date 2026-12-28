@@ -116,7 +116,7 @@ class App:
         self.drawn = 0     # dernier affichage
         self.images = {name: self.image(name) for name in ("map", "hideout", "logo", "classes")}
 
-        root.title("OniTracker")
+        root.title(f"OniTracker - Version {__version__}")
         root.configure(bg=BG)
         root.geometry(self.store.get("geometry") or f"{self.px(480)}x{self.px(800)}")
         root.minsize(self.px(420), self.px(480))
@@ -701,6 +701,10 @@ class App:
 
     def draw_character(self):
         played, shown, y = self.tracker.state["character"], self.character(self.viewed), 96
+        if shown and played and shown["id"] != played:
+            self.text(20, y + 2, f"‹ Retour à {self.character(played)['name']}, que tu joues", 10, GREEN,
+                      click=lambda: self.go(viewed=None))
+            y += 30
         if shown:
             y = self.draw_hero(shown, shown["id"] == played, y)
         everyone = self.store.rows("SELECT * FROM characters ORDER BY level DESC, name")
@@ -712,9 +716,10 @@ class App:
         self.text(20 + self.width, y + 1, "+ Ajouter", 10, GREEN, anchor="ne", click=lambda: CharacterForm(self))
         y += 28
         for row in others:
-            mark = "Joué" if row["id"] == played else "›"
-            self.person(y, row["name"], row["title"], row["league"], row["level"], mark,
+            self.person(y, row["name"], row["title"], row["league"], row["level"], "Joué" if row["id"] == played else "",
                         lambda row=row: self.go(viewed=row["id"]))
+            if row["id"] != played:
+                self.button(20 + self.width - 78, y + 9, 68, "Jouer", lambda row=row: self.play(row["id"]), GREEN)
             y += 54
         for name, title, level in found:
             self.person(y, name, title, "vu dans ton journal", level, "Ajouter",
@@ -739,7 +744,7 @@ class App:
         self.text(66, y + 25, f"{title} · {detail}" if title else detail, 9, DIM, click=click)
         right = 20 + self.width - 14
         self.text(right, y + 23, mark, 10, GREEN, anchor="e", click=click)
-        self.text(right - 64, y + 23, f"Niv. {level}" if level else "", 10, DIM, anchor="e", click=click)
+        self.text(right - 74, y + 23, f"Niv. {level}" if level else "", 10, DIM, anchor="e", click=click)
 
     def draw_hero(self, character, played, y):
         now, who, right = self.now(), character["id"], 20 + self.width
@@ -760,12 +765,9 @@ class App:
             self.bar(134, y + 92, room * share, 6, GOLD)
         y += 126
 
-        def play():
-            self.tracker.play(who)
-            self.go(viewed=None)
         x = 20
         for label, w, click, color in (
-                ("Personnage joué", 116, None, GREEN) if played else ("Jouer celui-ci", 116, play, TEXT),
+                ("Personnage joué", 116, None, GREEN) if played else ("Jouer", 116, lambda: self.play(who), GREEN),
                 ("Historique", 84, lambda: self.go(page="history", viewed=who), TEXT),
                 ("Modifier", 76, lambda: CharacterForm(self, character), TEXT),
                 ("Supprimer", 84, lambda: self.delete(character), RED)):
@@ -790,6 +792,10 @@ class App:
             self.text(right, y + 7, duration(seconds), 10, anchor="ne")
             y += 32
         return y + 14 if levels else y
+
+    def play(self, character):
+        self.tracker.play(character)
+        self.go(viewed=None)
 
     def delete(self, character):
         who, now = character["id"], self.now()
