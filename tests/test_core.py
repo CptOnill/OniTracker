@@ -1,12 +1,14 @@
 """Suivi, calculs et lecture du texte, sur un journal inventé. Fonctionne sans le jeu."""
 
+import io
 import sqlite3
 import tempfile
 import unittest
+import wave
 from datetime import datetime
 from pathlib import Path
 
-from onitracker import game, gamelog, history, loot, names, ocr, prices, reminder, stats
+from onitracker import game, gamelog, history, loot, names, ocr, prices, reminder, sound, stats
 from onitracker.store import Store
 from onitracker.tracker import Tracker
 
@@ -239,6 +241,22 @@ class Calculations(Case):
         self.read_xp(20050, 900)
         self.assertIsNone(self.summary(20100).xp)
         self.assertEqual(len(stats.sessions(self.store, 1, START + 20100)), 2)
+
+    def test_sound_at_the_chosen_volume(self):
+        def heard(width, frames, volume):
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "son.wav"
+                with wave.open(str(path), "wb") as file:
+                    file.setparams((1, width, 8000, 0, "NONE", None))
+                    file.writeframes(frames)
+                with wave.open(io.BytesIO(sound.at_volume(path, volume))) as file:
+                    return file.readframes(file.getnframes())
+        two = lambda *values: b"".join(value.to_bytes(2, "little", signed=True) for value in values)
+        self.assertEqual(heard(2, two(1000, -20000), 10), two(100, -2000))
+        self.assertEqual(heard(3, b"\x07" + two(1000) + b"\x09" + two(-20000), 50), two(500, -10000))
+        self.assertEqual(len(heard(2, bytes(2 * 8000 * 9), 100)), 2 * 8000 * sound.SECONDS)
+        with self.assertRaises(ValueError):
+            heard(1, b"abc", 50)
 
     def test_levels_reached_in_a_period(self):
         with self.store.db:

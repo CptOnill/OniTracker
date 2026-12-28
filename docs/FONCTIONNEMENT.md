@@ -8,7 +8,7 @@
 - La partie Loot est réduite à sa valeur estimée. **Tout afficher** montre chaque objet. Dans **Paramètres**, **Affichage du loot** permet d'y ajouter les piles qui valent au moins un certain prix, avec un exemple.
 - La valeur est une estimation aux derniers prix de poe.ninja, dans la ligue softcore en cours, avec leur date affichée. Un objet sans prix n'est pas compté, et leur nombre est indiqué.
 - Une quantité illisible s'affiche « ? » : clique dessus pour la saisir.
-- Au retour d'une map sans relevé, ou si l'XP ou l'inventaire n'a pas été lu, OniTracker te le rappelle par un son, un texte par-dessus le jeu et un texte dans le bandeau. Chacun se coupe dans **Paramètres**, où tu règles aussi le volume du son et ton propre texte. Le texte par-dessus le jeu demande le mode fenêtré plein écran (« Windowed Fullscreen »). Si tu entres dans la map suivante, il te prévient encore : un appui pendant sa première minute compte pour la map d'avant.
+- Au retour d'une map sans relevé, ou si l'XP ou l'inventaire n'a pas été lu, OniTracker te le rappelle par un son, un texte par-dessus le jeu et un texte dans le bandeau. Chacun se coupe dans **Paramètres**, où tu choisis aussi le son (un de ceux d'OniTracker ou ton fichier .wav, dont les 5 premières secondes sont jouées), son volume et ton propre texte. Le texte par-dessus le jeu demande le mode fenêtré plein écran (« Windowed Fullscreen »). Si tu entres dans la map suivante, il te prévient encore : un appui pendant sa première minute compte pour la map d'avant.
 - Dans **Paramètres**, clique sur les cases où tu gardes toujours les mêmes piles pour les ignorer.
 - Avec le HDR, l'image est ramenée à des couleurs normales. Si une icône redevient inconnue, redonne-lui le même nom : les quantités sont réunies.
 - La lecture est réglée sur un écran 2560 × 1440. Une autre définition reste à vérifier.
@@ -55,6 +55,7 @@ Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règl
 | `stats.py` | Tous les calculs |
 | `capture.py` | Touche globale et copie de l'image |
 | `ocr.py` | Lecture de l'infobulle |
+| `sound.py` | Son du rappel et son volume |
 | `reminder.py` | Rappel du relevé oublié, et map à laquelle un relevé appartient |
 | `overlay.py` | Rappel affiché par-dessus le jeu |
 | `inventory.py` | Lecture des piles de l'inventaire et reconnaissance des icônes |

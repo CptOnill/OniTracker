@@ -4,11 +4,8 @@ Aucune minuterie, aucune touche ni aucun clic envoyé au jeu, aucun accès à sa
 """
 
 import ctypes
-import io
 import time
-import wave
 import winsound
-from array import array
 from ctypes import wintypes
 from threading import Thread
 from typing import NamedTuple
@@ -72,18 +69,11 @@ def bothers(key):
     return not F1 <= key.code <= F24 and not key.modifiers & 3
 
 
-def play(sound, volume):
-    """Jouer ce son au volume choisi, de 0 à 100, dans un fil à part."""
-    with wave.open(str(sound)) as file:
-        settings, samples = file.getparams(), array("h", file.readframes(file.getnframes()))
-    quiet = io.BytesIO()
-    with wave.open(quiet, "wb") as file:
-        file.setparams(settings)
-        file.writeframes(array("h", (round(sample * volume / 100) for sample in samples)).tobytes())
-
+def play(sound):
+    """Jouer ce contenu de fichier .wav dans un fil à part."""
     def run():
         try:
-            winsound.PlaySound(quiet.getvalue(), winsound.SND_MEMORY)
+            winsound.PlaySound(sound, winsound.SND_MEMORY)
         except RuntimeError:  # aucune sortie audio : le suivi continue sans son
             pass
     Thread(target=run, daemon=True).start()

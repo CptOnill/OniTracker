@@ -3,6 +3,7 @@
 import base64
 import os
 import queue
+import shutil
 import threading
 import time
 import tkinter as tk
@@ -11,7 +12,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import NamedTuple
 
-from . import __version__, capture, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, stats
+from . import __version__, capture, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stats
 from .overlay import Overlay
 from .store import Store
 from .tracker import Tracker
@@ -31,6 +32,8 @@ REDUCED = {None: "La valeur totale seulement"} | {
     least: f"La valeur totale, et les piles valant au moins {least:g} chaos".replace(".", ",")
     for least in (.1, .5, 1, 5, 10, 20, 100)}
 REMINDERS = {"sound": "Un son", "overlay": "Un texte par-dessus le jeu", "banner": "Un texte dans le bandeau d'OniTracker"}
+OWN_SOUND = "son-perso.wav"  # copie du fichier choisi par le joueur, dans ses données
+PICK_SOUND = "Choisir un fichier .wav…"
 WORDS = 26  # longueur du rappel qui tient sur une ligne du bandeau
 EXAMPLE = [loot.Pile(0, name, b"", count) for name, count in (("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25))]
 
@@ -213,7 +216,12 @@ class App:
             return Alert(self.words(), f"Encore {left.left:.0f} s pour la map d'avant" if left.left else "", left.since)
 
     def ring(self):
-        capture.play(ASSETS / "rappel.wav", self.store.get("volume", 50))
+        title = self.store.get("sound", "Carillon")
+        path = ASSETS / sound.SOUNDS[title] if title in sound.SOUNDS else self.folder / OWN_SOUND
+        capture.play(sound.at_volume(path, self.volume()))
+
+    def volume(self):
+        return self.store.get("volume", 10)
 
     def words(self):
         """Texte du rappel, au choix du joueur."""
@@ -932,12 +940,14 @@ class Settings(Form):
         chosen = self.store.get("reminders", [*REMINDERS])
         self.reminders = {way: self.check(label, way in chosen, lambda way=way: self.change_reminders(way))
                           for way, label in REMINDERS.items()}
-        self.note("Volume du son :")
+        self.about_sound = self.note("Son, et son volume :")
+        self.sound = self.choice([], self.change_sound)
+        self.show_sound()
         row = tk.Frame(self, bg=BG)
         row.grid(sticky="w")
         volume = tk.Scale(row, from_=0, to=100, resolution=5, orient="horizontal", length=app.px(220), bg=BG, fg=TEXT,
                           troughcolor=LINE, activebackground=GREEN, highlightthickness=0, bd=0, font=self.font(9))
-        volume.set(self.store.get("volume", 50))
+        volume.set(app.volume())
         volume.configure(command=lambda value: app.save(volume=int(value)))
         volume.pack(side="left")
         self.button(row, "Tester", app.ring).pack(side="left", padx=app.px(12))
@@ -1027,6 +1037,35 @@ class Settings(Form):
     def change_reduced(self):
         self.app.save(reduced=next(least for least, label in REDUCED.items() if label == self.reduced.get()))
         self.example.configure(text=self.show_example())
+
+    def show_sound(self):
+        """La liste propose les sons d'OniTracker, puis celui du joueur s'il en a choisi un."""
+        chosen = self.store.get("sound", "Carillon")
+        self.sound.configure(values=list(dict.fromkeys([*sound.SOUNDS, chosen, PICK_SOUND])))
+        self.sound.set(chosen)
+
+    def change_sound(self):
+        title = self.sound.get()
+        if title == PICK_SOUND:
+            path = filedialog.askopenfilename(parent=self, title="Son du rappel", filetypes=[("Son", "*.wav")])
+            title = self.own_sound(Path(path)) if path else None
+        if title:
+            self.app.save(sound=title)
+            self.about_sound.configure(text="Son, et son volume :", fg=DIM)
+            self.app.ring()
+        self.show_sound()
+
+    def own_sound(self, path):
+        """Garder une copie de ce fichier, qui servira même si l'original est déplacé."""
+        try:
+            sound.at_volume(path, 0)
+        except ValueError:
+            self.about_sound.configure(text=f"{path.name} n'est pas un .wav que je sais lire (16, 24 ou 32 bits). "
+                                            "Le son ne change pas.", fg=RED)
+            return None
+        if path != self.app.folder / OWN_SOUND:
+            shutil.copyfile(path, self.app.folder / OWN_SOUND)
+        return path.name
 
     def change_words(self):
         """Un champ vidé reprend le texte de départ."""
