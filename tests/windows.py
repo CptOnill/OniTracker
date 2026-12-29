@@ -172,10 +172,10 @@ def update(installer):
     ctypes.windll.user32.ClientToScreen(window, ctypes.byref(tab))
     click(window, tab.x, tab.y)
     time.sleep(1)
-    click(window, *buttons(window)[4])  # sous-onglet « Application », après le bandeau et trois autres
+    click(window, *buttons(window)[5])  # sous-onglet « Application », après le bandeau et quatre autres
     time.sleep(1)
     before = len(asked)
-    click(window, *buttons(window)[6])  # « Vérifier maintenant », sous « Choisir Client.txt… »
+    click(window, *buttons(window)[7])  # « Vérifier maintenant », sous « Choisir Client.txt… »
     wait("recherche à la demande", lambda: len(asked) > before, 15)
     time.sleep(3)
     shot("recherche")
