@@ -6,6 +6,7 @@ import zipfile
 from functools import cache, lru_cache
 from http.client import HTTPException
 from multiprocessing.pool import ThreadPool
+from threading import Lock
 
 from . import game
 from .inventory import SIDE
@@ -15,6 +16,7 @@ TONE = .7                    # la capture est plus claire que l'icône d'origine
 LIKE, ALONE = .65, .76       # ressemblance minimale avec une quantité affichée ; sans elle, l'équipement peut tromper
 CLEAR = .8                   # écart maximal avec l'icône, rapporté à celui de la suivante
 SHADE = .88                  # même écart, une fois la couleur comparée aussi
+writing = Lock()             # changer deux fois de jeu pendant le téléchargement en lance un second, vers le même fichier
 
 
 def entries():
@@ -58,6 +60,11 @@ def missing(path):
 
 def download(path, urls):
     """Ajouter ces icônes à celles du PC. Renvoie le nombre d'icônes non reçues."""
+    with writing:
+        return add(path, urls)
+
+
+def add(path, urls):
     icons = {}
     if path.exists():
         with zipfile.ZipFile(path) as archive:

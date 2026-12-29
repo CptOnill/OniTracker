@@ -3,13 +3,15 @@
   <img src="assets/OniTracker-fond-clair.svg" alt="OniTracker" width="420">
 </picture>
 
-Compagnon Windows pour Path of Exile 2, à garder sur le deuxième écran.
+Compagnon Windows pour Path of Exile 1 et 2, à garder sur le deuxième écran.
 
 - **Maps** : temps par map, temps en hideout, morts, sessions et historique jour par jour.
 - **XP** : gain par map, XP par heure et estimation du niveau suivant.
 - **Loot** : piles de l'inventaire reconnues et nommées, avec leur valeur estimée en chaos et en divines, par heure et par map.
-- **Currency** : ce que contiennent l'onglet currency du stash et ton inventaire, ton PnL et un graphe par currency.
-- **Prix du stash** : sur les onglets spéciaux (essences, runes, fragments...), le prix de chaque objet s'affiche par-dessus le jeu avec **F3**.
+- **Currency** : ce que contiennent l'onglet currency du stash et ton inventaire, ton PnL et un graphe par currency (Path of Exile 2).
+- **Prix du stash** : sur les onglets spéciaux (essences, runes, fragments...), le prix de chaque objet s'affiche par-dessus le jeu avec **F3** (Path of Exile 2).
+
+OniTracker suit le jeu que tu lances. Si aucun n'est ouvert, il te demande qui tu joues. Dans Path of Exile 1, seul ton or est suivi dans **Currency** : le stash attend que GGG rouvre l'accès à son API.
 
 Tes données restent sur ton PC. OniTracker est en bêta et son interface est en français.
 
@@ -23,10 +25,10 @@ Quand une nouvelle version sort, OniTracker l'annonce en haut de sa fenêtre (tu
 
 ## Utiliser
 
-1. Dans **Personnage**, ajoute les tiens, avec leur nom **exact** en jeu. Si aucun n'est proposé, choisis `Client.txt` dans **Paramètres**, **Application** (dossier `logs` du jeu).
+1. Dans **Personnage**, ajoute les tiens, avec leur nom **exact** en jeu. Si aucun n'est proposé, choisis `Client.txt` dans **Paramètres**, **Application** (dossier `logs` du jeu). Chaque jeu a ses personnages.
 2. Au lancement, clique sur celui que tu joues. Joue : les maps sont suivies seules, et l'application rattrape ce qui s'est passé quand elle était fermée.
 3. Pour l'XP et le loot, ouvre ton inventaire, survole la barre d'XP et appuie sur **F2** (à changer dans Paramètres si tu veux). Fais-le une fois avant la première map, puis au retour de chaque map, avant de ranger. **Annuler** supprime le dernier relevé.
-4. Pour suivre tes currency, ouvre aussi leur onglet du stash avant ce même appui. Pour voir les prix d'un onglet spécial, ouvre-le et appuie sur **F3**.
+4. Dans Path of Exile 2, pour suivre tes currency, ouvre aussi leur onglet du stash avant ce même appui. Pour voir les prix d'un onglet spécial, ouvre-le et appuie sur **F3**.
 
 Le jeu peut être en anglais ou en français ; dans une autre langue, l'XP, les niveaux, les morts et l'AFK ne sont pas lus. La lecture s'adapte à la définition du jeu. Le loot demande au moins 900 pixels de haut.
 
@@ -45,7 +47,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 ## Données
 
-Tout est dans `%LOCALAPPDATA%\OniTracker` : `onitracker.db` (tes statistiques), `icones.zip` (les icônes du jeu), `prix.txt` (les derniers prix) et `derniere-lecture-ratee.png` (la zone de la dernière lecture ratée, s'il y en a une). L'installeur d'une mise à jour y passe aussi, puis est effacé. Pour sauvegarder, ferme l'application et copie `onitracker.db`.
+Tout est dans `%LOCALAPPDATA%\OniTracker` : `onitracker.db` (tes statistiques), `icones.zip` (les icônes du jeu), `prix.txt` (les derniers prix) et `derniere-lecture-ratee.png` (la zone de la dernière lecture ratée, s'il y en a une). Ceux de Path of Exile 1 ont le même nom suivi de `-poe1` ; les réglages communs aux deux jeux sont dans `onitracker.db`. L'installeur d'une mise à jour y passe aussi, puis est effacé. Pour sauvegarder, ferme l'application et copie `onitracker.db` et `onitracker-poe1.db`.
 
 ## Développer
 
@@ -67,4 +69,4 @@ Copyright © 2026 CptOnill. OniTracker est un logiciel libre, sous [licence GPL 
 
 ## Crédits
 
-Prix de [poe.ninja](https://poe.ninja), noms des objets d'[Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), emblèmes de classe de [game-icons.net](https://game-icons.net). Décors générés avec ChatGPT. Les licences sont dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md).
+Prix de [poe.ninja](https://poe.ninja), objets et zones d'[Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) et de [RePoE](https://repoe-fork.github.io), emblèmes de classe de [game-icons.net](https://game-icons.net). Décors générés avec ChatGPT. Les licences sont dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md).

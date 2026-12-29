@@ -1,10 +1,20 @@
 # Fonctionnement d'OniTracker
 
+## Path of Exile 1 et 2
+
+- Au lancement, OniTracker ouvre le jeu qui tourne. Si aucun ne tourne, ou les deux, il propose les personnages des deux jeux, le dernier joué en tête ; s'il n'y a qu'un jeu installé ou qu'un personnage, il l'ouvre sans demander. Ensuite, dès qu'un des deux jeux se retrouve seul ouvert, il passe à celui-là. Tu peux aussi choisir un personnage de l'autre jeu en bas de l'onglet **Personnage**.
+- Chaque jeu a ses personnages, ses relevés, ses icônes, ses prix et ses cases ignorées. Les touches, les sons, les rappels et la place de la fenêtre sont communs.
+- Dans Path of Exile 1, **F2** relève l'XP, le loot et l'or. Le stash, le PnL et les prix affichés sur le stash n'y sont pas : ils viendront par l'API de GGG, fermée aux nouvelles applications au 28 décembre 2026.
+- Path of Exile 1 n'écrit rien dans son journal quand tu le fermes : une session s'y termine après 30 minutes d'absence, comme après un plantage.
+- Compte comme une map tout ce qui s'ouvre avec l'appareil à cartes : maps, boss, Simulacrum, domaines des brèches et batailles hors du temps. Delve, Heist, le Labyrinthe et le Sanctum n'en sont pas. Rogue Harbour, la Menagerie et Kingsmarch comptent comme des villes.
+- Dans l'inventaire de Path of Exile 1, toutes les cartes divinatoires ont la même icône, et presque tous les Tattoos n'en ont que trois. Les cartes sont donc comptées ensemble, sans prix, et ces Tattoos restent « À nommer ».
+- Vérifié sur un vrai journal en anglais, hors maps, et deux captures en 2560 × 1440. Les phrases du jeu en français et les autres définitions y sont supposées identiques à celles de Path of Exile 2.
+
 ## Loot
 
 - Les objets qui affichent une quantité sont comptés (currency et autres piles). Ceux qui n'en affichent pas sont comptés à l'unité s'ils s'échangent sur poe.ninja (gemmes Lineage, Uncut Gems, Reliquary Keys, fragments...), comme les Wombgifts, les Inscribed Ultimatum et les Djinn Barya. Les équipements, joyaux, waystones, tablettes et autres gemmes ne le sont pas.
 - Un objet est reconnu et nommé seul, en comparant ton inventaire aux icônes du jeu, téléchargées une fois au premier lancement. En cas de doute, l'objet reste « À nommer » : clique dessus et choisis dans la liste. C'est parfois le cas d'essences dont les icônes ne diffèrent que par une nuance : elles peuvent même être réunies sur une seule ligne. Le niveau d'une Uncut Gem ne se voit pas sur son icône : elle est comptée sans prix.
-- La liste des objets suit les versions d'OniTracker : après une mise à jour, seules les nouvelles icônes sont téléchargées. D'ici là, un objet ajouté par le jeu peut prendre le nom d'un objet très ressemblant. Toutes les heures, la tâche des prix compare la liste aux objets échangés sur poe.ninja et ouvre un signalement sur GitHub s'il en manque ; `python outils/objets.py` refait alors la liste.
+- La liste des objets suit les versions d'OniTracker : après une mise à jour, seules les nouvelles icônes sont téléchargées. D'ici là, un objet ajouté par le jeu peut prendre le nom d'un objet très ressemblant. Toutes les heures, la tâche des prix compare la liste aux objets échangés sur poe.ninja et ouvre un signalement sur GitHub s'il en manque ; `python outils/objets.py`, suivi de `poe1` ou `poe2`, refait alors la liste.
 - La partie Loot est réduite à sa valeur estimée. **Tout afficher** montre chaque objet. Dans **Paramètres**, le sous-onglet **Loot** permet d'y ajouter les piles qui valent au moins un certain prix, avec un exemple.
 - La valeur est une estimation aux derniers prix de poe.ninja, dans la ligue choisie dans **Paramètres**, **Loot** (au départ, la ligue softcore en cours), avec leur date affichée. Un objet sans prix n'est pas compté, et leur nombre est indiqué.
 - Une quantité illisible s'affiche « ? » : clique dessus pour la saisir.
@@ -80,7 +90,7 @@ Une map comptée n'est pas forcément une map réussie : le journal du jeu ne le
 
 ## Prix
 
-Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règles interdisent à une application de bureau de l'appeler depuis le PC des joueurs. Une tâche GitHub (`.github/workflows/prix.yml`, avec `outils/prix.py`) la lit donc toutes les heures et publie `prix.txt` dans la branche `prix`, avec une partie par ligue où des échanges ont lieu. Une ligue sans aucun taux à ce moment garde ses derniers prix, avec leur date. OniTracker ne lit que ce fichier.
+Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règles interdisent à une application de bureau de l'appeler depuis le PC des joueurs. Une tâche GitHub (`.github/workflows/prix.yml`, avec `outils/prix.py`) la lit donc toutes les heures et publie dans la branche `prix` un fichier par jeu, `prix.txt` et `prix-poe1.txt`, avec une partie par ligue où des échanges ont lieu. Une ligue sans aucun taux à ce moment garde ses derniers prix, avec leur date. OniTracker ne lit que le fichier du jeu suivi.
 
 ## Code
 
@@ -88,14 +98,15 @@ Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règl
 |---|---|
 | `gamelog.py` | Trouver et lire `Client.txt`, reconnaître les lignes utiles |
 | `history.py` | Reprendre le passé et l'attribuer aux personnages |
-| `game.py` | Le jeu suivi, et la table d'XP |
-| `poe2/` | Tout ce qui est propre à Path of Exile 2 : zones, classes, places à l'écran, objets, cases du stash et prix livrés |
+| `game.py` | Le jeu suivi, et ce que les deux ont en commun, comme la table d'XP. Seul fichier à les nommer |
+| `poe1/`, `poe2/` | Tout ce qui est propre à un jeu, sous les mêmes noms : zones, classes, places à l'écran, objets et prix livrés, et cases du stash pour Path of Exile 2 |
 | `tracker.py` | Transformer ces lignes en moments de jeu et en maps |
 | `stats.py` | Tous les calculs |
 | `capture.py` | Touches globales et copie de l'image |
 | `ocr.py` | Lecture de l'infobulle |
 | `sound.py` | Son du rappel et son volume |
 | `reminder.py` | Rappel du relevé oublié, et map à laquelle un relevé appartient |
+| `reading.py` | Enregistrement d'un relevé : des noms et des quantités, lus à l'écran ou, plus tard, reçus de l'API de GGG |
 | `stash.py` | Lecture de l'onglet du stash ouvert |
 | `currency.py` | Relevés de currency et PnL |
 | `inventory.py` | Lecture des piles de l'inventaire et reconnaissance des icônes |
@@ -107,7 +118,7 @@ Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règl
 | `ui/app.py` | La fenêtre : lancement, suivi, relevés et affichage de l'onglet ouvert |
 | `ui/mapping.py`, `currency.py`, `history.py`, `character.py`, `settings.py` | Un fichier par onglet |
 | `ui/summary.py` | Bilan d'une période, commun à Mapping et Historique |
-| `ui/launch.py` | Page « Qui joues-tu ? » et rattrapage du journal |
+| `ui/launch.py` | Choix du jeu, page « Qui joues-tu ? » et rattrapage du journal |
 | `ui/alerts.py` | Sons et textes qui préviennent en jeu |
 | `ui/overlay.py` | Rappel et prix affichés par-dessus le jeu |
 | `ui/news.py` | Annonce et installation d'une nouvelle version |
