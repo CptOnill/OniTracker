@@ -3,7 +3,7 @@
 ## Loot
 
 - Les objets qui affichent une quantité sont comptés (currency et autres piles). Ceux qui n'en affichent pas sont comptés à l'unité s'ils s'échangent sur poe.ninja (gemmes Lineage, Uncut Gems, Reliquary Keys, fragments...), comme les Wombgifts, les Inscribed Ultimatum et les Djinn Barya. Les équipements, joyaux, waystones, tablettes et autres gemmes ne le sont pas.
-- Un objet est reconnu et nommé seul, en comparant ton inventaire aux icônes du jeu, téléchargées une fois au premier lancement. En cas de doute, l'objet reste « À nommer » : clique dessus et choisis dans la liste. C'est le cas de certaines essences, dont les icônes ne diffèrent que par une nuance : elles peuvent même être réunies sur une seule ligne. Le niveau d'une Uncut Gem ne se voit pas sur son icône : elle est comptée sans prix.
+- Un objet est reconnu et nommé seul, en comparant ton inventaire aux icônes du jeu, téléchargées une fois au premier lancement. En cas de doute, l'objet reste « À nommer » : clique dessus et choisis dans la liste. C'est parfois le cas d'essences dont les icônes ne diffèrent que par une nuance : elles peuvent même être réunies sur une seule ligne. Le niveau d'une Uncut Gem ne se voit pas sur son icône : elle est comptée sans prix.
 - La liste des objets suit les versions d'OniTracker : après une mise à jour, seules les nouvelles icônes sont téléchargées. D'ici là, un objet ajouté par le jeu peut prendre le nom d'un objet très ressemblant. Toutes les heures, la tâche des prix compare la liste aux objets échangés sur poe.ninja et ouvre un signalement sur GitHub s'il en manque ; `python outils/objets.py` refait alors la liste.
 - La partie Loot est réduite à sa valeur estimée. **Tout afficher** montre chaque objet. Dans **Paramètres**, le sous-onglet **Loot** permet d'y ajouter les piles qui valent au moins un certain prix, avec un exemple.
 - La valeur est une estimation aux derniers prix de poe.ninja, dans la ligue choisie dans **Paramètres**, **Loot** (au départ, la ligue softcore en cours), avec leur date affichée. Un objet sans prix n'est pas compté, et leur nombre est indiqué.
@@ -32,7 +32,7 @@ F2 prend une seule image, puis un clic te dit que tu peux bouger : la lecture se
 - **F3** (à changer dans **Paramètres**, **Overlay**) lit une fois l'onglet ouvert et pose le prix sur chaque objet : la valeur de la pile avec le total de l'onglet, ou le prix d'un seul exemplaire, au choix.
 - Les prix s'effacent au premier clic, avec Échap, Ctrl ou une flèche, si tu quittes le jeu, ou après 10 secondes. OniTracker ne surveille pas l'écran : il ne peut pas voir autrement que tu changes d'onglet.
 - Onglets reconnus : currency, essences, runes et leurs sous-onglets, delirium, abyss, expedition, ritual, fragments, catalysts. Tablets, Trials et Wombgifts n'ont pas de prix, car il dépend de leurs mods ou n'est pas publié.
-- Vérifié sur de vraies captures en 2560 × 1440 : aucune quantité fausse sur 545, mais certaines essences, très lumineuses, restent « ? ». Aux autres définitions (captures agrandies ou réduites), l'onglet currency n'a aucune erreur, mais quelques quantités d'essences peuvent être fausses.
+- Vérifié sur de vraies captures en 2560 × 1440 : aucune quantité fausse sur 545, mais quelques essences, très lumineuses, restent « ? ». Aux autres définitions (captures agrandies ou réduites), l'onglet currency n'a aucune erreur, mais quelques quantités d'essences peuvent être fausses.
 
 ## Lancement
 

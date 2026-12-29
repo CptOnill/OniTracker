@@ -107,7 +107,9 @@ def digits(cell):
                         found.append((x, w, light * shape, outlined > .88 and w <= .2, y, h))
     result, right = [], 0
     while True:
-        near = [digit for digit in found if (-.02 <= digit[0] - right <= .06 if right else .08 <= digit[0] <= .2)]
+        # Aucun chiffre ne commence plus bas qu'un « 1 » : ce qui le suit plus bas est un reflet de l'icône.
+        near = [digit for digit in found if (-.02 <= digit[0] - right <= .06 and digit[4] < lowest if right
+                                             else .08 <= digit[0] <= .2)]
         sure = [digit for digit in near if digit[3]]
         if not sure:
             # Un premier chiffre manqué laisse le second seul à sa place habituelle.
@@ -122,6 +124,7 @@ def digits(cell):
         whole = [digit for digit in whole if digit[1] <= ONE and digit[0] + digit[1] > end - .02] or whole
         result.append([digit[2] for digit in whole])
         right, top, high = (float(np.median(sizes)) for sizes in zip(*((d[0] + d[1], d[4], d[5]) for d in whole)))
+        lowest = top + .015 if whole[0][1] <= ONE else 1
 
 
 def read(image):
