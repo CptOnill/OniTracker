@@ -14,6 +14,7 @@ from .ocr import load
 TONE = .7                    # la capture est plus claire que l'icône d'origine
 LIKE, ALONE = .65, .76       # ressemblance minimale avec une quantité affichée ; sans elle, l'équipement peut tromper
 CLEAR = .8                   # écart maximal avec l'icône, rapporté à celui de la suivante
+SHADE = .88                  # même écart, une fois la couleur comparée aussi
 TIERS = {0: "", 2: "Greater ", 3: "Perfect "}  # « II » et « III » en bas à droite de la case
 
 
@@ -166,11 +167,16 @@ def matcher(icons, alone):
         best = likeness[first]
         close = 1 - best >= CLEAR * (1 - likeness)
         if close.sum() > 1:
-            if not all(url in alone for url, near in zip(icons, close) if near):
+            counted = {url not in alone for url, near in zip(icons, close) if near}
+            if len(counted) > 1:
                 return None, 0, False
-            detail = np.where(close, corner(icon), -1)
+            if counted.pop():  # des essences ou des liquides de même forme
+                detail, limit = 1 - (1 - likeness) * (1 - shades(library, close, icon, seen)), SHADE
+            else:
+                detail, limit = corner(icon), CLEAR
+            detail = np.where(close, detail, -1)
             first = detail.argmax()
-            close = 1 - detail[first] >= CLEAR * (1 - detail)
+            close = 1 - detail[first] >= limit * (1 - detail)
         return list(icons)[first], best, best > LIKE and close.sum() == 1
     return find
 
@@ -188,6 +194,23 @@ def comparer(library, seen):
         views = [np.roll(icon, (dy, dx), (0, 1))[seen] for dy in (-1, 0, 1) for dx in (-1, 0, 1)]
         return (models @ level(np.stack(views).reshape(9, -1).astype(np.float32)).T).max(axis=1)
     return compare
+
+
+def shades(library, rows, icon, seen):
+    """Ressemblance des seules couleurs, sans la lumière, avec les icônes de ces lignes ; -1 pour les autres."""
+    _, np, _ = load()
+
+    def tint(pixels):
+        vector = (pixels - pixels.mean(axis=1, keepdims=True)).ravel()
+        return vector / (np.linalg.norm(vector) + 1e-6)
+
+    result = np.full(len(library), -1.0)
+    for row in np.flatnonzero(rows):
+        solid = seen & (library[row, ..., 3] > 200)  # là où le fond de la case ne se voit pas
+        art = tint((library[row][solid][:, :3].astype(np.float32) / 255) ** TONE)
+        result[row] = max(art @ tint(np.roll(icon, (dy, dx), (0, 1))[solid].astype(np.float32))
+                          for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+    return result
 
 
 def level(vectors):

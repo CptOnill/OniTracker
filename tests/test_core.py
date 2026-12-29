@@ -953,6 +953,26 @@ class ReadingImage(unittest.TestCase):
         wide[5:30, 5:90] = 255  # compteur d'images par seconde
         self.assertEqual(inventory.frame(wide), (840, 0, 3440, 1440))
 
+    def test_a_bag_full_of_unusable_gear_is_still_open(self):
+        _, np = reader()
+        random, height = np.random.default_rng(4), 1440
+        size = inventory.CELL * height
+        for background in ((23, 26, 79), (8, 8, 88)):  # mesurés sur une image normale et une image HDR
+            image = np.full((height, 2560, 3), 90, np.uint8)
+            for slot in range(60):
+                row, column = divmod(slot, 12)
+                x, y = round(2560 - inventory.RIGHT * height + column * size), round(inventory.TOP * height + row * size)
+                cell = image[y:y + round(size), x:x + round(size)]
+                cell[:] = (70, 25, 25) if column == 0 else (18, 18, 18)
+                if row < 3 and 4 <= column < 11:  # armures : elles cachent tout sauf un bord de la case
+                    cell[:] = background
+                    cell[:, 12:] = random.integers(90, 200, (*cell[:, 12:].shape[:2], 1))
+            grid = inventory.cells(image)
+            self.assertIsNotNone(grid, background)
+            self.assertEqual([slot for slot, _, occupied in grid if occupied], [0, 12, 24, 36, 48])
+        scenery = random.integers(0, 256, (height, 2560, 1)) * np.array([.2, .2, .8])
+        self.assertIsNone(inventory.cells(scenery.astype(np.uint8)))
+
     def test_without_a_quantity_only_single_items_are_kept(self):
         cv2, np = reader()
         random, art, library = np.random.default_rng(1), {}, Path(self.enterContext(tempfile.TemporaryDirectory())) / "icones.zip"
@@ -996,6 +1016,27 @@ class ReadingImage(unittest.TestCase):
         self.assertEqual([(pile.slot, pile.name, pile.count) for pile in found],
                          [(10, "Core", 1), (12, "Key B", 1), (13, None, 1)])
 
+    def test_same_shapes_are_told_apart_by_their_color(self):
+        cv2, np = reader()
+        side = inventory.SIDE
+        shape = cv2.resize(np.random.default_rng(5).integers(60, 256, (10, 10), np.uint8), (side, side), interpolation=cv2.INTER_CUBIC)
+        random = np.random.default_rng(6)
+        noise = random.normal(0, 30, (side, side, 1)) + random.normal(0, 8, (side, side, 3))
+        def essence(blue, red):
+            return np.dstack([shape * blue, shape * .85, shape * red]).astype(np.uint8)
+        def seen(icon):  # en jeu, plus clair que l'icône, et la lumière diffère
+            return np.clip((icon / 255) ** names.TONE * 255 + noise, 0, 255).astype(np.uint8)
+        one, other = essence(1, .8), essence(.93, .87)
+        gray = seen(one).mean(axis=2, keepdims=True).repeat(3, axis=2).astype(np.uint8)  # sans couleur, le doute reste
+        library = Path(self.enterContext(tempfile.TemporaryDirectory())) / "icones.zip"
+        with zipfile.ZipFile(library, "w") as archive:
+            for name, image in (("Essence A", one), ("Essence B", other)):
+                archive.writestr(name, inventory.encode(cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)))
+        with mock.patch.object(names, "entries", lambda: [["Essence A"] * 2, ["Essence B"] * 2]):
+            found = names.identify(library, [inventory.Pile(slot, icon, 1) for slot, icon in
+                                             enumerate((seen(one), seen(other), gray))])
+        self.assertEqual([pile.name for pile in found], ["Essence A", "Essence B", None])
+
     def test_digits_are_found_at_every_size(self):
         cv2, np = reader()
         large = np.full((560, 560, 3), (60, 20, 15), np.uint8)
@@ -1006,6 +1047,35 @@ class ReadingImage(unittest.TestCase):
             size = round(inventory.CELL * height)
             cell = cv2.resize(large, (size, size), interpolation=cv2.INTER_AREA)
             self.assertEqual([bool(shapes) for shapes in inventory.digits(cell)], [True, True], height)
+
+    def test_a_glint_does_not_widen_a_one(self):
+        cv2, np = reader()
+        cell = np.full((560, 560, 3), (60, 20, 15), np.uint8)
+        for color, edge in (((0, 0, 0), 12), ((215, 215, 215), 0), ((255, 255, 255), 0)):
+            if color[0] != 255:  # reflet du cristal, un peu moins blanc que le chiffre qu'il touche
+                cv2.rectangle(cell, (52 - edge, 68 - edge), (80 + edge, 76 + edge), color, -1)
+            cv2.rectangle(cell, (75 - edge, 65 - edge), (110 + edge, 80 + edge), color, -1)
+            cv2.rectangle(cell, (92 - edge, 65 - edge), (110 + edge, 165 + edge), color, -1)
+        for height in (1080, 1440, 2160):
+            size = round(inventory.CELL * height)
+            digit, = inventory.digits(cv2.resize(cell, (size, size), interpolation=cv2.INTER_AREA))
+            widths = [cv2.boundingRect(shape)[2] for shape in digit]
+            self.assertTrue(widths and max(widths) <= inventory.ONE * inventory.LARGE, (height, widths))
+
+    def test_a_glint_after_a_one_is_not_a_missed_digit(self):
+        cv2, np = reader()
+        def draw(top):
+            cell = np.full((560, 560, 3), (60, 20, 15), np.uint8)
+            for color, edge in (((0, 0, 0), 12), ((255, 255, 255), 0)):
+                cv2.rectangle(cell, (75 - edge, 60 - edge), (110 + edge, 75 + edge), color, -1)
+                cv2.rectangle(cell, (92 - edge, 60 - edge), (110 + edge, 160 + edge), color, -1)
+            cv2.rectangle(cell, (124, top), (190, top + 100), (255, 255, 255), -1)  # sans contour noir
+            return cell
+        for height in (1080, 1440, 2160):
+            size = round(inventory.CELL * height)
+            low, level = (inventory.digits(cv2.resize(draw(top), (size, size), interpolation=cv2.INTER_AREA)) for top in (76, 60))
+            self.assertEqual([bool(shapes) for shapes in low], [True], height)
+            self.assertEqual(len(level), 2, height)  # à la hauteur du « 1 », c'est peut-être un chiffre
 
     def test_gold_is_whole_or_unknown(self):
         cv2, np = reader()
