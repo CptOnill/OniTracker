@@ -160,7 +160,7 @@ class Separation(unittest.TestCase):
 
     def test_both_games_answer_the_same_questions(self):
         first, second = ({name for name in vars(one) if not name.startswith("_") and name != "re"} for one in game.GAMES.values())
-        self.assertEqual(first ^ second, {"MAPS", "TOWNS"})
+        self.assertEqual(first ^ second, {"TOWNS"})
 
 
 if __name__ == "__main__":

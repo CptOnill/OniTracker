@@ -37,12 +37,16 @@ CLASSES = {
     "Druid": ("Shaman", "Oracle", "Druide", "Chaman"),
 }
 
+# Les batailles de Conquerors of Wraeclast lancées depuis l'Atlas comptent comme une map. Celles des actes n'ont pas « Endgame »
+# dans leur nom ; « Conquerors_Endgame_Recruit » est un avant-poste, sans bataille.
+MAPS = re.compile(r"Map[A-Z]|Conquerors_\w+_Endgame")
+
 
 def kind_of(area):
     """Catégorie d'une zone d'après son identifiant technique."""
     if area.startswith("Hideout"):
         return "hideout"
-    if re.match("Map[A-Z]", area):
+    if MAPS.match(area):
         return "map"
     return "town" if area.lower().endswith("_town") else "other"
 

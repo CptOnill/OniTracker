@@ -117,6 +117,21 @@ class Tracking(Case):
         data = self.summary(140)
         self.assertEqual((data.runs[0].seconds, data.kinds["other"]), (100, 40))
 
+    def test_a_battle_from_the_atlas_is_a_map(self):
+        self.log.open(0)
+        self.log.home(0)
+        self.log.zone(60, 100, "Conquerors_Karui_Defence_Endgame", "Coastal Warcamp")
+        self.log.home(160)
+        self.log.zone(200, 101, "Conquerors_Village_Offense_Endgame_Story", "Besieged Village")
+        self.log.home(230)
+        self.log.zone(260, 102, "Conquerors_Endgame_Recruit", "Recruitment Outpost")
+        self.log.zone(270, 103, "Conquerors_Karui_Defence", "Embattled Tribe")
+        self.log.home(280)
+        self.poll()
+        data = self.summary(280)
+        self.assertEqual([(run.name, run.seconds) for run in data.runs], [("Besieged Village", 30), ("Coastal Warcamp", 100)])
+        self.assertEqual((data.kinds["map"], data.kinds["other"]), (130, 20))
+
     def test_afk_and_pause_are_not_play_time(self):
         self.log.open(0)
         self.log.home(0)
