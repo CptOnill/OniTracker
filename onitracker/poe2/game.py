@@ -1,0 +1,42 @@
+"""Tout ce qui est propre à Path of Exile 2 : zones, classes, places à l'écran. Voir ../game.py."""
+
+import re
+
+TITLE = "Path of Exile 2"  # titre de la fenêtre du jeu, et nom de son dossier
+SUFFIX = ""  # ajouté au nom de ses fichiers dans le dossier des données et sur la branche « prix »
+GOLD = 0.574, 0.808, 0.0675, 0.017  # quantité d'or, en part de la hauteur du jeu : distance au bord droit, haut, largeur et hauteur
+TIERS = {0: "", 2: "Greater ", 3: "Perfect "}  # « II » et « III » en bas à droite de la case d'un objet
+EXAMPLE = ("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25)  # loot montré en exemple dans Paramètres
+
+# Classe de base : titres possibles dans le journal, en anglais puis en français. Source : repoe-fork.github.io/poe2.
+CLASSES = {
+    "Witch": ("Infernalist", "Blood Mage", "Lich", "Abyssal Lich",
+              "Sorcière", "Infernaliste", "Mage de sang", "Liche", "Liche abyssale"),
+    "Sorceress": ("Stormweaver", "Chronomancer", "Disciple of Varashta",
+                  "Magicienne", "Tisseuse d'orages", "Chronomancienne", "Disciple de Varashta"),
+    "Warrior": ("Titan", "Warbringer", "Smith of Kitava", "Guerrier", "Héraut de la guerre", "Forgeron de Kitava"),
+    "Duelist": ("Master at Arms", "Knight", "Duelliste", "Maître d'armes", "Chevalier"),
+    "Shadow": ("Assassin", "Infiltrator", "Ombre", "Infiltrateur"),
+    "Ranger": ("Deadeye", "Pathfinder", "Rôdeuse", "Sagittaire", "Exploratrice"),
+    "Huntress": ("Amazon", "Ritualist", "Spirit Walker",
+                 "Chasseresse", "Amazone", "Ritualiste", "Marcheuse spirituelle"),
+    "Monk": ("Invoker", "Acolyte of Chayula", "Martial Artist",
+             "Moine", "Évocateur", "Acolyte de Chayula", "Artiste martial"),
+    "Mercenary": ("Witchhunter", "Gemling Legionnaire", "Tactician",
+                  "Mercenaire", "Chasseur de sorcières", "Légionnaire Serti", "Tacticien"),
+    "Druid": ("Shaman", "Oracle", "Druide", "Chaman"),
+}
+
+
+def kind_of(area):
+    """Catégorie d'une zone d'après son identifiant technique."""
+    if area.startswith("Hideout"):
+        return "hideout"
+    if re.match("Map[A-Z]", area):
+        return "map"
+    return "town" if area.lower().endswith("_town") else "other"
+
+
+def title_of(area):
+    """Nom provisoire, en attendant celui de l'écran de chargement."""
+    return re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", re.sub(r"^(Map|Hideout)(?=[A-Z])", "", area)).strip()

@@ -25,7 +25,7 @@ F2 prend une seule image, puis un clic te dit que tu peux bouger : la lecture se
 - L'or, affiché en bas à gauche de l'inventaire, est lu à chaque relevé, même sans le stash. Il est commun aux personnages d'une ligue. Il n'a pas de prix et ne compte pas dans le PnL.
 - La liste montre l'or, puis toutes les currency de l'onglet, des plus chères aux moins chères. Le champ de recherche garde celles qui contiennent les mots tapés ; Échap le vide.
 - Une quantité illisible ou cachée garde sa dernière valeur connue, avec un « ? ».
-- Chaque case a une place fixe, donnée par `data/stash.txt` : l'onglet se reconnaît à la position de ses cases. Si le jeu déplace des cases, ce fichier est à refaire.
+- Chaque case a une place fixe, donnée par `poe2/stash.txt` : l'onglet se reconnaît à la position de ses cases. Si le jeu déplace des cases, ce fichier est à refaire.
 
 ## Prix sur le stash
 
@@ -88,7 +88,8 @@ Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règl
 |---|---|
 | `gamelog.py` | Trouver et lire `Client.txt`, reconnaître les lignes utiles |
 | `history.py` | Reprendre le passé et l'attribuer aux personnages |
-| `game.py` | Zones, classes et table d'XP |
+| `game.py` | Le jeu suivi, et la table d'XP |
+| `poe2/` | Tout ce qui est propre à Path of Exile 2 : zones, classes, places à l'écran, objets, cases du stash et prix livrés |
 | `tracker.py` | Transformer ces lignes en moments de jeu et en maps |
 | `stats.py` | Tous les calculs |
 | `capture.py` | Touches globales et copie de l'image |

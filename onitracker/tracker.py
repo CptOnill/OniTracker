@@ -1,7 +1,6 @@
 """Transformer les événements du journal en moments de jeu et en maps."""
 
-from . import currency, gamelog
-from .game import kind_of, title_of
+from . import currency, game, gamelog
 
 REOPEN = 12 * 3600  # au-delà, un même numéro d'instance désigne une autre map
 IDLE = dict(offset=0, path="", since=0, seen=0, login=0, instance="", zone=None, run=None, stay=None,
@@ -62,8 +61,8 @@ class Tracker:
     def enter(self, at, level, area):
         state = self.state
         self.end_stay(at)
-        kind = kind_of(area)
-        state["zone"] = dict(kind=kind, name=title_of(area), level=level)
+        kind = game.played.kind_of(area)
+        state["zone"] = dict(kind=kind, name=game.played.title_of(area), level=level)
         state["run"] = self.find_run(at, area) if kind == "map" else None
         state["afk"] = False
         self.begin_stay(at)

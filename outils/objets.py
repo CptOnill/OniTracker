@@ -1,4 +1,4 @@
-"""Refaire onitracker/data/noms.txt, à chaque ligue ou quand la branche « prix » signale des objets manquants.
+"""Refaire onitracker/poe2/noms.txt, à chaque ligue ou quand la branche « prix » signale des objets manquants.
 
     python outils/objets.py
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from prix import KINDS, fetch, leagues, overview
 
-NAMES = Path(__file__).parents[1] / "onitracker" / "data" / "noms.txt"
+NAMES = Path(__file__).parents[1] / "onitracker" / "poe2" / "noms.txt"
 GAME = "https://repoe-fork.github.io/poe2/"  # données et images extraites du jeu
 ICONS = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/dataParser/output/en/items.ndjson"
 EXTRA = {"Djinn Barya",   # s'obtient en map, mais ne s'échange pas

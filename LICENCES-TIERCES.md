@@ -20,7 +20,7 @@ Emblèmes de classe (`assets/classes-*.png`) : icônes de [game-icons.net](https
 
 ## Exiled Exchange 2
 
-Noms des objets et adresses de leurs icônes (`onitracker/data/noms.txt`), tirés de [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) :
+Noms des objets et adresses de leurs icônes (`onitracker/poe2/noms.txt`), tirés de [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) :
 
 ```
 MIT License

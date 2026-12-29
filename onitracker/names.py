@@ -6,8 +6,8 @@ import zipfile
 from functools import cache, lru_cache
 from http.client import HTTPException
 from multiprocessing.pool import ThreadPool
-from pathlib import Path
 
+from . import game
 from .inventory import SIDE
 from .ocr import load
 
@@ -15,14 +15,16 @@ TONE = .7                    # la capture est plus claire que l'icône d'origine
 LIKE, ALONE = .65, .76       # ressemblance minimale avec une quantité affichée ; sans elle, l'équipement peut tromper
 CLEAR = .8                   # écart maximal avec l'icône, rapporté à celui de la suivante
 SHADE = .88                  # même écart, une fois la couleur comparée aussi
-TIERS = {0: "", 2: "Greater ", 3: "Perfect "}  # « II » et « III » en bas à droite de la case
+
+
+def entries():
+    """Lignes de noms.txt, que refait outils/objets.py."""
+    return table(game.file("noms.txt"))
 
 
 @cache
-def entries():
-    """Lignes de noms.txt, que refait outils/objets.py."""
-    text = (Path(__file__).parent / "data" / "noms.txt").read_text(encoding="utf-8")
-    return [line.split("\t") for line in text.splitlines()]
+def table(path):
+    return [line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()]
 
 
 def catalog():
@@ -82,7 +84,7 @@ def art(path, name):
 def numeral(name):
     """Chiffre que le jeu ajoute sur l'icône quand plusieurs versions d'un objet la partagent, sinon rien."""
     urls = dict(catalog())
-    for bars, prefix in TIERS.items():
+    for bars, prefix in game.played.TIERS.items():
         if prefix and name.startswith(prefix) and name in urls and urls[name] == urls.get(name.removeprefix(prefix)):
             return "I" * bars
     return ""
@@ -233,6 +235,6 @@ def choose(names, bars):
     """Départager les versions d'un même objet, qui partagent leur icône. None si le doute subsiste."""
     if len(names) == 1:
         return next(iter(names))
-    base = min(names, key=len)
-    name = TIERS.get(bars, "?") + base
-    return name if name in names and names == {prefix + base for prefix in TIERS.values()} else None
+    base, tiers = min(names, key=len), game.played.TIERS
+    name = tiers.get(bars, "?") + base
+    return name if name in names and names == {prefix + base for prefix in tiers.values()} else None

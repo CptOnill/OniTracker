@@ -39,7 +39,6 @@ SHOT = {"sound": "Un son", "overlay": "Un texte par-dessus le jeu"}  # pour dire
 PICK_SOUND = "Choisir un fichier .wav…"
 DAYS = 30  # jours affichés d'abord dans l'historique, puis à chaque demande
 WORDS = 26  # longueur du rappel qui tient sur une ligne du bandeau
-EXAMPLE = [loot.Pile(0, name, b"", count) for name, count in (("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25))]
 
 # Montré dans Paramètres et par l'installeur (installeur/texte.py)
 PRIVACY = {
@@ -127,7 +126,7 @@ class Alert(NamedTuple):
 class App:
     def __init__(self, root, folder):
         self.root, self.folder = root, folder
-        self.store = Store(folder / "onitracker.db")
+        self.store = Store(folder / game.own("onitracker.db"))
         self.tracker = Tracker(self.store)
         prices.choose(self.store.get("league"))
         self.results = queue.SimpleQueue()
@@ -223,7 +222,7 @@ class App:
 
     def emblem(self, title, part):
         """Découper dans la planche des classes : médaillon (84), pastille (24) ou fond de carte (270 x 114)."""
-        order = list(game.CLASSES)
+        order = list(game.played.CLASSES)
         base = game.base_class(title)
         row = order.index(base) if base else len(order)
         if (row, part) not in self.images:
@@ -611,7 +610,7 @@ class App:
 
     @property
     def library(self):
-        return self.folder / "icones.zip"
+        return self.folder / game.own("icones.zip")
 
     def complete_library(self):
         """Télécharger les icônes que cette version d'OniTracker connaît et qui ne sont pas encore sur le PC."""
@@ -1515,10 +1514,11 @@ class Settings(Form):
         self.reduced.set(REDUCED[self.store.get("reduced")])
         box = self.box(card, BG, 12, 6, 7)
         box.pack(fill="x", pady=(self.px(10), self.px(4)))
-        picked = ", ".join(f"{pile.count} {pile.name}" for pile in EXAMPLE)
+        self.picked = [loot.Pile(0, name, b"", count) for name, count in game.played.EXAMPLE]
+        picked = ", ".join(f"{pile.count} {pile.name}" for pile in self.picked)
         self.note(f"Exemple : si tu ramasses {picked}, tu verras", box.inside, less=24)
         self.example = self.note("", box.inside, less=24)
-        self.example.configure(fg=GOLD, text=self.app.recap(EXAMPLE))
+        self.example.configure(fg=GOLD, text=self.app.recap(self.picked))
         self.note("« Tout afficher » montre toujours chaque objet.", card)
 
         card = self.card("Ligue des prix")
@@ -1796,7 +1796,7 @@ class Settings(Form):
     # Changements
 
     def browse(self):
-        path = filedialog.askopenfilename(parent=self, title="Client.txt de Path of Exile 2",
+        path = filedialog.askopenfilename(parent=self, title=f"Client.txt de {game.played.TITLE}",
                                           filetypes=[("Journal du jeu", "Client.txt")])
         if path:
             self.app.save(log=path)
@@ -1804,7 +1804,7 @@ class Settings(Form):
             self.settle()
 
     def show_example(self):
-        self.example.configure(text=self.app.recap(EXAMPLE))
+        self.example.configure(text=self.app.recap(self.picked))
         self.settle()
 
     def change_reduced(self):

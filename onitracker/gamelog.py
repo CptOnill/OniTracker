@@ -6,6 +6,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple
 
+from . import game
+
 BLOCK = 256 * 1024  # assez court pour que la fenêtre reste fluide entre deux blocs
 OPENING = b"***** LOG FILE OPENING *****"
 
@@ -95,8 +97,8 @@ def steam_libraries():
 
 
 def find():
-    """Chercher Client.txt dans les bibliothèques Steam, puis à l'emplacement habituel du client GGG."""
+    """Chercher le Client.txt du jeu suivi dans les bibliothèques Steam, puis à l'emplacement habituel du client GGG."""
     folders = [*steam_libraries(), *(Path(f"{drive}:/{programs}/Grinding Gear Games") for drive in "CDEF"
                                      for programs in ("Program Files (x86)", "Program Files"))]
-    paths = (folder / "Path of Exile 2" / "logs" / "Client.txt" for folder in folders)
+    paths = (folder / game.played.TITLE / "logs" / "Client.txt" for folder in folders)
     return next((str(path) for path in paths if path.is_file()), "")

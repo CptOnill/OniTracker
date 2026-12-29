@@ -1,14 +1,13 @@
 """Lire l'onglet du stash ouvert dans une image de la fenêtre du jeu.
 
-Dans ces onglets, chaque objet a toujours la même place : data/stash.txt les donne toutes, en points d'un jeu haut de 1440.
+Dans ces onglets, chaque objet a toujours la même place : le fichier stash.txt du jeu les donne toutes, en points d'un jeu haut de 1440.
 Les 14 cases libres du bas de l'onglet currency n'y sont pas, ni les onglets sans prix.
 """
 
 from functools import cache
-from pathlib import Path
 from typing import NamedTuple
 
-from . import inventory
+from . import game, inventory
 from .ocr import ReadError, engine, load
 
 HEIGHT = 1440
@@ -34,12 +33,15 @@ class Cell(NamedTuple):
     count: int | None  # 0 : case vide ; None : quantité illisible, ou case cachée
 
 
-@cache
 def layouts():
-    """{onglet: ses places}."""
-    text = (Path(__file__).parent / "data" / "stash.txt").read_text(encoding="utf-8")
+    """{onglet: ses places} du jeu suivi."""
+    return plan(game.file("stash.txt"))
+
+
+@cache
+def plan(path):
     result = {}
-    for part in text.strip().split("\n\n"):
+    for part in path.read_text(encoding="utf-8").strip().split("\n\n"):
         title, *lines = part.splitlines()
         result[title] = [Place(*map(int, numbers), name) for *numbers, name in (line.split("\t") for line in lines)]
     return result

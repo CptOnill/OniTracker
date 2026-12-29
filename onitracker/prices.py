@@ -3,15 +3,12 @@
 import urllib.request
 from functools import cache
 from http.client import HTTPException
-from pathlib import Path
 from typing import NamedTuple
 
-from . import REPOSITORY
+from . import REPOSITORY, game
 from .ocr import DATA
 
-SOURCE = f"https://raw.githubusercontent.com/{REPOSITORY}/prix/prix.txt"
-LATEST = DATA / "prix.txt"
-SHIPPED = Path(__file__).parent / "data" / "prix.txt"  # en attendant le premier téléchargement
+SOURCE = f"https://raw.githubusercontent.com/{REPOSITORY}/prix/"
 chosen = ""
 
 
@@ -38,11 +35,14 @@ def parse(text):
     return leagues
 
 
-@cache
 def leagues():
     """Prix les plus récents présents sur le PC, la ligue softcore en cours d'abord."""
-    return max((parse(path.read_text(encoding="utf-8")) for path in (SHIPPED, LATEST) if path.exists()),
-               key=lambda found: found[0].at)
+    return latest(game.file("prix.txt"), DATA / game.own("prix.txt"))  # ceux livrés, puis ceux téléchargés
+
+
+@cache
+def latest(*paths):
+    return max((parse(path.read_text(encoding="utf-8")) for path in paths if path.exists()), key=lambda found: found[0].at)
 
 
 def hardcore(league):
@@ -75,17 +75,18 @@ def current():
 
 def refresh():
     """Télécharger les derniers prix. En cas d'échec les précédents restent, avec leur date affichée."""
-    request = urllib.request.Request(SOURCE, headers={"User-Agent": "OniTracker"})
+    name = game.own("prix.txt")
+    request = urllib.request.Request(SOURCE + name, headers={"User-Agent": "OniTracker"})
     try:
         with urllib.request.urlopen(request, timeout=20) as answer:
             text = answer.read().decode("utf-8")
         parse(text)
     except (OSError, HTTPException, ValueError, KeyError):
         return
-    fresh = LATEST.with_suffix(".tmp")
+    fresh = (DATA / name).with_suffix(".tmp")
     fresh.write_text(text, encoding="utf-8")
-    fresh.replace(LATEST)
-    leagues.cache_clear()
+    fresh.replace(DATA / name)
+    latest.cache_clear()
 
 
 def value(pile):

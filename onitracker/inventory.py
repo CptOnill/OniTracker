@@ -3,6 +3,7 @@
 from collections import Counter
 from typing import NamedTuple
 
+from . import game
 from .ocr import ReadError, engine, load
 
 COLUMNS, ROWS = 12, 5
@@ -10,7 +11,6 @@ BLACK = 8          # au plus, dans une bande noire
 SMALLEST = 900     # hauteur du jeu sous laquelle les quantités sont trop fines pour être sûres
 # Place de la grille, en part de la hauteur du jeu. Le panneau est collé au bord droit.
 RIGHT, TOP, CELL = 0.6014, 0.5465, 0.04883
-GOLD = 0.574, 0.808, 0.0675, 0.017  # quantité d'or : distance au bord droit, haut, largeur et hauteur
 LARGE = 280        # taille commune où chercher les chiffres, quelle que soit la définition
 WHITES = .4, .5, .6, .7, .8
 WHITEST = .9       # seulement pour détacher un « 1 » d'un reflet de l'icône
@@ -155,7 +155,7 @@ def gold(image):
     """Or affiché sous l'inventaire ouvert, ou None s'il n'est pas lisible."""
     cv2, np, tesserocr = load()
     height, width = image.shape[:2]
-    right, top, wide, high = (round(share * height) for share in GOLD)
+    right, top, wide, high = (round(share * height) for share in game.played.GOLD)
     light = image[top:top + high, width - right:width - right + wide].max(axis=2)
     light = cv2.resize(light, None, fx=36 / high, fy=36 / high, interpolation=cv2.INTER_CUBIC)
     white, found = np.percentile(light, 98), set()

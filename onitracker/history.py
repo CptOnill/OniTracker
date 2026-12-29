@@ -8,8 +8,7 @@ elle est attribuée si les connexions voisines désignent le même. Sinon elle r
 from collections import Counter
 from typing import NamedTuple
 
-from . import gamelog
-from .game import kind_of
+from . import game, gamelog
 from .tracker import Tracker
 
 REACH = 20  # écart maximal entre une zone et le personnage ; 15 au plus dans les journaux observés
@@ -38,7 +37,7 @@ class Login(NamedTuple):
     def difficulty(self):
         """Niveau de la zone la plus haute, 0 si aucune ne renseigne sur le personnage."""
         return max((int(event.values[0]) for event in self.events
-                    if event.kind == "zone" and kind_of(event.values[1]) not in ("hideout", "town")), default=0)
+                    if event.kind == "zone" and game.played.kind_of(event.values[1]) not in ("hideout", "town")), default=0)
 
     @property
     def end(self):

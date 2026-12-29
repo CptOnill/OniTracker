@@ -23,9 +23,10 @@ from pathlib import Path
 from threading import Thread
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from onitracker import __version__, names, ocr, stash, updates
+from onitracker import __version__, game, names, ocr, stash, updates
 from onitracker.store import Store
 
+game.choose("poe2")
 DATA = ocr.DATA
 APP = Path(os.environ["LOCALAPPDATA"]) / "Programs" / "OniTracker"
 SHOTS = Path("essai")
@@ -64,7 +65,7 @@ def prepare():
         for url in {url for _, url in names.catalog()}:
             archive.writestr(url, blank)
     steam, library = SHOTS.resolve() / "steam", SHOTS.resolve() / "Jeux à moi"
-    log = library / "steamapps" / "common" / "Path of Exile 2" / "logs" / "Client.txt"
+    log = library / "steamapps" / "common" / game.played.TITLE / "logs" / "Client.txt"
     log.parent.mkdir(parents=True)
     log.write_text("", encoding="utf-8")
     (steam / "steamapps").mkdir(parents=True)
@@ -89,7 +90,7 @@ def write(log, *lines):
 def fake_game():
     """Fenêtre au nom du jeu, avec l'infobulle d'XP en bas et l'onglet currency du stash, une case sur deux occupée."""
     root = tk.Tk()
-    root.title("Path of Exile 2")
+    root.title(game.played.TITLE)
     root.attributes("-fullscreen", True, "-topmost", True)
     root.configure(bg="#2a2420")
     high = root.winfo_screenheight()

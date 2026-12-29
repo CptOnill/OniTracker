@@ -25,7 +25,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Ligue softcore en cours seulement. Un seul signalement ouvert à la fois ; outils/objets.py refait la liste.
-          comm -13 <(cut -f1 onitracker/data/noms.txt | LC_ALL=C sort) \
+          comm -13 <(cut -f1 onitracker/poe2/noms.txt | LC_ALL=C sort) \
             <(awk '!NF{exit} NR>1' prix.txt | cut -f1 | LC_ALL=C sort) > manquants.txt
           title="Objets à ajouter à noms.txt"
           if [ -s manquants.txt ] && ! gh issue list --state open --json title --jq '.[].title' | grep -qxF "$title"; then

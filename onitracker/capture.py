@@ -11,10 +11,9 @@ from ctypes import wintypes
 from threading import Thread
 from typing import NamedTuple
 
-from . import inventory, names, ocr, screen, stash
+from . import game, inventory, names, ocr, screen, stash
 
-GAME = "Path of Exile 2"
-AWAY = f"{GAME} n'est pas au premier plan"
+AWAY = "n'est pas au premier plan"
 MODIFIERS = ((2, 0x11, "Ctrl"), (1, 0x12, "Alt"), (4, 0x10, "Maj"))  # valeur pour Windows, touche, nom
 ALONE = {0x10, 0x11, 0x12, 0x14, 0x5B, 0x5C, *range(0xA0, 0xA6)}  # Maj, Ctrl, Alt, Verr. Maj et Windows
 EXTENDED = {*range(0x21, 0x29), 0x2D, 0x2E, 0x5D, 0x6F, 0x90}  # flèches et voisines, à distinguer du pavé numérique
@@ -97,7 +96,7 @@ def on_screen(place):
 
 
 def game_running():
-    return bool(user.FindWindowW(None, GAME))
+    return bool(user.FindWindowW(None, game.played.TITLE))
 
 
 def region(width, height, cursor_x):
@@ -111,7 +110,7 @@ def front():
     window = user.GetForegroundWindow()
     title = ctypes.create_unicode_buffer(64)
     user.GetWindowTextW(window, title, 64)
-    if title.value != GAME:
+    if title.value != game.played.TITLE:
         return None
     client, origin = wintypes.RECT(), wintypes.POINT()
     user.GetClientRect(window, ctypes.byref(client))
@@ -130,7 +129,7 @@ def grab():
     """Copier une fois la fenêtre du jeu. Renvoie l'image, la zone de l'infobulle et la place de l'image à l'écran."""
     place = front()
     if not place:
-        raise ocr.ReadError(AWAY)
+        raise ocr.ReadError(f"{game.played.TITLE} {AWAY}")
     window, (left, top, w, h) = place
     cursor = wintypes.POINT()
     user.GetCursorPos(ctypes.byref(cursor))

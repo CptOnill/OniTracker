@@ -5,7 +5,7 @@ import sys
 import tkinter as tk
 from tkinter import messagebox
 
-from . import updates
+from . import game, updates
 from .ocr import DATA
 from .ui import ASSETS, App
 
@@ -25,6 +25,7 @@ def main():
     root.report_callback_exception = lambda _, error, trace: show(root, error, trace)
     sys.setswitchinterval(.0005)  # la fenêtre reprend vite la main pendant la relecture du passé
     DATA.mkdir(parents=True, exist_ok=True)
+    game.choose("poe2")
     app = App(root, DATA)
     root.mainloop()
     if app.setup:

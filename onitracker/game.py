@@ -1,26 +1,16 @@
-"""Ce qu'il faut savoir de Path of Exile 2 : zones, classes et expérience."""
+"""Le jeu suivi, et ce que les deux Path of Exile ont en commun.
 
-import re
+Ce qui change de l'un à l'autre est dans le dossier du jeu. Ce fichier est le seul à les nommer : le reste du code
+s'adresse à played, sans savoir lequel c'est.
+"""
+
 from bisect import bisect_right
+from pathlib import Path
 
-# Classe de base : titres possibles dans le journal, en anglais puis en français. Source : repoe-fork.github.io/poe2.
-CLASSES = {
-    "Witch": ("Infernalist", "Blood Mage", "Lich", "Abyssal Lich",
-              "Sorcière", "Infernaliste", "Mage de sang", "Liche", "Liche abyssale"),
-    "Sorceress": ("Stormweaver", "Chronomancer", "Disciple of Varashta",
-                  "Magicienne", "Tisseuse d'orages", "Chronomancienne", "Disciple de Varashta"),
-    "Warrior": ("Titan", "Warbringer", "Smith of Kitava", "Guerrier", "Héraut de la guerre", "Forgeron de Kitava"),
-    "Duelist": ("Master at Arms", "Knight", "Duelliste", "Maître d'armes", "Chevalier"),
-    "Shadow": ("Assassin", "Infiltrator", "Ombre", "Infiltrateur"),
-    "Ranger": ("Deadeye", "Pathfinder", "Rôdeuse", "Sagittaire", "Exploratrice"),
-    "Huntress": ("Amazon", "Ritualist", "Spirit Walker",
-                 "Chasseresse", "Amazone", "Ritualiste", "Marcheuse spirituelle"),
-    "Monk": ("Invoker", "Acolyte of Chayula", "Martial Artist",
-             "Moine", "Évocateur", "Acolyte de Chayula", "Artiste martial"),
-    "Mercenary": ("Witchhunter", "Gemling Legionnaire", "Tactician",
-                  "Mercenaire", "Chasseur de sorcières", "Légionnaire Serti", "Tacticien"),
-    "Druid": ("Shaman", "Oracle", "Druide", "Chaman"),
-}
+from .poe2 import game as poe2
+
+GAMES = {"poe2": poe2}
+played = None  # module du jeu suivi, choisi au lancement
 
 # XP totale nécessaire pour chaque niveau, du 1 au 100. Source : poe2db.tw/us/Experience.
 EXPERIENCE = [int(value) for value in """
@@ -35,6 +25,22 @@ EXPERIENCE = [int(value) for value in """
 """.split()]
 
 
+def choose(name):
+    global played
+    played = GAMES[name]
+
+
+def file(name):
+    """Fichier livré avec le jeu suivi."""
+    return Path(played.__file__).with_name(name)
+
+
+def own(name):
+    """Nom d'un fichier de données du jeu suivi : chaque jeu a les siens."""
+    path = Path(name)
+    return f"{path.stem}{played.SUFFIX}{path.suffix}"
+
+
 def level_of(total):
     return bisect_right(EXPERIENCE, total)
 
@@ -47,18 +53,4 @@ def next_level(total):
 
 def base_class(title):
     """Classe de base d'un titre lu dans le journal : Lich ou Liche donne Witch."""
-    return next((base for base, ascendancies in CLASSES.items() if title == base or title in ascendancies), None)
-
-
-def kind_of(area):
-    """Catégorie d'une zone d'après son identifiant technique."""
-    if area.startswith("Hideout"):
-        return "hideout"
-    if re.match("Map[A-Z]", area):
-        return "map"
-    return "town" if area.lower().endswith("_town") else "other"
-
-
-def title_of(area):
-    """Nom provisoire, en attendant celui de l'écran de chargement."""
-    return re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", re.sub(r"^(Map|Hideout)(?=[A-Z])", "", area)).strip()
+    return next((base for base, titles in played.CLASSES.items() if title == base or title in titles), None)

@@ -21,6 +21,7 @@ from onitracker.widgets import Page
 from outils import prix
 
 START = datetime(2026, 12, 20, 14, 0).timestamp()
+game.choose("poe2")
 
 
 class Journal:
