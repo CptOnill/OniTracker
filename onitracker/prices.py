@@ -120,6 +120,11 @@ def signed(number, unit):
     return "0 " + unit if abs(number) < .01 else ("+" if number > 0 else "−") + amount(abs(number), unit)
 
 
+def gap(chaos):
+    """Écart sur quelques lettres, dans la même monnaie que short()."""
+    return signed(divines(chaos), "div") if abs(divines(chaos)) >= 1 else signed(chaos, "c")
+
+
 def divines(chaos):
     return chaos / current().chaos["Divine Orb"]
 

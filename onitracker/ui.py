@@ -965,13 +965,15 @@ class App:
 
         y += 8
         self.text(20, y, "Mouvements", 11, TEXT, True)
-        y += 26
+        self.text(right, y + 2, "Entre parenthèses : aux derniers prix", 9, DIM, anchor="ne")
+        y, chaos = y + 26, prices.current().chaos
         for stock, gaps in moves if self.wide else moves[:ROWS]:
             self.canvas.create_line(*map(self.px, (20, y, right, y)), fill=LINE)
             when = datetime.fromtimestamp(stock.at)
             self.text(20, y + 7, f"{when:%H:%M}" if self.span != "all" else f"{when:%d/%m}", 10, DIM)
-            self.text(right, y + 7, prices.signed(stock.gain, "div"), 10, GREEN if stock.gain > 0 else RED, anchor="ne")
-            named = [f"{gap:+}\u00a0{name}".replace("-", "−", 1) for name, gap in gaps.items()]
+            self.text(right, y + 7, prices.gap(stock.gain * chaos["Divine Orb"]), 10, GREEN if stock.gain > 0 else RED, anchor="ne")
+            named = [f"{gap:+}\u00a0{name}".replace("-", "−", 1) + (f" ({prices.gap(gap * chaos[name])})".replace(" ", "\u00a0") if name in chaos else "")
+                     for name, gap in gaps.items()]
             if len(named) > 4 and not self.wide:
                 named[3:] = [f"{len(named) - 3} autres"]
             item = self.text(64, y + 7, ", ".join(named), 10, width=self.width - 130)

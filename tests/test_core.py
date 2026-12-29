@@ -643,6 +643,10 @@ class Loot(Case):
         self.assertEqual(prices.show(divine / 1000), "0,02 chaos / < 0,01 div")
         self.assertEqual(prices.show(0), "0 chaos / 0 div")
 
+    def test_a_gap_is_shown_in_chaos_below_one_divine(self):
+        divine = prices.current().chaos["Divine Orb"]
+        self.assertEqual([prices.gap(chaos) for chaos in (7, -1.4, 0, -2 * divine)], ["+7 c", "−1,4 c", "0 c", "−2 div"])
+
     def test_the_whole_pile_decides_whether_it_is_precious(self):
         few, many, unread, other = (loot.Pile(1, name, b"", count) for name, count in
                                     (("Chaos Orb", 3), ("Chaos Orb", 12), ("Divine Orb", None), ("Objet sans prix", 50)))
