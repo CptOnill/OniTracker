@@ -944,6 +944,19 @@ class ReadingImage(unittest.TestCase):
             cell = cv2.resize(large, (size, size), interpolation=cv2.INTER_AREA)
             self.assertEqual([bool(shapes) for shapes in inventory.digits(cell)], [True, True], height)
 
+    def test_gold_is_whole_or_unknown(self):
+        cv2, np = reader()
+        def draw(text, x):
+            image = np.full((1440, 2560, 3), 30, np.uint8)
+            cv2.putText(image, text, (x, 1184), cv2.FONT_HERSHEY_SIMPLEX, .62, (120, 220, 250), 1, cv2.LINE_AA)
+            return image
+        with mock.patch.object(inventory, "engine") as engine:
+            engine().__enter__().GetUTF8Text.return_value = "12 042 586\n"
+            self.assertEqual(inventory.gold(draw("12042586", 1743)), 12042586)
+            self.assertIsNone(inventory.gold(draw("112042586", 1725)))  # commence avant la place prévue
+            engine().__enter__().GetUTF8Text.side_effect = ["12 042 586", "12 042 588"]
+            self.assertIsNone(inventory.gold(draw("12042586", 1743)))
+
     def test_joined_digits_are_not_a_shorter_quantity(self):
         cv2, np = reader()
         large = np.full((560, 560, 3), (60, 20, 15), np.uint8)

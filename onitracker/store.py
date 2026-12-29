@@ -49,7 +49,10 @@ CREATE INDEX IF NOT EXISTS stocks_time ON stocks(league, at);
 -- Quantités qui ont changé à ce relevé. NULL : quantité illisible.
 CREATE TABLE IF NOT EXISTS holdings(
     stock INTEGER NOT NULL REFERENCES stocks, name TEXT NOT NULL, stash INTEGER, bag INTEGER, PRIMARY KEY(stock, name));
-PRAGMA user_version=7;
+-- Or du joueur, commun aux personnages d'une ligue.
+CREATE TABLE IF NOT EXISTS golds(id INTEGER PRIMARY KEY, league TEXT NOT NULL, at REAL NOT NULL, count INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS golds_time ON golds(league, at);
+PRAGMA user_version=8;
 """
 
 

@@ -10,6 +10,7 @@ BLACK = 8          # au plus, dans une bande noire
 SMALLEST = 900     # hauteur du jeu sous laquelle les quantités sont trop fines pour être sûres
 # Place de la grille, en part de la hauteur du jeu. Le panneau est collé au bord droit.
 RIGHT, TOP, CELL = 0.6014, 0.5465, 0.04883
+GOLD = 0.574, 0.808, 0.0675, 0.017  # quantité d'or : distance au bord droit, haut, largeur et hauteur
 LARGE = 280        # taille commune où chercher les chiffres, quelle que soit la définition
 WHITES = .4, .5, .6, .7, .8
 SIDE = 64          # taille d'une icône apprise
@@ -121,6 +122,28 @@ def read(image):
                 count = digits(cell)
                 piles.append(Pile(slot, clean(cell, count), number(api, count) if count else 0))
     return piles
+
+
+def gold(image):
+    """Or affiché sous l'inventaire ouvert, ou None s'il n'est pas lisible."""
+    cv2, np, tesserocr = load()
+    height, width = image.shape[:2]
+    right, top, wide, high = (round(share * height) for share in GOLD)
+    light = image[top:top + high, width - right:width - right + wide].max(axis=2)
+    light = cv2.resize(light, None, fx=36 / high, fy=36 / high, interpolation=cv2.INTER_CUBIC)
+    white, found = np.percentile(light, 98), set()
+    if light[:, :8].max() > .5 * white:  # un nombre plus long que la place prévue serait tronqué
+        return None
+    with engine() as api:
+        api.SetVariable("tessedit_char_whitelist", "0123456789")
+        api.SetPageSegMode(tesserocr.PSM.SINGLE_LINE)
+        for low, high in ((.5, .8), (.6, .7)):  # comme pour l'XP, les deux lectures doivent concorder
+            ink = np.interp(light, (low * white, high * white), (255, 0)).astype(np.uint8)
+            ink = cv2.copyMakeBorder(ink, 12, 12, 12, 12, cv2.BORDER_CONSTANT, value=255)
+            api.SetImageBytes(ink.tobytes(), ink.shape[1], ink.shape[0], 1, ink.shape[1])
+            api.SetSourceResolution(150)
+            found.add("".join(api.GetUTF8Text().split()))
+    return int(found.pop()) if len(found) == 1 and "" not in found else None
 
 
 def number(api, count):

@@ -18,6 +18,8 @@
 - La touche de relevé (**F2**) lit aussi l'onglet currency du stash s'il est ouvert avec l'inventaire. Si un autre onglet est ouvert, les currency gardent leur dernier relevé.
 - Le total d'une currency est ce que montrent le stash et l'inventaire sur la même image : ranger une pile ne change rien, et une dépense se voit au relevé suivant. Les cases ignorées pour le loot comptent aussi. Les 14 cases libres du bas de l'onglet ne sont pas suivies.
 - Le stash est commun aux personnages d'une même ligue : leurs relevés de currency aussi.
+- L'or, affiché en bas à gauche de l'inventaire, est lu à chaque relevé, même sans le stash. Il est commun aux personnages d'une ligue. Il n'a pas de prix et ne compte pas dans le PnL.
+- La liste montre l'or, puis toutes les currency de l'onglet, des plus chères aux moins chères. Le champ de recherche garde celles qui contiennent les mots tapés ; Échap le vide.
 - Une quantité illisible ou cachée garde sa dernière valeur connue, avec un « ? ».
 - Chaque case a une place fixe, donnée par `data/stash.txt` : l'onglet se reconnaît à la position de ses cases. Si le jeu déplace des cases, ce fichier est à refaire.
 

@@ -153,7 +153,7 @@ def attempt(read, *arguments):
 class Hotkeys(Thread):
     """Attendre les touches dans un fil à part, et lire une image à chaque appui.
 
-    Relevé : receive(heure, XP ou erreur, piles ou None, cases de l'onglet currency ou None).
+    Relevé : receive(heure, XP ou erreur, piles ou None, cases de l'onglet currency ou None, or ou None).
     Prix : appraise(onglet et cases, None ou erreur, place du jeu à l'écran ou None).
     """
 
@@ -168,7 +168,7 @@ class Hotkeys(Thread):
         for number, key in enumerate(self.keys, 1):
             if not user.RegisterHotKey(None, number, key.modifiers | MOD_NOREPEAT, key.code):
                 self.receive(time.time(), ocr.ReadError(
-                    f"{key.name} est déjà prise par un autre logiciel : choisis une autre touche dans Paramètres"), None, None)
+                    f"{key.name} est déjà prise par un autre logiciel : choisis une autre touche dans Paramètres"), None, None, None)
         message = wintypes.MSG()
         while user.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
             if message.message == WM_HOTKEY:
@@ -180,7 +180,7 @@ class Hotkeys(Thread):
         at = time.time()
         images = attempt(grab)
         if isinstance(images, Exception):
-            self.receive(at, images, None, None)
+            self.receive(at, images, None, None, None)
             return
         window, tooltip, _ = images
         total, piles = attempt(ocr.read, tooltip), attempt(inventory.read, window)
@@ -190,8 +190,10 @@ class Hotkeys(Thread):
             ocr.keep_failure(tooltip)
         elif isinstance(piles, list) and any(pile.count is None for pile in piles):
             ocr.keep_failure(inventory.panel(window))
-        found = attempt(stash.read, window, "currency") if isinstance(piles, list) else None
-        self.receive(at, total, piles, found[1] if isinstance(found, tuple) else found)
+        opened = isinstance(piles, list)
+        found = attempt(stash.read, window, "currency") if opened else None
+        gold = attempt(inventory.gold, window) if opened else None
+        self.receive(at, total, piles, found[1] if isinstance(found, tuple) else found, gold)
 
     def price(self):
         left()

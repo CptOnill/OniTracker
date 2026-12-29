@@ -79,8 +79,18 @@ def course(stocks, name, start):
     """[(heure, quantité)] de cette currency, ou valeur en divines sans nom, depuis le dernier relevé d'avant start."""
     points = [(stock.at, sum(held[name]) if name else stock.value) for stock, held in zip(stocks, states(stocks))
               if not name or name in held]
+    return since(points, start)
+
+
+def since(points, start):
+    """Points de la période, précédés du dernier d'avant, qui en est le départ."""
     before = sum(at < start for at, _ in points)
     return points[max(before - 1, 0):]
+
+
+def gold(store, league):
+    """[(heure, or)] de chaque relevé. L'or ne s'échange pas : il n'a ni prix ni part dans le PnL."""
+    return [(row["at"], row["count"]) for row in store.rows("SELECT at, count FROM golds WHERE league=? ORDER BY at, id", league)]
 
 
 def moves(stocks, start):

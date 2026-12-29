@@ -33,7 +33,8 @@ REDUCED = {None: "La valeur totale seulement"} | {
 REMINDERS = {"sound": "Un son", "overlay": "Un texte par-dessus le jeu", "banner": "Un texte dans le bandeau d'OniTracker"}
 PRICING = {"pile": "La valeur de la pile, et le total de l'onglet", "unit": "Le prix d'un seul exemplaire"}
 KEYS = {"hotkey": "le relevé", "price_key": "les prix du stash"}
-ROWS = 10   # currency, puis mouvements, affichés d'abord
+ROWS = 10   # mouvements affichés d'abord
+LISTED = 8  # currency visibles sans faire défiler leur liste
 OWN_SOUND = "son-perso.wav"  # copie du fichier choisi par le joueur, dans ses données
 PICK_SOUND = "Choisir un fichier .wav…"
 DAYS = 30  # jours affichés d'abord dans l'historique, puis à chaque demande
@@ -46,7 +47,7 @@ PRIVACY = {
         "Client.txt, le journal du jeu, pour connaître tes zones, morts, niveaux et moments AFK. Aucune conversation "
         "n'est gardée.",
         "L'écran où se trouve le jeu, une fois, quand tu appuies sur la touche de relevé. Seule la fenêtre du jeu est "
-        "gardée, pour y lire l'infobulle d'XP, ton inventaire et l'onglet currency de ton stash. L'image est oubliée après "
+        "gardée, pour y lire l'infobulle d'XP, ton inventaire, ton or et l'onglet currency de ton stash. L'image est oubliée après "
         "lecture.",
         "La même chose quand tu appuies sur la touche des prix, pour lire l'onglet du stash ouvert. Tant que les prix sont "
         "affichés, il regarde aussi si tu cliques ou appuies sur Échap, Ctrl ou une flèche, pour les effacer. Rien n'en est "
@@ -124,7 +125,7 @@ class App:
         self.scale = root.winfo_fpixels("1i") / 96
         self.page, self.period, self.day, self.viewed = "mapping", "session", None, None
         self.span, self.chart = "session", None  # onglet Currency : période, et graphe ouvert (nom, ou "" pour la valeur)
-        self.wide = False  # toutes les currency et tous les mouvements affichés
+        self.wide = False  # tous les mouvements affichés, en entier
         self.part = PARTS[0]  # sous-onglet de Paramètres
         self.days = DAYS   # jours affichés dans l'historique
         self.message = ("", DIM)
@@ -180,6 +181,7 @@ class App:
         for option, color in (("background", CARD), ("foreground", TEXT), ("selectBackground", LINE),
                               ("selectForeground", TEXT)):
             root.option_add(f"*TCombobox*Listbox.{option}", color)
+        self.make_list()
 
         if not self.store.get("log"):
             self.save(log=gamelog.find())
@@ -502,8 +504,8 @@ class App:
             self.tags.show(place, "Prix à l'unité" if unit else f"Onglet : {total}" + (
                 f" · {plural(unread, 'pile')} non lue{'s' if unread > 1 else ''}" if unread else ""), tags)
 
-    def receive(self, at, total, piles, cells):
-        """Enregistrer ce qu'un appui a permis de lire : XP, loot, currency."""
+    def receive(self, at, total, piles, cells, gold):
+        """Enregistrer ce qu'un appui a permis de lire : XP, loot, currency, or."""
         character = self.tracker.state["character"]
         read, problems, self.last = [], [], []
         if not character:
@@ -530,6 +532,10 @@ class App:
                 if isinstance(cells, list):
                     self.record_currency(character, at, cells, piles)
                     read.append("currency")
+                if isinstance(gold, int):
+                    row = self.store.db.execute("INSERT INTO golds(league,at,count) VALUES(?,?,?)",
+                                                (self.character(character)["league"], at, gold)).lastrowid
+                    self.last.append(lambda: self.store.db.execute("DELETE FROM golds WHERE id=?", (row,)))
             if isinstance(cells, Exception):
                 problems.append(f"Currency : {cells}")
             missing = sum(pile.count is None for pile in kept)
@@ -610,8 +616,11 @@ class App:
     # -- Dessin ---------------------------------------------------------------
 
     def scroll(self, event):
-        if self.canvas.bbox("all") and self.canvas.bbox("all")[3] > self.canvas.winfo_height():
-            self.canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+        way = -1 if event.delta > 0 else 1
+        if event.widget is self.listed and self.listed.yview()[way > 0] != (way > 0):  # elle peut encore défiler
+            self.listed.yview_scroll(way, "units")
+        elif self.canvas.bbox("all") and self.canvas.bbox("all")[3] > self.canvas.winfo_height():
+            self.canvas.yview_scroll(way, "units")
 
     def text(self, x, y, text, size=10, color=TEXT, bold=False, anchor="nw", click=None, width=0):
         item = self.canvas.create_text(self.px(x), self.px(y), text=text, fill=color, anchor=anchor,
@@ -662,10 +671,12 @@ class App:
 
     def draw(self):
         self.stale, self.drawn = False, time.time()
-        self.canvas.delete("all")
+        self.canvas.delete("!kept")
+        self.listing = False
         self.width = max(400, self.canvas.winfo_width() / self.scale) - 40  # largeur utile, marges de 20
         self.canvas.create_image(self.px(18), self.px(11), image=self.images["logo"], anchor="nw")
         bottom = self.draw_loading() if self.loading else self.draw_page()
+        self.canvas.itemconfigure("kept", state="normal" if self.listing else "hidden")
         self.reach(bottom)
 
     def reach(self, bottom):
@@ -912,10 +923,45 @@ class App:
 
     # -- Currency -------------------------------------------------------------
 
+    def make_list(self):
+        """Liste des currency et champ de recherche, gardés d'un affichage à l'autre pour ne pas couper la frappe."""
+        self.listing = False  # affichés en ce moment
+        self.listed = tk.Canvas(self.canvas, bg=BG, highlightthickness=0, yscrollincrement=self.px(23))
+        style = ttk.Style(self.root)
+        style.configure("List.Vertical.TScrollbar", background=EDGE, troughcolor=BG, bordercolor=BG, lightcolor=EDGE,
+                        darkcolor=EDGE, arrowsize=self.px(10), relief="flat")
+        style.layout("List.Vertical.TScrollbar", [("Vertical.Scrollbar.trough", {"sticky": "ns", "children": [
+            ("Vertical.Scrollbar.thumb", {"expand": "1", "sticky": "nswe"})]})])
+        style.map("List.Vertical.TScrollbar", background=[("disabled", BG), ("active", DIM)],
+                  lightcolor=[("disabled", BG)], darkcolor=[("disabled", BG)])
+        self.slide = ttk.Scrollbar(self.canvas, command=self.listed.yview, style="List.Vertical.TScrollbar")
+        self.listed.configure(yscrollcommand=self.slide.set)
+        self.sought = tk.StringVar()
+        self.search = tk.Entry(self.canvas, textvariable=self.sought, bg=CARD, fg=TEXT, insertbackground=TEXT, relief="flat",
+                               bd=0, highlightthickness=0, font=(FONT, -self.px(13)))
+        hint = tk.Label(self.search, text="Rechercher", bg=CARD, fg=DIM, bd=0, padx=0, pady=0, font=(FONT, -self.px(13)),
+                        cursor="xterm")
+        hint.place(x=0, rely=.5, anchor="w")
+        hint.bind("<Button-1>", lambda _: self.search.focus_set())
+        self.search.bind("<Escape>", lambda _: self.sought.set(""))
+
+        def seek(*_):
+            if self.sought.get():
+                hint.place_forget()
+            else:
+                hint.place(x=0, rely=.5, anchor="w")
+            self.listed.yview_moveto(0)
+            self.draw_list()
+        self.sought.trace_add("write", seek)
+        self.windows = [self.canvas.create_window(0, 0, window=widget, anchor="nw", state="hidden", tags="kept")
+                        for widget in (self.listed, self.slide, self.search)]
+
     def draw_currency(self, character):
         stocks, now, right = currency.history(self.store, character["league"]), self.now(), 20 + self.width
+        gold = currency.gold(self.store, character["league"])
         if not stocks:
-            item = self.text(20, 100, f"Ouvre l'onglet currency de ton stash avec ton inventaire, puis appuie sur "
+            y = self.draw_gold(gold, 98) if gold else 98
+            item = self.text(20, y + 2, f"Ouvre l'onglet currency de ton stash avec ton inventaire, puis appuie sur "
                              f"{self.key('hotkey').name} : tes currency s'afficheront ici. En survolant la barre d'XP, "
                              "le même appui relève aussi l'XP.", 11, DIM, width=self.width)
             return self.canvas.bbox(item)[3] / self.scale
@@ -935,30 +981,26 @@ class App:
             form = prices.signed if signed else prices.amount
             self.text(x, y + 8, label, 9, DIM, click=click)
             self.text(x, y + 24, "—" if chaos is None else form(prices.divines(chaos), "div"), 16, color, True, click=click)
-            self.text(x, y + 52, "" if chaos is None else form(chaos, "chaos"), 9, DIM, click=click)
+            self.text(x, y + 52, "" if chaos is None else form(chaos, "chaos") + ("" if signed else
+                      f" · lu le {datetime.fromtimestamp(stocks[-1].at):%d/%m à %H:%M}"), 9, DIM, click=click)
         y += 82
         if self.chart == "":
             y = self.draw_chart(currency.course(stocks, "", start), y, lambda value: prices.amount(value, "div"))
 
-        self.text(20, y + 4, "Mes currency", 11, TEXT, True)
-        self.text(right, y + 6, f"Relevé du {datetime.fromtimestamp(stocks[-1].at):%d/%m à %H:%M}", 9, DIM, anchor="ne")
-        y += 32
+        title = self.text(20, y + 7, "Mes currency", 11, TEXT, True)
+        left = self.canvas.bbox(title)[2] / self.scale + 16
+        wide = min(right - left, 260)
+        self.box(left, y + 2, wide, 30)
+        self.held = rows, stocks, currency.since(gold, start), start
+        self.draw_list()
+        high = LISTED * 46
+        for item, (x, top, w, h) in zip(self.windows, ((0, y + 40, right + 2, high), (right + 6, y + 40, 8, high - 4),
+                                                       (left + 10, y + 7, wide - 20, 20))):
+            self.canvas.coords(item, self.px(x), self.px(top))
+            self.canvas.itemconfigure(item, width=self.px(w), height=self.px(h))
+        self.listing = True
+        y += 40 + high
         moves = currency.moves(stocks, start)
-        for name, inside, bag, gap, sure, value in rows if self.wide else rows[:ROWS]:
-            click = lambda name=name: self.open_chart(name)
-            here = name == self.chart
-            self.box(20, y, self.width, 42, outline=GREEN if here else LINE, click=click)
-            self.picture(28, y + 5, self.icon(loot.Pile(name, name, b"", None)), click)
-            self.text(70, y + 5 if bag else y + 12, name, 10, click=click)
-            if bag:
-                self.text(70, y + 23, f"{inside} dans le stash + {bag} sur toi", 8, DIM, click=click)
-            self.text(right - 128, y + 11, f"{inside + bag}" + ("" if sure else " ?"), 11, TEXT if sure else GOLD, True, "ne", click)
-            self.text(right - 84, y + 12, f"{gap:+}".replace("-", "−") if gap else "", 10, GREEN if gap > 0 else RED, anchor="ne",
-                      click=click)
-            self.text(right - 12, y + 12, "—" if value is None else prices.short(value), 10, GOLD, anchor="ne", click=click)
-            y += 46
-            if here:
-                y = self.draw_chart(currency.course(stocks, name, start), y, lambda value: f"{value:g}")
         if not all(row[4] for row in rows):
             item = self.text(20, y, "« ? » : quantité illisible au dernier relevé, la précédente est gardée.", 9, DIM, width=self.width)
             y = self.canvas.bbox(item)[3] / self.scale + 6
@@ -972,27 +1014,81 @@ class App:
             when = datetime.fromtimestamp(stock.at)
             self.text(20, y + 7, f"{when:%H:%M}" if self.span != "all" else f"{when:%d/%m}", 10, DIM)
             self.text(right, y + 7, prices.gap(stock.gain * chaos["Divine Orb"]), 10, GREEN if stock.gain > 0 else RED, anchor="ne")
-            named = [f"{gap:+}\u00a0{name}".replace("-", "−", 1) + (f" ({prices.gap(gap * chaos[name])})".replace(" ", "\u00a0") if name in chaos else "")
+            named = [f"{gap:+}\u00a0{name}".replace("-", "−", 1) + (
+                f" ({prices.gap(gap * chaos[name])})".replace(" ", "\u00a0") if name in chaos else "")
                      for name, gap in gaps.items()]
             if len(named) > 4 and not self.wide:
-                named[3:] = [f"{len(named) - 3} autres"]
+                named[3:] = [f"{len(named) - 3}\u00a0autres"]
             item = self.text(64, y + 7, ", ".join(named), 10, width=self.width - 130)
             y = self.canvas.bbox(item)[3] / self.scale + 8
         if not moves:
             self.text(20, y, "Aucun sur cette période. Il faut deux relevés pour les voir.", 10, DIM)
             y += 24
-        if len(rows) > ROWS or len(moves) > ROWS or any(len(gaps) > 4 for _, gaps in moves):
+        if len(moves) > ROWS or any(len(gaps) > 4 for _, gaps in moves):
             def toggle():
                 self.wide = not self.wide
                 self.draw()
-            self.button(20, y + 8, self.width, "Réduire" if self.wide else "Tout afficher", toggle)
+            self.button(20, y + 8, self.width, "Réduire" if self.wide else "Tous les mouvements", toggle)
             y += 44
         return y
+
+    def draw_list(self):
+        """L'or puis chaque currency, de la plus chère à la moins chère, ou seulement celles recherchées."""
+        rows, stocks, gold, start = self.held
+        words, right = self.sought.get().lower().split(), 20 + self.width
+        found = lambda name: all(word in name.lower() for word in words)
+        page, self.canvas, y, self.shown = self.canvas, self.listed, 0, None
+        self.canvas.delete("all")
+        if gold and found("Or"):
+            y = self.draw_gold(gold, y)
+        for name, inside, bag, gap, sure, value in rows:
+            if not found(name):
+                continue
+            click = lambda name=name: self.open_chart(name)
+            here, top = name == self.chart, y
+            self.box(20, y, self.width, 42, outline=GREEN if here else LINE, click=click)
+            self.picture(28, y + 5, self.icon(loot.Pile(name, name, b"", None)), click)
+            self.text(70, y + 5 if bag else y + 12, name, 10, click=click)
+            if bag:
+                self.text(70, y + 23, f"{inside} dans le stash + {bag} sur toi", 8, DIM, click=click)
+            self.text(right - 128, y + 11, f"{inside + bag}" + ("" if sure else " ?"), 11, TEXT if sure else GOLD, True, "ne", click)
+            self.text(right - 84, y + 12, f"{gap:+}".replace("-", "−") if gap else "", 10, GREEN if gap > 0 else RED, anchor="ne",
+                      click=click)
+            self.text(right - 12, y + 12, "—" if value is None else prices.short(value), 10, GOLD, anchor="ne", click=click)
+            y += 46
+            if here:
+                y = self.draw_chart(currency.course(stocks, name, start), y, lambda value: f"{value:g}")
+                self.shown = top, y
+        if not y:
+            self.text(20, 8, "Aucune currency à ce nom.", 10, DIM)
+        self.canvas.configure(scrollregion=(0, 0, 1, self.px(max(y, 46))))
+        self.canvas = page
+
+    def draw_gold(self, points, y):
+        """L'or du joueur et son évolution. Renvoie le bas de la ligne, ou de son graphe s'il est ouvert."""
+        click, right, count = lambda: self.open_chart("Or"), 20 + self.width, points[-1][1]
+        whole = lambda value: f"{value:,}".replace(",", " ").replace("-", "−")
+        self.box(20, y, self.width, 42, outline=GREEN if self.chart == "Or" else LINE, click=click)
+        for radius, color in ((11, "#8a6a1f"), (9, GOLD), (5, "#d9a92f")):
+            self.clickable(self.canvas.create_oval(*map(self.px, (44 - radius, y + 21 - radius, 44 + radius, y + 21 + radius)),
+                                                   fill=color, width=0), click)
+        self.text(70, y + 12, "Or", 10, click=click)
+        gap = count - points[0][1]
+        self.text(right - 128, y + 11, whole(count), 11, TEXT, True, "ne", click)
+        if gap:
+            self.text(right - 12, y + 12, ("+" if gap > 0 else "") + whole(gap), 10, GREEN if gap > 0 else RED, anchor="ne", click=click)
+        y += 46
+        return self.draw_chart(points, y, amount) if self.chart == "Or" else y
 
     def open_chart(self, name):
         """Un deuxième clic referme le graphe."""
         self.chart = None if name == self.chart else name
         self.draw()
+        if self.chart and self.shown:  # faire défiler la liste juste assez pour voir le graphe
+            top, bottom = map(self.px, self.shown)
+            whole, high, seen = self.listed.bbox("all")[3], self.px(LISTED * 46), self.listed.canvasy(0)
+            if bottom > seen + high:
+                self.listed.yview_moveto(min(bottom - high + self.px(23), top) / whole)
 
     def draw_chart(self, points, y, form):
         """Petit graphe en marches : une quantité ne change que d'un relevé à l'autre."""
