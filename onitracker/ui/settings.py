@@ -6,7 +6,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, ttk
 
-from .. import __version__, capture, game, inventory, loot, prices, sound, updates
+from .. import __version__, capture, game, inventory, loot, prices, sound, stash, updates
 from .alerts import REMINDER, REMINDERS, SHOT, SHUTTER
 from .form import Form
 from .tab import Tab
@@ -73,8 +73,8 @@ class Panel(Form):
         self.ask(card, "hotkey")
         steps = tk.Frame(card, bg=CARD)
         steps.pack(fill="x", pady=(self.px(12), self.px(6)))
-        for number, step in enumerate(("En jeu, ouvre ton inventaire.", "Survole la barre d'XP.",
-                                       "Pour suivre tes currency, ouvre aussi leur onglet du stash.", "Appuie sur la touche."), 1):
+        tab = ["Pour suivre tes currency, ouvre aussi leur onglet du stash."] if stash.layouts() else []
+        for number, step in enumerate(("En jeu, ouvre ton inventaire.", "Survole la barre d'XP.", *tab, "Appuie sur la touche."), 1):
             row = tk.Frame(steps, bg=CARD)
             row.pack(anchor="w", pady=self.px(2))
             side = self.px(20)
@@ -114,6 +114,8 @@ class Panel(Form):
         self.shot = {way: self.switch(card, label, way in chosen, self.change_shot) for way, label in SHOT.items()}
         self.sounds(card, SHUTTER)
 
+        if not stash.layouts():
+            return
         card = self.card("Prix des objets du stash")
         self.ask(card, "price_key")
         self.note("En jeu, ouvre un onglet du stash et appuie sur la touche : le prix de chaque objet s'affiche dessus, "

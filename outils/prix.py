@@ -1,22 +1,37 @@
-"""Relever les prix de poe.ninja et refaire prix.txt : .github/workflows/prix.yml le lance toutes les heures.
+"""Relever les prix de poe.ninja pour un des deux jeux : .github/workflows/prix.yml le lance toutes les heures.
 
-    python outils/prix.py
+    python outils/prix.py poe1
 
 Une partie par ligue, séparées par une ligne vide, la ligue softcore en cours d'abord. Première ligne : heure du relevé
 (UTC, en secondes), ligue. Ensuite : nom de l'objet, prix en Chaos Orbs.
 """
 
 import json
+import sys
 import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import NamedTuple
 
-FILE = Path("prix.txt")
-API = "https://poe.ninja/poe2/api/economy/"
 CONTACT = "OniTracker (contact: https://github.com/CptOnill/OniTracker)"
-KINDS = ("Currency Fragments Abyss UncutGems LineageSupportGems Essences SoulCores Idols Runes Ritual "
-         "Expedition Delirium Breach Verisium Forgemarks").split()
+
+
+class Game(NamedTuple):
+    api: str    # échanges du jeu sur poe.ninja
+    file: Path  # prix publiés sur la branche « prix »
+    kinds: str  # catégories de poe.ninja
+
+
+GAMES = {
+    # Sans DivinationCard : dans l'inventaire toutes les cartes ont la même icône, OniTracker ne peut pas les distinguer.
+    "poe1": Game("https://poe.ninja/poe1/api/economy/", Path("prix-poe1.txt"),
+                 "Currency Fragment Runegraft AllflameEmber Tattoo Omen DjinnCoin Ducat EnshroudingCrystal Artifact Oil "
+                 "DeliriumOrb Scarab Astrolabe Thread Fossil Resonator Essence"),
+    "poe2": Game("https://poe.ninja/poe2/api/economy/", Path("prix.txt"),
+                 "Currency Fragments Abyss UncutGems LineageSupportGems Essences SoulCores Idols Runes Ritual "
+                 "Expedition Delirium Breach Verisium Forgemarks"),
+}
 
 
 def fetch(url):
@@ -24,21 +39,21 @@ def fetch(url):
         return answer.read().decode("utf-8")
 
 
-def leagues():
-    return [league["id"] for league in json.loads(fetch(API + "leagues"))]
+def leagues(game):
+    return [league["id"] for league in json.loads(fetch(game.api + "leagues"))]
 
 
-def overview(league, kind):
-    """Échanges d'une catégorie d'objets, une demande par seconde au plus."""
-    time.sleep(1)
-    return json.loads(fetch(f"{API}exchange/current/overview?" + urllib.parse.urlencode({"league": league, "type": kind})))
+def overviews(game, league):
+    """(catégorie, ses échanges), une demande par seconde au plus."""
+    for kind in game.kinds.split():
+        time.sleep(1)
+        yield kind, json.loads(fetch(f"{game.api}exchange/current/overview?" + urllib.parse.urlencode({"league": league, "type": kind})))
 
 
-def prices_in(league):
+def prices_in(game, league):
     """Prix de chaque objet en Chaos Orbs. Vide si personne n'échange dans cette ligue, ou pas contre des Chaos Orbs."""
     prices = {"Chaos Orb": 1}
-    for kind in KINDS:
-        data = overview(league, kind)
+    for kind, data in overviews(game, league):
         core = data["core"]
         chaos = 1 if core["primary"] == "chaos" else core["rates"].get("chaos")
         if not chaos or kind == "Currency" and not data["lines"]:
@@ -52,18 +67,19 @@ def prices_in(league):
     return prices
 
 
-def main():
+def main(game):
     at, parts = int(time.time()), []
-    before = {part.split("\n")[0].split("\t")[1]: part for part in FILE.read_text(encoding="utf-8").strip().split("\n\n")}
-    for league in leagues():
-        prices = prices_in(league)
+    text = game.file.read_text(encoding="utf-8") if game.file.exists() else ""
+    before = {part.split("\n")[0].split("\t")[1]: part for part in text.strip().split("\n\n") if part}
+    for league in leagues(game):
+        prices = prices_in(game, league)
         if "Divine Orb" in prices:
             parts.append("\n".join([f"{at}\t{league}", *(f"{name}\t{price:.6f}" for name, price in sorted(prices.items()))]))
         elif league in before:
             parts.append(before[league])  # sans elle, OniTracker prendrait les prix d'une autre ligue
     assert parts  # sans aucun prix, garder le fichier précédent
-    FILE.write_text("\n\n".join(parts) + "\n", encoding="utf-8", newline="\n")
+    game.file.write_text("\n\n".join(parts) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
-    main()
+    main(GAMES[sys.argv[1]])

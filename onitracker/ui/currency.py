@@ -5,7 +5,7 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import ttk
 
-from .. import currency, loot, prices, stats
+from .. import currency, game, loot, prices, stash, stats
 from .tab import Tab
 from .texts import amount
 from .widgets import BG, CARD, DIM, EDGE, FONT, GOLD, GREEN, LINE, RED, TEXT, Page
@@ -59,9 +59,12 @@ class Currency(Tab):
         stocks, gold = currency.history(self.store, character["league"]), currency.gold(self.store, character["league"])
         if not stocks:
             y = self.draw_gold(page, gold, 98) if gold else 98
-            item = page.text(20, y + 2, f"Ouvre l'onglet currency de ton stash avec ton inventaire, puis appuie sur "
-                             f"{self.app.key('hotkey').name} : tes currency s'afficheront ici. En survolant la barre d'XP, "
-                             "le même appui relève aussi l'XP.", 11, DIM, width=page.width)
+            key = self.app.key("hotkey").name
+            item = page.text(20, y + 2, f"Ouvre l'onglet currency de ton stash avec ton inventaire, puis appuie sur {key} : tes "
+                             "currency s'afficheront ici. En survolant la barre d'XP, le même appui relève aussi l'XP."
+                             if stash.layouts() else
+                             f"Ouvre ton inventaire puis appuie sur {key} pour relever ton or. Le stash et le PnL de "
+                             f"{game.played.TITLE} viendront quand GGG rouvrira l'accès à son API.", 11, DIM, width=page.width)
             return page.under(item)
         page.choices(98, self.span, lambda span: self.change(span=span), session="Session", today="Aujourd'hui",
                      all="Depuis le début")

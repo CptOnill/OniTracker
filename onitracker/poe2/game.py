@@ -5,6 +5,7 @@ import re
 TITLE = "Path of Exile 2"  # titre de la fenêtre du jeu, et nom de son dossier
 SUFFIX = ""  # ajouté au nom de ses fichiers dans le dossier des données et sur la branche « prix »
 GOLD = 0.574, 0.808, 0.0675, 0.017  # quantité d'or, en part de la hauteur du jeu : distance au bord droit, haut, largeur et hauteur
+HARDCORE = "HC "  # début du nom des ligues hardcore chez GGG
 TIERS = {0: "", 2: "Greater ", 3: "Perfect "}  # « II » et « III » en bas à droite de la case d'un objet
 EXAMPLE = ("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25)  # loot montré en exemple dans Paramètres
 

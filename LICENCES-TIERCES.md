@@ -16,6 +16,9 @@ Emblèmes de classe (`assets/classes-*.png`) : icônes de [game-icons.net](https
 | Monk | [lotus](https://game-icons.net/1x1/lorc/lotus.html) | [Lorc](http://lorcblog.blogspot.com) |
 | Mercenary | [crossbow](https://game-icons.net/1x1/carl-olsen/crossbow.html) | [Carl Olsen](https://twitter.com/unstoppableCarl) |
 | Druid | [wolf-head](https://game-icons.net/1x1/lorc/wolf-head.html) | [Lorc](http://lorcblog.blogspot.com) |
+| Marauder | [battle-axe](https://game-icons.net/1x1/lorc/battle-axe.html) | [Lorc](http://lorcblog.blogspot.com) |
+| Templar | [templar-shield](https://game-icons.net/1x1/delapouite/templar-shield.html) | [Delapouite](https://delapouite.com) |
+| Scion | [queen-crown](https://game-icons.net/1x1/lorc/queen-crown.html) | [Lorc](http://lorcblog.blogspot.com) |
 | Classe inconnue | [visored-helm](https://game-icons.net/1x1/lorc/visored-helm.html) | [Lorc](http://lorcblog.blogspot.com) |
 
 ## Exiled Exchange 2

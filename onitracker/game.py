@@ -7,10 +7,11 @@ s'adresse à played, sans savoir lequel c'est.
 from bisect import bisect_right
 from pathlib import Path
 
+from .poe1 import game as poe1
 from .poe2 import game as poe2
 
-GAMES = {"poe2": poe2}
-played = None  # module du jeu suivi, choisi au lancement
+GAMES = {"poe1": poe1, "poe2": poe2}
+played = None  # module du jeu suivi, choisi à l'ouverture de la fenêtre
 
 # XP totale nécessaire pour chaque niveau, du 1 au 100. Source : poe2db.tw/us/Experience.
 EXPERIENCE = [int(value) for value in """
@@ -30,15 +31,20 @@ def choose(name):
     played = GAMES[name]
 
 
+def other():
+    """Nom, dans GAMES, du jeu qui n'est pas suivi."""
+    return next(name for name, one in GAMES.items() if one is not played)
+
+
 def file(name):
     """Fichier livré avec le jeu suivi."""
     return Path(played.__file__).with_name(name)
 
 
-def own(name):
-    """Nom d'un fichier de données du jeu suivi : chaque jeu a les siens."""
+def own(name, one=None):
+    """Nom d'un fichier de données du jeu suivi, ou de one : chaque jeu a les siens."""
     path = Path(name)
-    return f"{path.stem}{played.SUFFIX}{path.suffix}"
+    return f"{path.stem}{(one or played).SUFFIX}{path.suffix}"
 
 
 def level_of(total):
@@ -52,5 +58,5 @@ def next_level(total):
 
 
 def base_class(title):
-    """Classe de base d'un titre lu dans le journal : Lich ou Liche donne Witch."""
-    return next((base for base, titles in played.CLASSES.items() if title == base or title in titles), None)
+    """Classe de base d'un titre lu dans le journal d'un des deux jeux : Lich ou Liche donne Witch."""
+    return next((base for one in GAMES.values() for base, titles in one.CLASSES.items() if title == base or title in titles), None)

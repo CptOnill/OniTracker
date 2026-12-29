@@ -752,10 +752,9 @@ class Currency(unittest.TestCase):
         self.addCleanup(self.store.db.close)
         self.value, self.league = 1, "Ligue"  # valeur du Chaos Orb, ligue des prix
         source = lambda: [prices.Prices(0, self.league, {"Divine Orb": 20, "Chaos Orb": self.value})]
-        for target, name, value in ((prices, "leagues", source), (stash, "tracked", lambda: ["Divine Orb", "Chaos Orb"])):
-            patch = mock.patch.object(target, name, value)
-            patch.start()
-            self.addCleanup(patch.stop)
+        patch = mock.patch.object(prices, "leagues", source)
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def take(self, at, divine, chaos, *bag, league="Ligue"):
         cells = [stash.Cell(stash.Place(0, 0, 0, 0, name), count) for name, count in
@@ -1137,8 +1136,8 @@ class ReadingStash(unittest.TestCase):
         known = {name for name, _ in names.catalog()}
         for places in stash.layouts().values():
             self.assertLessEqual({place.name for place in places}, known)
-        self.assertEqual(len(stash.tracked()), 37)
-        self.assertEqual(len(set(stash.tracked())), 37)
+        currency = [place.name for place in stash.layouts()["currency"]]
+        self.assertEqual((len(currency), len(set(currency))), (37, 37))
 
     def test_an_empty_cell_is_zero_and_an_unread_one_is_unknown(self):
         reader()
@@ -1216,12 +1215,13 @@ class Relay(unittest.TestCase):
             lines = [] if "Hardcore" in url else [{"id": "divine", "primaryValue": 40}]
             return json.dumps({"core": {"primary": "exalted", "rates": rates}, "lines": lines,
                                "items": [{"id": "divine", "name": "Divine Orb"}]})
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(prix, "FILE", Path(folder) / "prix.txt"), \
-                mock.patch.object(prix, "fetch", answer), mock.patch.object(prix.time, "sleep"):
-            prix.FILE.write_text("5\tNeuve\nDivine Orb\t70\n\n5\tStandard\nDivine Orb\t30\n\n5\tFinie\nDivine Orb\t9\n",
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(prix, "fetch", answer), \
+                mock.patch.object(prix.time, "sleep"):
+            one = prix.GAMES["poe2"]._replace(file=Path(folder) / "prix.txt")
+            one.file.write_text("5\tNeuve\nDivine Orb\t70\n\n5\tStandard\nDivine Orb\t30\n\n5\tFinie\nDivine Orb\t9\n",
                                  encoding="utf-8")
-            prix.main()
-            new, standard = prices.parse(prix.FILE.read_text(encoding="utf-8"))
+            prix.main(one)
+            new, standard = prices.parse(one.file.read_text(encoding="utf-8"))
         self.assertEqual((new.league, new.chaos), ("Neuve", {"Chaos Orb": 1, "Divine Orb": 80}))
         self.assertGreater(new.at, 5)
         self.assertEqual(standard, prices.Prices(5, "Standard", {"Divine Orb": 30}))

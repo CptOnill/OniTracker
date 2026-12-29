@@ -1,12 +1,15 @@
-"""Base SQLite locale."""
+"""Base SQLite locale : une par jeu, et les réglages communs dans celle nommée shared."""
 
 import json
 import sqlite3
 
 from .game import level_of
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+# Réglages propres à chaque jeu. Les autres (touches, sons, rappels, fenêtre...) valent pour les deux.
+OWN = {"dismissed", "found", "history", "ignored", "league", "log", "reduced", "tracker", "unknown"}
+SETTINGS = "settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+SCHEMA = f"""
+CREATE TABLE IF NOT EXISTS {SETTINGS};
 CREATE TABLE IF NOT EXISTS characters(
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, league TEXT NOT NULL, title TEXT,
     UNIQUE(name, league));
@@ -64,14 +67,24 @@ PRAGMA user_version=8;
 """
 
 
+SHARED = "onitracker.db"  # base qui garde aussi les réglages communs aux deux jeux
+
+
 class Store:
-    def __init__(self, path):
-        self.db = sqlite3.connect(path)
+    def __init__(self, path, shared=None):
+        self.db, self.shared = sqlite3.connect(path), "main"
         self.db.row_factory = sqlite3.Row
         self.db.create_function("level_of", 1, level_of)
         self.db.executescript(SCHEMA)
         if not self.row("SELECT 1 FROM pragma_table_info('stocks') WHERE name='prices'"):  # base d'avant la beta.45
             self.db.execute("ALTER TABLE stocks ADD prices TEXT")
+        if shared and shared != path:
+            self.shared = "shared"
+            self.db.execute("ATTACH ? AS shared", (str(shared),))
+            self.db.execute(f"CREATE TABLE IF NOT EXISTS shared.{SETTINGS}")
+
+    def table(self, key):
+        return f"{'main' if key in OWN else self.shared}.settings"
 
     def rows(self, sql, *args):
         return self.db.execute(sql, args).fetchall()
@@ -80,8 +93,8 @@ class Store:
         return self.db.execute(sql, args).fetchone()
 
     def get(self, key, default=None):
-        row = self.row("SELECT value FROM settings WHERE key=?", key)
+        row = self.row(f"SELECT value FROM {self.table(key)} WHERE key=?", key)
         return json.loads(row["value"]) if row else default
 
     def set(self, key, value):
-        self.db.execute("REPLACE INTO settings VALUES(?,?)", (key, json.dumps(value)))
+        self.db.execute(f"REPLACE INTO {self.table(key)} VALUES(?,?)", (key, json.dumps(value)))

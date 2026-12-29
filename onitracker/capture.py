@@ -95,6 +95,11 @@ def on_screen(place):
     return bool(user.MonitorFromRect(ctypes.byref(wintypes.RECT(x, y, x + width, y + 30)), 0))
 
 
+def open_games():
+    """Noms, dans GAMES, des jeux dont la fenêtre est ouverte."""
+    return [name for name, one in game.GAMES.items() if user.FindWindowW(None, one.TITLE)]
+
+
 def game_running():
     return bool(user.FindWindowW(None, game.played.TITLE))
 

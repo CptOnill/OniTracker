@@ -1,10 +1,13 @@
-"""Refaire onitracker/poe2/noms.txt, à chaque ligue ou quand la branche « prix » signale des objets manquants.
+"""Refaire la liste d'objets d'un des deux jeux, à chaque ligue ou quand la branche « prix » signale des objets manquants.
 
-    python outils/objets.py
+    python outils/objets.py poe1
 
-Une ligne par objet : nom, adresse de l'icône, puis sa taille en cases s'il se compte à l'unité (le jeu n'affiche
-alors pas de quantité). Un objet est retenu s'il s'échange sur poe.ninja ou s'il était déjà dans la liste : les données
-du jeu contiennent aussi des objets de Path of Exile 1 et d'anciennes ligues.
+Une ligne par objet dans onitracker/poe1/noms.txt : nom, adresse de l'icône, puis sa taille en cases s'il se compte à
+l'unité (le jeu n'affiche alors pas de quantité). Un objet est retenu s'il s'échange sur poe.ninja ou s'il était déjà
+dans la liste : les données des jeux contiennent aussi des objets d'anciennes ligues.
+
+Ajoutés à la main, car ils ne s'échangent pas : Djinn Barya, qui s'obtient en map ; Greatwood II, gemme ordinaire à
+l'image de Cirel's Cultivation, pour ne pas les confondre ; Divination Card, l'icône commune à toutes les cartes.
 """
 
 import json
@@ -12,34 +15,30 @@ import sys
 import urllib.parse
 from pathlib import Path
 
-from prix import KINDS, fetch, leagues, overview
+from prix import GAMES, fetch, leagues, overviews
 
-NAMES = Path(__file__).parents[1] / "onitracker" / "poe2" / "noms.txt"
-GAME = "https://repoe-fork.github.io/poe2/"  # données et images extraites du jeu
-ICONS = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/dataParser/output/en/items.ndjson"
-EXTRA = {"Djinn Barya",   # s'obtient en map, mais ne s'échange pas
-         "Greatwood II"}  # gemme ordinaire à l'image de Cirel's Cultivation : évite de les confondre
+DATA = {"poe1": "https://repoe-fork.github.io/", "poe2": "https://repoe-fork.github.io/poe2/"}  # données et images extraites des jeux
+POECDN = "https://web.poecdn.com"
+ICONS = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/dataParser/output/en/items.ndjson"  # poe2 : poe.ninja n'y donne pas l'adresse de GGG
 
 
-def traded():
-    """Noms des objets échangés dans la ligue en cours, la première de poe.ninja."""
-    league = leagues()[0]
-    return {item["name"] for kind in KINDS for item in overview(league, kind)["items"]}
-
-
-def main():
-    known = dict(line.split("\t")[:2] for line in NAMES.read_text(encoding="utf-8").splitlines())
-    official = {item["refName"]: item["icon"] for item in map(json.loads, fetch(ICONS).splitlines())
-                if "web.poecdn.com" in item.get("icon", "")}
+def main(name):
+    names, data = Path(__file__).parents[1] / "onitracker" / name / "noms.txt", DATA[name]
+    known = dict(line.split("\t")[:2] for line in names.read_text(encoding="utf-8").splitlines())
+    # Objets échangés dans la ligue en cours, la première de poe.ninja.
+    traded = {item["name"]: POECDN + item["image"] for _, found in overviews(GAMES[name], leagues(GAMES[name])[0])
+              for item in found["items"]}
+    official = traded if name == "poe1" else {item["refName"]: item["icon"] for item in map(json.loads, fetch(ICONS).splitlines())
+                                              if POECDN in item.get("icon", "")}
     game = {}
-    for item in json.loads(fetch(GAME + "base_items.min.json")).values():
+    for item in json.loads(fetch(data + "base_items.min.json")).values():
         # Un même nom peut désigner aussi un objet de quête : garder celui qui s'empile ou s'échange.
         if item["name"] not in game or game[item["name"]]["item_class"] == "QuestItem":
             game[item["name"]] = item
     lines, icons = [], {}
-    for name in sorted(known.keys() | traded() | EXTRA):
+    for name in sorted(known.keys() | traded.keys()):
         item = game.get(name)
-        art = item and GAME + urllib.parse.quote(item["visual_identity"]["dds_file"].replace(".dds", ".png"))
+        art = item and data + urllib.parse.quote(item["visual_identity"]["dds_file"].replace(".dds", ".png"))
         # Même image dans le jeu, même adresse : OniTracker sait alors qu'il ne peut pas les distinguer.
         icon = icons.setdefault(art, known.get(name) or official.get(name) or art) if art else known.get(name)
         if not icon:
@@ -48,9 +47,9 @@ def main():
         alone = item and item["properties"].get("stack_size", 1) == 1
         size = [f"{item['inventory_width']}x{item['inventory_height']}"] if alone else []
         lines.append("\t".join([name, icon, *size]) + "\n")
-    NAMES.write_text("".join(lines), encoding="utf-8", newline="\n")
+    names.write_text("".join(lines), encoding="utf-8", newline="\n")
     print(len(lines), "objets,", len(lines) - len(known), "de plus")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1])

@@ -5,9 +5,10 @@ import sys
 import tkinter as tk
 from tkinter import messagebox
 
-from . import game, updates
+from . import capture, updates
 from .ocr import DATA
 from .ui.app import App
+from .ui.launch import first
 from .ui.widgets import ASSETS
 
 
@@ -26,9 +27,13 @@ def main():
     root.report_callback_exception = lambda _, error, trace: show(root, error, trace)
     sys.setswitchinterval(.0005)  # la fenêtre reprend vite la main pendant la relecture du passé
     DATA.mkdir(parents=True, exist_ok=True)
-    game.choose("poe2")
-    app = App(root, DATA)
+    app = App(root, DATA, first(DATA, capture.open_games()))
+    app.place()
     root.mainloop()
+    while app.following:  # l'autre jeu : la même fenêtre, avec ses propres données
+        app.leave()
+        app = App(root, DATA, app.following)
+        root.mainloop()
     if app.news.setup:
         kernel.CloseHandle(opened)  # l'installeur refuse de remplacer un OniTracker ouvert
         updates.install(app.news.setup)

@@ -7,7 +7,7 @@ from collections import Counter
 from itertools import accumulate
 from typing import NamedTuple
 
-from . import prices, stash
+from . import prices
 
 
 class Stock(NamedTuple):
@@ -128,10 +128,8 @@ def rows(stocks, start):
     """[(nom, stash, sac, écart depuis start, lu au dernier relevé, valeur en chaos ou None)], les plus chers d'abord."""
     chaos, result = prices.current().chaos, []
     held = states(stocks)[-1]
-    for name in stash.tracked():
-        if name in held:
-            inside, bag = held[name]
-            first = course(stocks, name, start)[0][1]
-            value = chaos[name] * (inside + bag) if name in chaos else None
-            result.append((name, inside, bag, inside + bag - first, stocks[-1].changes.get(name, held[name]) is not None, value))
+    for name, (inside, bag) in held.items():
+        first = course(stocks, name, start)[0][1]
+        value = chaos[name] * (inside + bag) if name in chaos else None
+        result.append((name, inside, bag, inside + bag - first, stocks[-1].changes.get(name, held[name]) is not None, value))
     return sorted(result, key=lambda row: (-(row[5] or 0), -row[1] - row[2]))

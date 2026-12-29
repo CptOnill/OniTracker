@@ -1,0 +1,812 @@
+1798516848	Covens
+Aberrant Fossil	6.740000
+Abrasive Catalyst	0.256100
+Abyss Thread	3.710000
+Accelerating Catalyst	1.180000
+Aetheric Fossil	9.550000
+Afarud Enshrouding Crystal	5.210000
+Al-Hezmin's Crest	7.650000
+Allflame Ember of Kulemak	6.630000
+Allflame Ember of Propagation	68.210000
+Allflame Ember of Resplendence	31.120000
+Allflame Ember of the Cloister	41.780000
+Allflame Ember of the Divine	10.000000
+Allflame Ember of the Ethereal	267.800000
+Allflame Ember of the Gilded	232.200000
+Allflame Ember of the Multitude	65.140000
+Allflame Ember of the Wildwood	5.140000
+Amber Oil	0.170200
+An Audience With The King	33.500000
+Ancient Orb	9.020000
+Armourer's Scrap	0.093080
+Armoursmith's Delirium Orb	7.420000
+Awakener's Orb	565.900000
+Awakening Fragment	7.770000
+Azure Oil	0.333300
+Baran's Crest	9.960000
+Bestiary Thread	1.460000
+Betrayal Thread	0.161100
+Black Oil	4.560000
+Blacksmith's Delirium Orb	6.870000
+Blacksmith's Whetstone	0.074810
+Blazing Fragment	47.510000
+Blessed Orb	0.095820
+Blight Thread	0.179600
+Blighted Delirium Orb	5.000000
+Bloodstained Fossil	8.300000
+Bound Fossil	9.510000
+Breach Thread	0.649200
+Burial Medallion	7.710000
+Cartographer's Delirium Orb	7.750000
+Chaos Orb	1.000000
+Chaotic Astrolabe	1.750000
+Chromatic Orb	2.340000
+Clear Oil	0.092780
+Corroded Fossil	33.410000
+Cosmic Fragment	170.400000
+Crescent Splinter	6.020000
+Crimson Oil	2.820000
+Crusader's Exalted Orb	23.350000
+Crystallised Rancour	257.900000
+Cursed Poppet	615.700000
+Deafening Essence of Anger	11.480000
+Deafening Essence of Anguish	7.430000
+Deafening Essence of Contempt	16.110000
+Deafening Essence of Doubt	7.630000
+Deafening Essence of Dread	6.940000
+Deafening Essence of Envy	10.230000
+Deafening Essence of Fear	9.380000
+Deafening Essence of Greed	7.280000
+Deafening Essence of Hatred	6.970000
+Deafening Essence of Loathing	11.610000
+Deafening Essence of Misery	12.160000
+Deafening Essence of Rage	14.970000
+Deafening Essence of Scorn	29.480000
+Deafening Essence of Sorrow	9.400000
+Deafening Essence of Spite	10.450000
+Deafening Essence of Suffering	7.380000
+Deafening Essence of Torment	8.110000
+Deafening Essence of Woe	12.270000
+Deafening Essence of Wrath	6.300000
+Deafening Essence of Zeal	8.790000
+Decaying Fragment	124.400000
+Dedication to the Goddess	74.890000
+Deft Fossil	13.150000
+Dense Fossil	15.610000
+Devouring Fragment	203.700000
+Dextral Catalyst	181.200000
+Divine Orb	202.900000
+Divine Vessel	0.784700
+Diviner's Delirium Orb	42.230000
+Drox's Crest	13.020000
+Echo of Loneliness	95.830000
+Echo of Reverence	355.100000
+Echo of Trauma	128.300000
+Elder's Exalted Orb	10.520000
+Eldritch Chaos Orb	27.340000
+Eldritch Exalted Orb	2.460000
+Eldritch Orb of Annulment	22.630000
+Enkindling Orb	0.848500
+Essence of Delirium	11.800000
+Essence of Desolation	18.770000
+Essence of Horror	17.370000
+Essence of Hysteria	3.280000
+Essence of Insanity	9.450000
+Essence of Trickery	31.670000
+Exalted Orb	0.962100
+Exceptional Eldritch Ember	160.600000
+Exceptional Eldritch Ichor	168.800000
+Exotic Coinage	2.560000
+Expedition Thread	0.176800
+Faceted Fossil	585.200000
+Feral Astrolabe	2.000000
+Fertile Catalyst	10.960000
+Fine Delirium Orb	8.000000
+Flesh of Xesht	51.190000
+Foulborn Exalted Orb	23.820000
+Foulborn Orb of Augmentation	0.801900
+Foulborn Regal Orb	1.140000
+Fractured Fossil	95.240000
+Fracturing Orb	1755.000000
+Fracturing Shard	74.350000
+Fragment of Constriction	18.850000
+Fragment of Emptiness	67.610000
+Fragment of Enslavement	20.320000
+Fragment of Eradication	18.950000
+Fragment of Knowledge	102.700000
+Fragment of Purification	28.400000
+Fragment of Shape	104.300000
+Fragment of Terror	69.850000
+Fragment of the Chimera	16.760000
+Fragment of the Hydra	11.580000
+Fragment of the Minotaur	11.530000
+Fragment of the Phoenix	8.100000
+Frigid Fossil	6.670000
+Fundamental Fossil	11.450000
+Fungal Astrolabe	5.000000
+Gemcutter's Prism	1.460000
+Gift to the Goddess	597.600000
+Gilded Fossil	14.990000
+Glassblower's Bauble	0.418200
+Glyphic Fossil	42.320000
+Golden Oil	86.810000
+Grand Eldritch Ember	12.260000
+Grand Eldritch Ichor	2.830000
+Grasping Astrolabe	10.090000
+Greater Eldritch Ember	0.818400
+Greater Eldritch Ichor	0.515500
+Hinekora's Lock	47024.000000
+Hivebrain Gland	5.250000
+Hollow Fossil	134.600000
+Hunter's Exalted Orb	39.040000
+Imbued Catalyst	0.401500
+Imperial Enshrouding Crystal	0.500000
+Incursion Thread	0.747400
+Indigo Oil	2.000000
+Instilling Orb	0.143800
+Intrinsic Catalyst	0.334500
+Jagged Fossil	9.320000
+Jeweller's Delirium Orb	5.140000
+Jeweller's Orb	0.026970
+Journey Tattoo of the Body	250.000000
+Journey Tattoo of the Soul	1623.000000
+Karui Enshrouding Crystal	1.000000
+Legion Thread	5.510000
+Lesser Eldritch Ember	0.259800
+Lesser Eldritch Ichor	0.154800
+Lightless Astrolabe	7.810000
+Lonely Fragment	22.660000
+Lucent Fossil	7.060000
+Maraketh Enshrouding Crystal	69.890000
+Maven's Chisel of Avarice	442.600000
+Maven's Chisel of Divination	34.790000
+Maven's Chisel of Procurement	303.200000
+Maven's Chisel of Proliferation	80.210000
+Maven's Chisel of Threads	10.640000
+Memory of Loneliness	9.960000
+Memory of Reverence	70.670000
+Memory of Trauma	9.930000
+Merrick's Ducat	314.200000
+Metallic Fossil	7.800000
+Mirror Shard	13216.000000
+Mirror of Kalandra	263593.000000
+Nameless Astrolabe	2.200000
+Noxious Catalyst	0.331800
+Offering to the Goddess	4.730000
+Omen of Adrenaline	0.333300
+Omen of Amelioration	89.870000
+Omen of Brilliance	3.750000
+Omen of Connections	164.500000
+Omen of Death's Door	3.000000
+Omen of Death-dancing	2.570000
+Omen of Fortune	4690.000000
+Omen of Return	0.650000
+Omen of Trichromatism	53.990000
+Omen of the Jeweller	4.120000
+Omen of the Soul Devourer	1.000000
+Opalescent Oil	16.290000
+Opulent Fossil	20.010000
+Orb of Alchemy	0.093230
+Orb of Alteration	0.086400
+Orb of Annulment	7.860000
+Orb of Augmentation	0.148700
+Orb of Chance	0.792600
+Orb of Conflict	335.300000
+Orb of Dominance	757.500000
+Orb of Fusing	0.127600
+Orb of Intention	2.000000
+Orb of Regret	0.691300
+Orb of Remembrance	139.000000
+Orb of Scouring	0.710400
+Orb of Transmutation	0.048390
+Orb of Unmaking	0.100700
+Orb of Unravelling	10.670000
+Originator's Exalted Orb	18.140000
+Portal Scroll	0.070500
+Potent Chaotic Resonator	0.839000
+Powerful Chaotic Resonator	1.050000
+Primal Crystallised Lifeforce	0.041000
+Prime Chaotic Resonator	436.800000
+Primitive Chaotic Resonator	0.764900
+Primordial Exalted Orb	46.740000
+Prismatic Catalyst	23.080000
+Prismatic Fossil	5.630000
+Prismatic Oil	1155.000000
+Pristine Fossil	8.070000
+Reality Fragment	177.800000
+Redeemer's Exalted Orb	10.140000
+Reflecting Mist	2505.000000
+Reflective Oil	8.000000
+Refracting Fog	2749.000000
+Regal Orb	0.119400
+Reverent Fragment	101.400000
+Ritual Splinter	1.320000
+Ritual Thread	0.494000
+Ritual Vessel	25.360000
+Rogue's Marker	0.014380
+Royal Astrolabe	4.590000
+Royal Visage	258.300000
+Runegraft of Bellows	9.040000
+Runegraft of Blasphemy	10.320000
+Runegraft of Connection	10.030000
+Runegraft of Consecration	7.960000
+Runegraft of Fury	19.330000
+Runegraft of Gemcraft	109.600000
+Runegraft of Loyalty	9.770000
+Runegraft of Quaffing	6.340000
+Runegraft of Rallying	6.590000
+Runegraft of Refraction	7.940000
+Runegraft of Restitching	6.000000
+Runegraft of Resurgence	11.420000
+Runegraft of Rotblood	6.670000
+Runegraft of Stability	97.800000
+Runegraft of Suffering	8.500000
+Runegraft of Time	14.330000
+Runegraft of Treachery	19.980000
+Runegraft of the Agile	7.290000
+Runegraft of the Angler	3247.000000
+Runegraft of the Bound	15.220000
+Runegraft of the Combatant	6.350000
+Runegraft of the Fortress	971.800000
+Runegraft of the Imbued	6.360000
+Runegraft of the Jeweller	7.880000
+Runegraft of the Novamark	12.360000
+Runegraft of the River	11.780000
+Runegraft of the Sinistral	7.380000
+Runegraft of the Soulwick	40.500000
+Runegraft of the Spellbound	13.080000
+Runegraft of the Warp	2486.000000
+Runegraft of the Witchmark	16.370000
+Runic Astrolabe	2.000000
+Sacred Blossom	22.540000
+Sacred Crystallised Lifeforce	55.000000
+Sacred Orb	27.550000
+Sanctified Fossil	55.490000
+Scorched Fossil	7.570000
+Scrap Metal	0.461500
+Screaming Essence of Anger	3.700000
+Screaming Essence of Anguish	1.970000
+Screaming Essence of Contempt	0.650000
+Screaming Essence of Doubt	0.250000
+Screaming Essence of Envy	0.500000
+Screaming Essence of Fear	1.000000
+Screaming Essence of Greed	1.000000
+Screaming Essence of Misery	0.500000
+Screaming Essence of Rage	0.500000
+Screaming Essence of Scorn	0.400000
+Screaming Essence of Sorrow	0.394400
+Screaming Essence of Spite	7.000000
+Screaming Essence of Suffering	0.200000
+Screaming Essence of Torment	5.970000
+Screaming Essence of Woe	1.000000
+Screaming Essence of Zeal	1.000000
+Scroll of Wisdom	0.037570
+Sepia Oil	0.065690
+Serrated Fossil	8.560000
+Shaper's Exalted Orb	21.330000
+Shrieking Essence of Anger	2.740000
+Shrieking Essence of Contempt	2.630000
+Shrieking Essence of Dread	0.268300
+Shrieking Essence of Envy	7.670000
+Shrieking Essence of Fear	1.720000
+Shrieking Essence of Greed	2.920000
+Shrieking Essence of Hatred	1.000000
+Shrieking Essence of Loathing	1.750000
+Shrieking Essence of Rage	4.840000
+Shrieking Essence of Scorn	5.330000
+Shrieking Essence of Sorrow	5.080000
+Shrieking Essence of Spite	2.390000
+Shrieking Essence of Torment	1.190000
+Shrieking Essence of Woe	1.210000
+Shrieking Essence of Wrath	0.333300
+Shrieking Essence of Zeal	8.040000
+Shuddering Fossil	46.400000
+Silver Oil	44.760000
+Simulacrum	453.500000
+Simulacrum Splinter	1.150000
+Singular Delirium Orb	8.340000
+Sinistral Catalyst	44.270000
+Soul Core of Finesse	2328.000000
+Soul Core of Instability	892.000000
+Soul Core of Intellect	2983.000000
+Soul Core of Might	3598.000000
+Stacked Deck	4.640000
+Syndicate Medallion	584.100000
+Synthesising Fragment	15.160000
+Tailoring Orb	700.000000
+Tainted Armourer's Scrap	1.460000
+Tainted Blacksmith's Whetstone	2.390000
+Tainted Catalyst	53.910000
+Tainted Chaos Orb	16.730000
+Tainted Chromatic Orb	6.000000
+Tainted Divine Teardrop	1775.000000
+Tainted Exalted Orb	98.020000
+Tainted Jeweller's Orb	1.870000
+Tainted Mythic Orb	16.150000
+Tainted Oil	487.000000
+Tainted Orb of Fusing	16.740000
+Tangled Fossil	6.170000
+Tattoo of the Arohongui Moonwarden	37.850000
+Tattoo of the Arohongui Scout	28.060000
+Tattoo of the Arohongui Shaman	1431.000000
+Tattoo of the Arohongui Warmonger	29.320000
+Tattoo of the Arohongui Warrior	34.980000
+Tattoo of the Hinekora Deathwarden	0.527500
+Tattoo of the Hinekora Shaman	0.516100
+Tattoo of the Hinekora Storyteller	19.970000
+Tattoo of the Hinekora Warmonger	5.270000
+Tattoo of the Hinekora Warrior	9.250000
+Tattoo of the Kitava Blood Drinker	1.310000
+Tattoo of the Kitava Heart Eater	0.500000
+Tattoo of the Kitava Rebel	2.700000
+Tattoo of the Kitava Shaman	10.000000
+Tattoo of the Kitava Warrior	5.580000
+Tattoo of the Ngamahu Firewalker	71.530000
+Tattoo of the Ngamahu Shaman	5.710000
+Tattoo of the Ngamahu Warmonger	226.600000
+Tattoo of the Ngamahu Warrior	8.400000
+Tattoo of the Ngamahu Woodcarver	2.000000
+Tattoo of the Ramako Archer	29.280000
+Tattoo of the Ramako Fleetfoot	68.400000
+Tattoo of the Ramako Scout	4.680000
+Tattoo of the Ramako Shaman	104.100000
+Tattoo of the Ramako Sniper	36.370000
+Tattoo of the Rongokurai Guard	1.000000
+Tattoo of the Rongokurai Turtle	15.390000
+Tattoo of the Rongokurai Warrior	3.800000
+Tattoo of the Tasalio Scout	18.470000
+Tattoo of the Tasalio Shaman	0.478300
+Tattoo of the Tasalio Tideshifter	8.730000
+Tattoo of the Tasalio Warrior	15.060000
+Tattoo of the Tawhoa Herbalist	10.640000
+Tattoo of the Tawhoa Naturalist	15.080000
+Tattoo of the Tawhoa Scout	1.000000
+Tattoo of the Tawhoa Shaman	7.350000
+Tattoo of the Tawhoa Warrior	1.380000
+Tattoo of the Tukohama Brawler	1.000000
+Tattoo of the Tukohama Shaman	15.020000
+Tattoo of the Tukohama Warcaller	47.570000
+Tattoo of the Tukohama Warmonger	13.370000
+Tattoo of the Tukohama Warrior	1.050000
+Tattoo of the Valako Scout	8.750000
+Tattoo of the Valako Shaman	9.640000
+Tattoo of the Valako Shieldbearer	488.500000
+Tattoo of the Valako Stormrider	8.730000
+Tattoo of the Valako Warrior	8.970000
+Teal Oil	0.794100
+Tempering Catalyst	4.880000
+Tempering Orb	731.200000
+Templar Enshrouding Crystal	2.000000
+Thaumaturge's Delirium Orb	5.000000
+The Black Barya	1252.000000
+The Maven's Writ	27.630000
+Threaded Delirium Orb	10.670000
+Timeless Astrolabe	6.680000
+Timeless Eternal Emblem	6.870000
+Timeless Karui Emblem	6.820000
+Timeless Karui Splinter	0.794900
+Timeless Maraketh Emblem	16.220000
+Timeless Maraketh Splinter	1.600000
+Timeless Templar Emblem	12.210000
+Timeless Templar Splinter	1.000000
+Timeless Vaal Emblem	3.700000
+Traumatic Fragment	12.150000
+Tribute to the Goddess	14.000000
+Turbulent Catalyst	0.262700
+Ultimatum Thread	1.700000
+Unstable Catalyst	3.830000
+Vaal Enshrouding Crystal	3.060000
+Vaal Orb	0.509400
+Valdo's Puzzle Box	195.800000
+Veiled Chaos Orb	20.840000
+Veiled Exalted Orb	1202.000000
+Verdant Oil	0.203500
+Veritania's Crest	17.100000
+Violet Oil	1.640000
+Vivid Crystallised Lifeforce	0.037660
+Voidborn Reliquary Key	522.300000
+Volatile Vaal Orb	1506.000000
+Warlord's Exalted Orb	45.520000
+Weeping Essence of Fear	7.000000
+Whispering Delirium Orb	7.000000
+Wild Crystallised Lifeforce	0.043330
+Zorath's Eye of Authority	82.790000
+Zorath's Eye of Malevolence	57.360000
+Zorath's Eye of the Endless	39.040000
+Zorath's Eye of the Inevitable	825.200000
+
+1798516848	Hardcore Covens
+Aberrant Fossil	8.900000
+Ancient Orb	10.000000
+Azure Oil	1.000000
+Black Oil	10.000000
+Bound Fossil	12.500000
+Breach Thread	1.000000
+Chaos Orb	1.000000
+Chromatic Orb	0.892900
+Corroded Fossil	30.000000
+Crimson Oil	15.000000
+Crystallised Rancour	140.000000
+Cursed Poppet	388.300000
+Deafening Essence of Envy	8.000000
+Deafening Essence of Greed	6.000000
+Deafening Essence of Loathing	11.000000
+Deafening Essence of Rage	10.000000
+Deafening Essence of Woe	7.810000
+Divine Orb	129.400000
+Divine Vessel	5.000000
+Eldritch Chaos Orb	258.800000
+Essence of Horror	20.230000
+Essence of Insanity	12.490000
+Exalted Orb	2.260000
+Exceptional Eldritch Ichor	129.400000
+Foulborn Exalted Orb	130.000000
+Foulborn Regal Orb	4.000000
+Fractured Fossil	129.400000
+Fracturing Shard	84.000000
+Gemcutter's Prism	2.370000
+Glassblower's Bauble	0.600000
+Grand Eldritch Ember	12.790000
+Greater Eldritch Ember	0.650000
+Hinekora's Lock	23295.000000
+Hollow Fossil	258.800000
+Instilling Orb	1.000000
+Intrinsic Catalyst	3.000000
+Jagged Fossil	14.000000
+Jeweller's Orb	0.200000
+Lesser Eldritch Ember	0.357100
+Maraketh Enshrouding Crystal	258.800000
+Memory of Reverence	75.000000
+Metallic Fossil	12.200000
+Mirror Shard	2200.000000
+Offering to the Goddess	10.000000
+Opalescent Oil	40.000000
+Orb of Alchemy	0.050000
+Orb of Alteration	0.144900
+Orb of Annulment	12.640000
+Orb of Augmentation	0.169700
+Orb of Chance	4.000000
+Orb of Dominance	388.300000
+Orb of Fusing	0.250000
+Orb of Regret	0.666700
+Orb of Scouring	0.666700
+Orb of Unravelling	129.400000
+Primal Crystallised Lifeforce	0.027780
+Primitive Chaotic Resonator	2.500000
+Refracting Fog	647.100000
+Regal Orb	2.000000
+Ritual Splinter	0.100000
+Runegraft of Gemcraft	129.400000
+Runegraft of the Fortress	258.800000
+Runegraft of the Warp	517.700000
+Sacred Orb	10.000000
+Screaming Essence of Hatred	2.000000
+Scroll of Wisdom	0.033330
+Shuddering Fossil	30.000000
+Stacked Deck	2.030000
+Tailoring Orb	517.700000
+Tainted Catalyst	15.000000
+Tainted Mythic Orb	10.000000
+Tattoo of the Arohongui Shaman	129.400000
+Tempering Orb	258.800000
+Vaal Orb	0.800000
+Valdo's Puzzle Box	129.400000
+Veiled Exalted Orb	388.300000
+Verdant Oil	1.000000
+Violet Oil	5.000000
+Vivid Crystallised Lifeforce	0.020540
+Voidborn Reliquary Key	258.800000
+Warlord's Exalted Orb	129.400000
+Wild Crystallised Lifeforce	0.023810
+
+1798516848	Standard
+Aberrant Fossil	19.240000
+Abyss Thread	9.890000
+Aetheric Fossil	46.910000
+Afarud Enshrouding Crystal	375.200000
+Allflame Ember of Kulemak	375.200000
+Allflame Ember of Propagation	500.300000
+Allflame Ember of Resplendence	375.200000
+Allflame Ember of the Cloister	100.000000
+Allflame Ember of the Divine	750.500000
+Allflame Ember of the Ethereal	1858.000000
+Allflame Ember of the Gilded	750.500000
+Allflame Ember of the Wildwood	57.730000
+Amber Oil	1.000000
+An Audience With The King	125.100000
+Ancient Orb	10.270000
+Armourer's Scrap	0.143000
+Armoursmith's Delirium Orb	21.000000
+Awakener's Orb	2422.000000
+Awakening Fragment	23.000000
+Azure Oil	1.000000
+Baran's Crest	150.000000
+Bestiary Thread	9.610000
+Betrayal Thread	0.200000
+Black Oil	10.290000
+Blacksmith's Delirium Orb	68.230000
+Blacksmith's Whetstone	0.250000
+Blazing Fragment	355.500000
+Blessed Orb	3.410000
+Blight Thread	2.840000
+Blighted Delirium Orb	20.000000
+Bound Fossil	10.000000
+Breach Thread	2.930000
+Burial Medallion	3.260000
+Cartographer's Delirium Orb	20.000000
+Chaos Orb	1.000000
+Chaotic Astrolabe	25.000000
+Chromatic Orb	2.250000
+Corroded Fossil	50.030000
+Cosmic Fragment	695.800000
+Crescent Splinter	2.860000
+Crimson Oil	35.000000
+Crusader's Exalted Orb	1039.000000
+Crystallised Rancour	375.200000
+Deafening Essence of Anger	34.890000
+Deafening Essence of Contempt	67.960000
+Deafening Essence of Doubt	12.720000
+Deafening Essence of Envy	30.560000
+Deafening Essence of Fear	22.740000
+Deafening Essence of Greed	22.880000
+Deafening Essence of Hatred	18.760000
+Deafening Essence of Loathing	41.690000
+Deafening Essence of Rage	52.100000
+Deafening Essence of Scorn	38.550000
+Deafening Essence of Spite	99.530000
+Deafening Essence of Suffering	18.760000
+Deafening Essence of Torment	18.760000
+Deafening Essence of Woe	40.790000
+Deafening Essence of Zeal	45.720000
+Decaying Fragment	353.000000
+Deft Fossil	3.000000
+Devouring Fragment	352.400000
+Dextral Catalyst	1416.000000
+Divine Orb	750.500000
+Divine Vessel	11.860000
+Diviner's Delirium Orb	101.000000
+Echo of Loneliness	1454.000000
+Echo of Reverence	1642.000000
+Echo of Trauma	1626.000000
+Elder's Exalted Orb	375.200000
+Eldritch Chaos Orb	121.800000
+Eldritch Exalted Orb	4.000000
+Eldritch Orb of Annulment	72.420000
+Enkindling Orb	4.000000
+Essence of Delirium	51.170000
+Essence of Desolation	236.600000
+Essence of Horror	117.500000
+Essence of Hysteria	37.520000
+Essence of Insanity	37.520000
+Exalted Orb	3.120000
+Exceptional Eldritch Ember	1300.000000
+Exceptional Eldritch Ichor	205.200000
+Exotic Coinage	6.000000
+Expedition Thread	0.200000
+Faceted Fossil	1434.000000
+Feral Astrolabe	37.000000
+Fertile Catalyst	31.270000
+Fine Delirium Orb	68.230000
+Flesh of Xesht	300.000000
+Foulborn Exalted Orb	222.800000
+Foulborn Orb of Augmentation	13.900000
+Foulborn Regal Orb	15.000000
+Fracturing Orb	1990.000000
+Fragment of Constriction	100.000000
+Fragment of Emptiness	300.200000
+Fragment of Enslavement	100.000000
+Fragment of Knowledge	214.400000
+Fragment of Purification	125.100000
+Fragment of Shape	5.000000
+Fragment of Terror	790.000000
+Fragment of the Hydra	37.000000
+Fragment of the Minotaur	30.000000
+Fundamental Fossil	187.600000
+Fungal Astrolabe	30.000000
+Gemcutter's Prism	8.100000
+Gift to the Goddess	500.000000
+Gilded Fossil	300.200000
+Glassblower's Bauble	2.250000
+Glyphic Fossil	150.100000
+Golden Oil	562.900000
+Grand Eldritch Ember	34.000000
+Grand Eldritch Ichor	6.760000
+Grasping Astrolabe	27.390000
+Greater Eldritch Ember	5.480000
+Greater Eldritch Ichor	0.040000
+Hinekora's Lock	327658.000000
+Hivebrain Gland	35.000000
+Hollow Fossil	1151.000000
+Hunter's Exalted Orb	750.500000
+Incursion Thread	1.880000
+Indigo Oil	10.000000
+Instilling Orb	0.769200
+Intrinsic Catalyst	0.440000
+Jeweller's Delirium Orb	21.000000
+Jeweller's Orb	0.024000
+Journey Tattoo of the Mind	6004.000000
+Legion Thread	11.010000
+Lesser Eldritch Ember	0.333300
+Lesser Eldritch Ichor	0.534900
+Lightless Astrolabe	32.000000
+Lonely Fragment	92.000000
+Lucent Fossil	3.000000
+Maraketh Enshrouding Crystal	375.200000
+Maven's Chisel of Avarice	1033.000000
+Maven's Chisel of Divination	79.600000
+Maven's Chisel of Procurement	84.670000
+Maven's Chisel of Proliferation	146.200000
+Maven's Chisel of Threads	10.000000
+Memory of Loneliness	134.000000
+Memory of Reverence	144.300000
+Memory of Trauma	125.100000
+Merrick's Ducat	125.100000
+Metallic Fossil	1.000000
+Mirror Shard	69832.000000
+Mirror of Kalandra	1302230.000000
+Noxious Catalyst	1.800000
+Offering to the Goddess	1.000000
+Omen of Amelioration	391.600000
+Omen of Connections	100.000000
+Omen of Fortune	10507.000000
+Omen of Trichromatism	22.000000
+Omen of the Jeweller	93.810000
+Opalescent Oil	150.000000
+Orb of Alchemy	0.012030
+Orb of Alteration	0.149600
+Orb of Annulment	27.920000
+Orb of Augmentation	0.234500
+Orb of Chance	0.208500
+Orb of Conflict	1820.000000
+Orb of Dominance	4912.000000
+Orb of Fusing	0.466600
+Orb of Regret	1.850000
+Orb of Remembrance	450.000000
+Orb of Scouring	1.470000
+Orb of Transmutation	0.004000
+Orb of Unmaking	1.500000
+Originator's Exalted Orb	90.760000
+Portal Scroll	0.020780
+Potent Chaotic Resonator	3.000000
+Powerful Chaotic Resonator	20.280000
+Primal Crystallised Lifeforce	0.232900
+Prime Chaotic Resonator	1169.000000
+Primitive Chaotic Resonator	8.880000
+Primordial Exalted Orb	191.600000
+Prismatic Catalyst	32.630000
+Prismatic Oil	3002.000000
+Pristine Fossil	21.710000
+Reality Fragment	477.600000
+Redeemer's Exalted Orb	428.900000
+Reflecting Mist	3440.000000
+Reflective Oil	75.050000
+Refracting Fog	442.800000
+Regal Orb	1.870000
+Reverent Fragment	706.300000
+Ritual Thread	1.050000
+Rogue's Marker	0.003771
+Royal Visage	11.000000
+Runegraft of Bellows	1.540000
+Runegraft of Blasphemy	15.000000
+Runegraft of Consecration	20.000000
+Runegraft of Gemcraft	750.500000
+Runegraft of Quaffing	1.000000
+Runegraft of Suffering	6.670000
+Runegraft of Treachery	10.000000
+Runegraft of the Bound	130.000000
+Runegraft of the Combatant	9.000000
+Runegraft of the Fortress	450.800000
+Runegraft of the Sinistral	39.000000
+Runegraft of the Spellbound	1.000000
+Runegraft of the Warp	1835.000000
+Runegraft of the Witchmark	150.100000
+Sacred Blossom	51.000000
+Sacred Crystallised Lifeforce	214.400000
+Sacred Orb	162.800000
+Sanctified Fossil	554.700000
+Scroll of Wisdom	0.011110
+Serrated Fossil	37.520000
+Shaper's Exalted Orb	300.200000
+Shuddering Fossil	5.000000
+Silver Oil	403.300000
+Simulacrum	449.300000
+Simulacrum Splinter	1.270000
+Sinistral Catalyst	187.600000
+Soul Core of Finesse	2380.000000
+Soul Core of Instability	1351.000000
+Soul Core of Intellect	2908.000000
+Soul Core of Might	2236.000000
+Stacked Deck	13.830000
+Syndicate Medallion	3377.000000
+Synthesising Fragment	35.740000
+Tailoring Orb	2986.000000
+Tainted Catalyst	116.000000
+Tainted Chromatic Orb	15.860000
+Tainted Divine Teardrop	9006.000000
+Tainted Exalted Orb	837.100000
+Tainted Jeweller's Orb	7.000000
+Tainted Mythic Orb	37.520000
+Tainted Oil	5253.000000
+Tattoo of the Arohongui Moonwarden	14.250000
+Tattoo of the Arohongui Scout	10.000000
+Tattoo of the Arohongui Shaman	2870.000000
+Tattoo of the Arohongui Warmonger	10.000000
+Tattoo of the Arohongui Warrior	11.140000
+Tattoo of the Hinekora Deathwarden	50.030000
+Tattoo of the Hinekora Warrior	250.200000
+Tattoo of the Kitava Blood Drinker	2.150000
+Tattoo of the Kitava Rebel	83.390000
+Tattoo of the Kitava Warrior	115.500000
+Tattoo of the Ngamahu Firewalker	179.400000
+Tattoo of the Ngamahu Warmonger	20.000000
+Tattoo of the Ngamahu Warrior	0.500000
+Tattoo of the Ramako Archer	16.000000
+Tattoo of the Ramako Fleetfoot	100.000000
+Tattoo of the Ramako Scout	25.120000
+Tattoo of the Ramako Shaman	151.700000
+Tattoo of the Ramako Sniper	21.670000
+Tattoo of the Rongokurai Brute	10.000000
+Tattoo of the Rongokurai Goliath	1.000000
+Tattoo of the Rongokurai Turtle	583.700000
+Tattoo of the Rongokurai Warrior	1.000000
+Tattoo of the Tasalio Bladedancer	1.000000
+Tattoo of the Tasalio Scout	122.200000
+Tattoo of the Tasalio Shaman	1.000000
+Tattoo of the Tasalio Tideshifter	11.740000
+Tattoo of the Tawhoa Herbalist	125.100000
+Tattoo of the Tawhoa Naturalist	1.000000
+Tattoo of the Tawhoa Shaman	150.000000
+Tattoo of the Tukohama Shaman	13.000000
+Tattoo of the Tukohama Warcaller	375.200000
+Tattoo of the Tukohama Warmonger	375.200000
+Tattoo of the Tukohama Warrior	25.000000
+Tattoo of the Valako Scout	50.000000
+Tattoo of the Valako Shaman	1.000000
+Tattoo of the Valako Shieldbearer	3752.000000
+Tattoo of the Valako Stormrider	27.120000
+Tattoo of the Valako Warrior	10.000000
+Teal Oil	4.000000
+Tempering Catalyst	20.850000
+Tempering Orb	2359.000000
+Thaumaturge's Delirium Orb	20.000000
+The Black Barya	8122.000000
+The Maven's Writ	225.100000
+Timeless Astrolabe	39.000000
+Timeless Eternal Emblem	41.690000
+Timeless Karui Emblem	37.520000
+Timeless Maraketh Emblem	68.230000
+Timeless Templar Emblem	750.500000
+Timeless Vaal Emblem	62.540000
+Traumatic Fragment	125.100000
+Turbulent Catalyst	0.100000
+Ultimatum Thread	2.210000
+Vaal Enshrouding Crystal	86.600000
+Vaal Orb	2.610000
+Valdo's Puzzle Box	333.300000
+Veiled Chaos Orb	375.200000
+Veiled Exalted Orb	157.000000
+Verdant Oil	1.000000
+Veritania's Crest	150.100000
+Violet Oil	9.360000
+Vivid Crystallised Lifeforce	0.253000
+Voidborn Reliquary Key	1493.000000
+Volatile Vaal Orb	3707.000000
+Warlord's Exalted Orb	583.700000
+Whispering Delirium Orb	20.000000
+Wild Crystallised Lifeforce	0.233800
+Zorath's Eye of Authority	1876.000000
+Zorath's Eye of Malevolence	1751.000000
+Zorath's Eye of the Endless	2251.000000
+Zorath's Eye of the Inevitable	10257.000000
+
+1798516848	Hardcore
+Chaos Orb	1.000000
+Chromatic Orb	2.760000
+Divine Orb	278.300000
+Gemcutter's Prism	33.330000
+Jeweller's Orb	0.333300
+Orb of Alteration	0.166700
+Orb of Fusing	0.556700
+Regal Orb	2.000000
+Stacked Deck	5.000000
+Vaal Orb	0.838700

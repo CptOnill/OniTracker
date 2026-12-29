@@ -41,15 +41,12 @@ def layouts():
 @cache
 def plan(path):
     result = {}
+    if not path.exists():  # le stash de ce jeu ne se lit pas à l'écran
+        return result
     for part in path.read_text(encoding="utf-8").strip().split("\n\n"):
         title, *lines = part.splitlines()
         result[title] = [Place(*map(int, numbers), name) for *numbers, name in (line.split("\t") for line in lines)]
     return result
-
-
-def tracked():
-    """Currency suivies, dans l'ordre du stash."""
-    return [place.name for place in layouts()["currency"]]
 
 
 def panel(image):
@@ -82,8 +79,9 @@ def find(view):
     sums = cv2.integral(cv2.cvtColor(view, cv2.COLOR_BGR2GRAY)).astype(float)
     steps = range(-SHIFT, SHIFT + 1)
     found = max(((title, framed(sums, places, dx, dy), dx, dy) for title, places in layouts().items()
-                 for dx in steps for dy in steps), key=lambda one: (one[1].mean(), len(one[1]), -abs(one[2]) - abs(one[3])))
-    return found if found[1].mean() >= SEEN else None
+                 for dx in steps for dy in steps), key=lambda one: (one[1].mean(), len(one[1]), -abs(one[2]) - abs(one[3])),
+                default=None)
+    return found if found and found[1].mean() >= SEEN else None
 
 
 def read(image, wanted=None):

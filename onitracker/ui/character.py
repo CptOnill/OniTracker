@@ -51,7 +51,8 @@ class Character(Tab):
             note += (f"\n{duration(self.store.get('unknown'))} de jeu sans personnage connu : le journal ne permet "
                      "pas de savoir qui jouait.")
         item = page.text(20, y + 2, note.strip(), 9, DIM, width=page.width)
-        return page.under(item) + 8 if note else y
+        y = page.under(item) + 8 if note else y
+        return y if app.launch.others is None else app.launch.draw_other(y + 12)
 
     def draw_hero(self, character, played, y):
         page, app = self.page, self.app

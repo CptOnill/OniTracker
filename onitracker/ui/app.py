@@ -8,14 +8,14 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import font as tkfont, ttk
 
-from .. import __version__, capture, currency, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, updates
-from ..store import Store
+from .. import __version__, capture, currency, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, stash, updates
+from ..store import SHARED, Store
 from ..tracker import Tracker
 from .alerts import Alerts
-from .character import Character
+from .character import Character, CharacterForm
 from .currency import Currency
 from .history import History
-from .launch import Launch
+from .launch import Launch, Opening, resumed
 from .mapping import Mapping
 from .news import News
 from .overlay import PriceTags
@@ -26,12 +26,18 @@ from .widgets import ASSETS, BG, CARD, DIM, FONT, GOLD, GREEN, LINE, RED, TEXT, 
 
 TABS = {"mapping": ("Mapping", Mapping), "currency": ("Currency", Currency), "history": ("Historique", History),
         "character": ("Personnage", Character), "settings": ("Paramètres", Settings)}
+# Lignes de la planche assets/classes-*.png, de haut en bas. None : classe inconnue.
+EMBLEMS = ("Witch", "Sorceress", "Warrior", "Duelist", "Shadow", "Ranger", "Huntress", "Monk", "Mercenary", "Druid", None,
+           "Marauder", "Templar", "Scion")
 
 
 class App:
-    def __init__(self, root, folder):
-        self.root, self.folder = root, folder
-        self.store = Store(folder / game.own("onitracker.db"))
+    def __init__(self, root, folder, opening):
+        game.choose(opening.game)
+        self.root, self.folder, self.opening = root, folder, opening
+        self.following = None  # autre jeu sur lequel rouvrir la fenêtre
+        self.opened = capture.open_games()
+        self.store = Store(folder / game.own(SHARED), folder / SHARED)
         self.tracker = Tracker(self.store)
         prices.choose(self.store.get("league"))
         self.results = queue.SimpleQueue()  # à traiter par tick() : relevés, historique, icônes
@@ -53,21 +59,17 @@ class App:
         self.images = {name: self.image(name) for name in ("map", "hideout", "logo", "classes")}
         root.title(f"OniTracker - Version {__version__}")
         root.configure(bg=BG)
-        place = self.store.get("geometry")
-        root.geometry(place if place and capture.on_screen(place) else self.usual_size())
         root.minsize(self.px(420), self.px(480))
-        if self.store.get("zoomed"):
-            root.state("zoomed")  # sur l'écran où se trouve la fenêtre
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.page = Page(root, self.scale, 20)
         self.page.pack(fill="both", expand=True)
         self.dress()
 
         if not self.store.get("log"):
-            self.save(log=gamelog.find())
-        resumed = time.time() - (self.store.get("updated") or 0) < 300  # rouvert par une mise à jour : même personnage
-        several = len(self.store.rows("SELECT id FROM characters")) > 1 and not resumed
-        self.launch = Launch(self, None if several else self.tracker.state["character"], several)
+            self.save(log=gamelog.find(game.played))
+        several = len(self.store.rows("SELECT id FROM characters")) > 1 and not resumed(self.store)
+        waiting = not opening.character and (several or not opening.sure)
+        self.launch = Launch(self, None if waiting else opening.character or self.tracker.state["character"], waiting)
         self.news, self.alerts, self.summary, self.tags = News(self), Alerts(self), Summary(self), PriceTags(root)
         self.tabs = {name: part(self) for name, (_, part) in TABS.items()}
         self.page.bind("<Configure>", lambda _: self.draw())
@@ -78,6 +80,9 @@ class App:
         if updates.installed():
             self.news.watch()
         self.hear()
+        self.watch()
+        if opening.adding:
+            CharacterForm(self)
 
     def dress(self):
         """Couleurs des listes déroulantes."""
@@ -94,6 +99,13 @@ class App:
         for option, color in (("background", CARD), ("foreground", TEXT), ("selectBackground", LINE),
                               ("selectForeground", TEXT)):
             self.root.option_add(f"*TCombobox*Listbox.{option}", color)
+
+    def place(self):
+        """Remettre la fenêtre où elle était."""
+        place = self.store.get("geometry")
+        self.root.geometry(place if place and capture.on_screen(place) else self.usual_size())
+        if self.store.get("zoomed"):
+            self.root.state("zoomed")  # sur l'écran où se trouve la fenêtre
 
     def usual_size(self):
         return f"{self.px(480)}x{self.px(800)}"
@@ -112,16 +124,39 @@ class App:
         place = f"{self.usual_size()}+{self.root.winfo_rootx() + self.px(40)}+{self.root.winfo_rooty() + self.px(40)}"
         self.save(geometry=place if zoomed else self.root.geometry(), zoomed=zoomed)
         self.root.withdraw()  # une lecture en cours peut retarder la suite
+        self.leave()
+        self.root.destroy()
+
+    def leave(self):
+        """Tout arrêter et vider la fenêtre."""
         self.tabs[self.tab].leave()
         self.mute()
         self.store.db.close()
-        self.root.destroy()
+        for part in self.root.winfo_children():
+            part.destroy()
+        for job in self.root.tk.splitlist(self.root.tk.call("after", "info")):
+            self.root.after_cancel(job)
+
+    def follow(self, opening):
+        """Rouvrir la fenêtre sur l'autre jeu : voir __main__.py."""
+        self.following = opening
+        self.root.quit()
+
+    def watch(self):
+        """Suivre le jeu que le joueur vient de lancer. Avec les deux ouverts, ou celui qu'il a choisi ici, ne rien changer."""
+        if not self.news.updating:
+            before, self.opened = self.opened, capture.open_games()
+            asking = self.loading and not self.opening.sure
+            if len(self.opened) == 1 and self.opened != before and (asking or self.opened != [self.opening.game]):
+                return self.follow(Opening(*self.opened))
+        self.root.after(1000, self.watch)
 
     # -- Suivi ----------------------------------------------------------------
 
     def begin(self, character):
         """Commencer le suivi avec le personnage choisi."""
         self.loading = False
+        self.save(game=self.opening.game)
         if character:
             self.tracker.play(character)
         self.tab, self.viewed = "mapping" if character else "character", None
@@ -206,7 +241,8 @@ class App:
 
     def listen(self):
         self.mute()
-        self.hotkey = capture.Hotkeys([self.key(setting) for setting in KEYS], self.library, self.known,
+        keys = [*KEYS] if stash.layouts() else ["hotkey"]
+        self.hotkey = capture.Hotkeys([self.key(setting) for setting in keys], self.library, self.known,
                                       lambda *result: self.heard.put((self.alerts.shutter, result)),
                                       lambda *result: self.results.put((self.receive, result)),
                                       lambda *result: self.heard.put((self.appraise, result)))
@@ -346,9 +382,7 @@ class App:
 
     def emblem(self, title, part):
         """Découper dans la planche des classes : médaillon (84), pastille (24) ou fond de carte (270 x 114)."""
-        order = list(game.played.CLASSES)
-        base = game.base_class(title)
-        row = order.index(base) if base else len(order)
+        row = EMBLEMS.index(game.base_class(title))
         if (row, part) not in self.images:
             large, small, wide, high = (round(v * self.art / 100) for v in (84, 24, 270, 114))
             x, w, h = {"medal": (0, large, large), "chip": (large, small, small),
