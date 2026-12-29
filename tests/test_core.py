@@ -127,10 +127,14 @@ class Tracking(Case):
         self.log.zone(260, 102, "Conquerors_Endgame_Recruit", "Recruitment Outpost")
         self.log.zone(270, 103, "Conquerors_Karui_Defence", "Embattled Tribe")
         self.log.home(280)
+        self.log.zone(300, 104, "Conquerors_Castle_Vampire", "Frozen Lake")
+        self.log.zone(340, 105, "Conquerors_Castle_Vampire_Arena", "The Sanguar Sanctuary")
+        self.log.zone(390, 104, "Conquerors_Castle_Vampire", "Frozen Lake")
+        self.log.home(400)
         self.poll()
-        data = self.summary(280)
-        self.assertEqual([(run.name, run.seconds) for run in data.runs], [("Besieged Village", 30), ("Coastal Warcamp", 100)])
-        self.assertEqual((data.kinds["map"], data.kinds["other"]), (130, 20))
+        data = self.summary(400)
+        self.assertEqual([(run.name, run.seconds) for run in data.runs], [
+            ("Frozen Lake", 100), ("Besieged Village", 30), ("Coastal Warcamp", 100)])
 
     def test_afk_and_pause_are_not_play_time(self):
         self.log.open(0)

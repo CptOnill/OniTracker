@@ -37,9 +37,9 @@ CLASSES = {
     "Druid": ("Shaman", "Oracle", "Druide", "Chaman"),
 }
 
-# Les batailles de Conquerors of Wraeclast lancées depuis l'Atlas comptent comme une map. Celles des actes n'ont pas « Endgame »
-# dans leur nom ; « Conquerors_Endgame_Recruit » est un avant-poste, sans bataille.
-MAPS = re.compile(r"Map[A-Z]|Conquerors_\w+_Endgame")
+# Les batailles et les châteaux de Conquerors of Wraeclast, sur l'Atlas, comptent comme une map. Celles des actes n'ont pas « Endgame »
+# dans leur nom ; « Conquerors_Endgame_Recruit » est un avant-poste, sans bataille, et l'arène d'un château en fait partie.
+MAPS = re.compile(r"Map[A-Z]|Conquerors_(\w+_Endgame|Castle_(?!\w+_Arena))")
 
 
 def kind_of(area):
