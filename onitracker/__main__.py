@@ -7,7 +7,8 @@ from tkinter import messagebox
 
 from . import game, updates
 from .ocr import DATA
-from .ui import ASSETS, App
+from .ui.app import App
+from .ui.widgets import ASSETS
 
 
 def main():
@@ -28,9 +29,9 @@ def main():
     game.choose("poe2")
     app = App(root, DATA)
     root.mainloop()
-    if app.setup:
+    if app.news.setup:
         kernel.CloseHandle(opened)  # l'installeur refuse de remplacer un OniTracker ouvert
-        updates.install(app.setup)
+        updates.install(app.news.setup)
 
 
 def show(root, error, trace):

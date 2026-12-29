@@ -3,7 +3,7 @@
 import time
 import tkinter as tk
 
-from . import capture, stash
+from .. import capture, stash
 
 BACK, ACCENT, DONE, TEXT, DIM, GOLD = "#17181a", "#e0605e", "#22e06a", "#f2f3f5", "#c3c6cc", "#ffcb45"
 

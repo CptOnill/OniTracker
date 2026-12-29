@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from onitracker.ui import NOTICE, PRIVACY
+from onitracker.ui.texts import NOTICE, PRIVACY
 
 
 def rtf(text):

@@ -3,10 +3,13 @@
 import tkinter as tk
 from functools import lru_cache
 from math import ceil, hypot
+from pathlib import Path
 
+ASSETS = Path(__file__).resolve().parents[2] / "assets"
 BG, CARD, LINE = "#17181a", "#202124", "#303236"
 TEXT, DIM, GREEN, GOLD, RED = "#f2f3f5", "#9a9da3", "#22e06b", "#ffc53d", "#e0605e"
 HOVER, EDGE = "#2a2c30", "#44474d"
+COLORS = {"map": GREEN, "hideout": GOLD, "town": "#5aa9e6", "other": "#7d8087", "afk": "#b18cff"}  # moments de jeu
 FONT = "Segoe UI"
 
 
@@ -52,24 +55,92 @@ def chevron(size, color, back, down=False):
 
 class Page(tk.Canvas):
     """Page redessinée souvent, dont des éléments se cliquent. Tk garde pour toujours chaque lien posé sur un élément,
-    même effacé : tous partagent donc les mêmes."""
+    même effacé : tous partagent donc les mêmes.
 
-    def __init__(self, parent, step):
-        super().__init__(parent, bg=BG, highlightthickness=0, yscrollincrement=step)
+    Les places et les tailles se donnent pour un écran à 100 %, agrandies de ratio.
+    """
+
+    def __init__(self, parent, ratio, step):
+        super().__init__(parent, bg=BG, highlightthickness=0, yscrollincrement=round(step * ratio))
+        self.ratio = ratio
+        self.width = 0    # largeur utile, entre deux marges de 20
         self.clicks = {}  # action de chaque élément cliquable
         self.tag_bind("click", "<Button-1>", lambda _: self.clicks[self.find_withtag("current")[0]]())
         self.tag_bind("click", "<Enter>", lambda _: self.configure(cursor="hand2"))
         self.tag_bind("click", "<Leave>", lambda _: self.configure(cursor=""))
 
     def clear(self):
-        """Tout effacer, sauf ce qui porte l'étiquette kept."""
+        """Tout effacer, sauf ce qui porte l'étiquette kept, à montrer ou à cacher ensuite selon keeping."""
         self.delete("!kept")
         self.clicks.clear()
+        self.keeping = False
 
     def clickable(self, item, action):
         if action:
             self.clicks[item] = action
             self.addtag_withtag("click", item)
+
+    def px(self, value):
+        return round(value * self.ratio)
+
+    def under(self, item):
+        """Bas de cet élément."""
+        return self.bbox(item)[3] / self.ratio
+
+    def beside(self, item):
+        """Bord droit de cet élément."""
+        return self.bbox(item)[2] / self.ratio
+
+    def text(self, x, y, text, size=10, color=TEXT, bold=False, anchor="nw", click=None, width=0):
+        item = self.create_text(self.px(x), self.px(y), text=text, fill=color, anchor=anchor, width=self.px(width),
+                                font=(FONT, -self.px(size * 4 / 3), "bold" if bold else "normal"))
+        self.clickable(item, click)
+        return item
+
+    def box(self, x, y, w, h, fill=CARD, outline=LINE, radius=7, click=None):
+        x, y, w, h, r = map(self.px, (x, y, w, h, radius))
+        a, b = x + w, y + h
+        points = (x + r, y, a - r, y, a, y, a, y + r, a, b - r, a, b, a - r, b, x + r, b, x, b, x, b - r, x, y + r, x, y)
+        doubled = [v for i in range(0, 24, 2) for v in points[i:i + 2] * (1 if (i // 2) % 3 == 2 else 2)]
+        self.clickable(self.create_polygon(doubled, smooth=True, fill=fill, outline=outline), click)
+
+    def picture(self, x, y, image, click=None, anchor="nw"):
+        self.clickable(self.create_image(self.px(x), self.px(y), image=image, anchor=anchor), click)
+
+    def bar(self, x, y, w, h, color):
+        self.create_rectangle(*map(self.px, (x, y, x + w, y + h)), fill=color, width=0)
+
+    def disc(self, x, y, radius, color, click=None):
+        """Disque de ce centre."""
+        self.clickable(self.create_oval(*map(self.px, (x - radius, y - radius, x + radius, y + radius)), fill=color, width=0),
+                       click)
+
+    def rule(self, y, left=20, right=None):
+        """Trait fin, sur toute la largeur si rien n'est précisé."""
+        self.create_line(*map(self.px, (left, y, right or 20 + self.width, y)), fill=LINE)
+
+    def button(self, x, y, w, label, click, color=TEXT, fill=CARD, high=28):
+        self.box(x, y, w, high, fill, LINE, click=click)
+        self.text(x + w / 2, y + high / 2, label, 9, color, anchor="center", click=click)
+
+    def cards(self, y, cards):
+        """Grille de trois colonnes. Renvoie le bas de la grille."""
+        w = (self.width - 16) / 3
+        for i, (label, value, color) in enumerate(cards):
+            x, top = 20 + i % 3 * (w + 8), y + i // 3 * 66
+            self.box(x, top, w, 58)
+            self.text(x + 12, top + 8, label, 9, DIM)
+            self.text(x + 12, top + 25, value, 15, color, True)
+        return y + (len(cards) + 2) // 3 * 66
+
+    def choices(self, y, chosen, choose, **titles):
+        """Boutons côte à côte, pour choisir ce que montre la page."""
+        wide = (self.width - 8 * (len(titles) - 1)) / len(titles)
+        for i, (value, title) in enumerate(titles.items()):
+            here, click = value == chosen, lambda value=value: choose(value)
+            x = 20 + i * (wide + 8)
+            self.box(x, y, wide, 30, CARD if here else BG, GREEN if here else LINE, click=click)
+            self.text(x + wide / 2, y + 15, title, 10, TEXT if here else DIM, here, "center", click)
 
 
 class Box(tk.Canvas):

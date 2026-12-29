@@ -96,7 +96,6 @@ Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règl
 | `ocr.py` | Lecture de l'infobulle |
 | `sound.py` | Son du rappel et son volume |
 | `reminder.py` | Rappel du relevé oublié, et map à laquelle un relevé appartient |
-| `overlay.py` | Rappel et prix affichés par-dessus le jeu |
 | `stash.py` | Lecture de l'onglet du stash ouvert |
 | `currency.py` | Relevés de currency et PnL |
 | `inventory.py` | Lecture des piles de l'inventaire et reconnaissance des icônes |
@@ -105,4 +104,11 @@ Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règl
 | `prices.py` | Valeur du loot |
 | `updates.py` | Mise à jour de l'application installée |
 | `store.py` | Base SQLite |
-| `ui.py` | Fenêtre |
+| `ui/app.py` | La fenêtre : lancement, suivi, relevés et affichage de l'onglet ouvert |
+| `ui/mapping.py`, `currency.py`, `history.py`, `character.py`, `settings.py` | Un fichier par onglet |
+| `ui/summary.py` | Bilan d'une période, commun à Mapping et Historique |
+| `ui/launch.py` | Page « Qui joues-tu ? » et rattrapage du journal |
+| `ui/alerts.py` | Sons et textes qui préviennent en jeu |
+| `ui/overlay.py` | Rappel et prix affichés par-dessus le jeu |
+| `ui/news.py` | Annonce et installation d'une nouvelle version |
+| `ui/widgets.py`, `form.py`, `tab.py`, `texts.py` | Couleurs, dessins, briques et textes communs |

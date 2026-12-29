@@ -17,7 +17,7 @@ from onitracker import (currency, game, gamelog, history, inventory, loot, names
                         updates)
 from onitracker.store import Store
 from onitracker.tracker import Tracker
-from onitracker.widgets import Page
+from onitracker.ui.widgets import Page
 from outils import prix
 
 START = datetime(2026, 12, 20, 14, 0).timestamp()
@@ -1231,7 +1231,7 @@ class Drawing(unittest.TestCase):
     def test_a_page_drawn_again_forgets_its_old_clicks(self):
         root, clicked = tk.Tk(), []
         self.addCleanup(root.destroy)
-        page = Page(root, 1)
+        page = Page(root, 1, 1)
         page.pack()
 
         def draw(name):
