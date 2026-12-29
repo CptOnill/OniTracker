@@ -1,4 +1,4 @@
 """OniTracker : suivi local de sessions Path of Exile."""
 
-__version__ = "1.0.0-beta.48"
+__version__ = "1.0.0-beta.49"
 REPOSITORY = "CptOnill/OniTracker"  # dépôt GitHub d'OniTracker, pour les prix (branche « prix ») et les nouvelles versions
