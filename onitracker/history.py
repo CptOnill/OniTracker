@@ -82,6 +82,18 @@ def found(logins):
     return [seen for seen in reversed(result.values()) if times[seen.name] >= 3]
 
 
+def proposed(store):
+    """Ceux de found() que le joueur n'a ni ajoutés ni écartés."""
+    known = {row["name"].lower() for row in store.rows("SELECT name FROM characters")} | {*store.get("dismissed", [])}
+    return [seen for seen in store.get("found") or [] if seen[0].lower() not in known]
+
+
+def dismiss(store, name):
+    """Ne plus proposer ce nom. « + Ajouter » permet toujours de le créer."""
+    with store.db:
+        store.set("dismissed", sorted({*store.get("dismissed", []), name.lower()}))
+
+
 def owners(logins, created, current):
     """Nom en minuscules du personnage de chaque connexion, ou None. current est celui joué ensuite."""
     known = created | {seen.name.lower() for seen in found(logins)}

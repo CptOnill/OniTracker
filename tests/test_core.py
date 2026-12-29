@@ -917,6 +917,16 @@ class History(Case):
         self.assertEqual((data.kinds["map"], data.kinds["hideout"]), (50, 50))
 
 
+class Proposing(Case):
+    def test_names_seen_in_the_log_are_offered_until_added_or_dismissed(self):
+        self.assertEqual(history.proposed(self.store), [])
+        with self.store.db:
+            self.store.set("found", [["Oni", "Lich", 90], ["Neuf", "Titan", 12], ["Copain", "Monk", 80]])
+        self.assertEqual([name for name, *_ in history.proposed(self.store)], ["Neuf", "Copain"])
+        history.dismiss(self.store, "Copain")
+        self.assertEqual([name for name, *_ in history.proposed(self.store)], ["Neuf"])
+
+
 class Noting(Case):
     """Un relevé rempli à la main, comme le ferait une autre source que l'écran : des noms et des quantités."""
 

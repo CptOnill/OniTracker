@@ -81,8 +81,8 @@ class App:
             self.news.watch()
         self.hear()
         self.watch()
-        if opening.adding:
-            CharacterForm(self)
+        if opening.adding is not None:
+            CharacterForm(self, name=opening.adding)
 
     def dress(self):
         """Couleurs des listes déroulantes."""
@@ -131,7 +131,8 @@ class App:
         """Tout arrêter et vider la fenêtre."""
         self.tabs[self.tab].leave()
         self.mute()
-        self.store.db.close()
+        for store in filter(None, (self.store, self.launch.far)):
+            store.db.close()
         for part in self.root.winfo_children():
             part.destroy()
         for job in self.root.tk.splitlist(self.root.tk.call("after", "info")):
@@ -400,3 +401,14 @@ class App:
         right = 20 + page.width - 14
         page.text(right - shift, y + 23, mark, 10, GREEN, anchor="e", click=click)
         page.text(right - 80, y + 23, f"Niv. {level}" if level else "", 10, DIM, anchor="e", click=click)
+
+    def propose(self, y, store, add):
+        """Les personnages vus dans le journal de cette base : add(nom) pour les ajouter, × pour les écarter."""
+        def dismiss(name):
+            history.dismiss(store, name)
+            self.top()
+        for name, title, level in history.proposed(store):
+            self.person(y, name, title, "vu dans ton journal", level, "Ajouter", lambda name=name: add(name), 18)
+            self.page.text(20 + self.page.width - 12, y + 22, "×", 14, DIM, anchor="e", click=lambda name=name: dismiss(name))
+            y += 54
+        return y

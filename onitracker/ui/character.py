@@ -4,10 +4,10 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import messagebox, ttk
 
-from .. import game, prices, stats
+from .. import game, history, prices, stats
 from .form import Form
 from .tab import Tab
-from .texts import clock, day_name, duration, plural
+from .texts import SCANNING, TEAMMATES, clock, day_name, duration, plural
 from .widgets import BG, CARD, COLORS, DIM, GOLD, GREEN, LINE, RED, TEXT
 
 
@@ -21,11 +21,8 @@ class Character(Tab):
             y += 30
         if shown:
             y = self.draw_hero(shown, shown["id"] == played, y)
-        everyone = self.store.rows("SELECT * FROM people ORDER BY level DESC, name")
-        others = [row for row in everyone if not shown or row["id"] != shown["id"]]
-        names = {row["name"].lower() for row in everyone}
-        names.update(self.store.get("dismissed", []))
-        found = [seen for seen in self.store.get("found", []) if seen[0].lower() not in names]
+        others = [row for row in self.store.rows("SELECT * FROM people ORDER BY level DESC, name")
+                  if not shown or row["id"] != shown["id"]]
 
         page.text(20, y, "Autres personnages" if shown else "Tes personnages", 11, TEXT, True)
         page.text(20 + page.width, y + 1, "+ Ajouter", 10, GREEN, anchor="ne", click=lambda: CharacterForm(app))
@@ -36,15 +33,12 @@ class Character(Tab):
             if row["id"] != played:
                 page.button(20 + page.width - 78, y + 9, 68, "Jouer", lambda row=row: self.play(row["id"]), GREEN)
             y += 54
-        for name, title, level in found:
-            app.person(y, name, title, "vu dans ton journal", level, "Ajouter",
-                       lambda name=name: CharacterForm(app, name=name), 18)
-            page.text(20 + page.width - 12, y + 22, "×", 14, DIM, anchor="e", click=lambda name=name: self.dismiss(name))
-            y += 54
+        found = history.proposed(self.store)
+        y = app.propose(y, self.store, lambda name: CharacterForm(app, name=name))
         if app.scanning:
-            note = "Lecture de l'historique dans Client.txt…"
+            note = SCANNING
         elif found:
-            note = "Ajoute seulement tes personnages : un coéquipier régulier peut apparaître ici. × retire la ligne."
+            note = TEAMMATES
         else:
             note = "" if others else "Ajoute ici tes autres personnages."
         if self.store.get("unknown", 0) >= 60:
@@ -52,7 +46,7 @@ class Character(Tab):
                      "pas de savoir qui jouait.")
         item = page.text(20, y + 2, note.strip(), 9, DIM, width=page.width)
         y = page.under(item) + 8 if note else y
-        return y if app.launch.others is None else app.launch.draw_other(y + 12)
+        return app.launch.draw_other(y + 12) if app.launch.far else y
 
     def draw_hero(self, character, played, y):
         page, app = self.page, self.app
@@ -105,11 +99,6 @@ class Character(Tab):
         self.tracker.play(character)
         self.app.show("character")
 
-    def dismiss(self, name):
-        """Ne plus proposer ce nom vu dans le journal. « + Ajouter » permet toujours de le créer."""
-        self.app.save(dismissed=sorted({*self.store.get("dismissed", []), name.lower()}))
-        self.app.top()
-
     def delete(self, character):
         who, now = character["id"], self.app.now()
         data = stats.summarize(self.store, who, 0, now + 1, now, looted=False)
@@ -123,7 +112,8 @@ class Character(Tab):
                 icon="warning", default="no", parent=self.app.root):
             self.tracker.forget(who)
             self.app.viewed = None
-            self.dismiss(character["name"])
+            history.dismiss(self.store, character["name"])
+            self.app.top()
 
 
 class CharacterForm(Form):

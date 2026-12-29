@@ -46,7 +46,7 @@ F2 prend une seule image, puis un clic te dit que tu peux bouger : la lecture se
 
 ## Lancement
 
-Si tu as plusieurs personnages, OniTracker demande d'abord qui tu joues : le dernier joué est en tête, et un clic suffit. Pendant ce temps, il lit ce que `Client.txt` a reçu depuis la dernière fois, avec une barre d'avancement si c'est long. Tu peux choisir sans attendre la fin.
+Si tu as plusieurs personnages, OniTracker demande d'abord qui tu joues : le dernier joué est en tête, et un clic suffit. Pendant ce temps, il lit ce que `Client.txt` a reçu depuis la dernière fois, avec une barre d'avancement si c'est long. Tu peux choisir sans attendre la fin. Les personnages vus dans le journal et pas encore ajoutés y sont proposés, comme dans l'onglet **Personnage**.
 
 La connexion en cours et la suite vont au personnage choisi. Les connexions déjà terminées restent au dernier personnage joué, sauf si une mort ou un niveau y nomme un autre des tiens. Si tu as joué un autre personnage pendant qu'OniTracker était fermé, ces parties peuvent donc être mal attribuées.
 
