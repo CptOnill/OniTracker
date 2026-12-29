@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import json
 import tempfile
 import tkinter as tk
 import unittest
@@ -16,6 +17,7 @@ from onitracker import (currency, game, gamelog, history, inventory, loot, names
 from onitracker.store import Store
 from onitracker.tracker import Tracker
 from onitracker.widgets import Page
+from outils import prix
 
 START = datetime(2026, 12, 20, 14, 0).timestamp()
 
@@ -1052,6 +1054,28 @@ class Updates(unittest.TestCase):
             self.assertEqual(updates.download(good, shares.append), Path(folder) / updates.SETUP)
             self.assertEqual(shares, [100])
             self.assertIsNone(updates.download(good._replace(sha256="autre"), shares.append))
+
+
+class Relay(unittest.TestCase):
+    """Le fichier de prix refait toutes les heures sur GitHub, d'après des réponses inventées."""
+
+    def test_a_league_without_a_chaos_rate_keeps_its_last_prices(self):
+        def answer(url):
+            if url.endswith("leagues"):
+                return json.dumps([{"id": league} for league in ("Neuve", "Standard", "Hardcore")])
+            rates = {"divine": .5} | ({} if "Standard" in url else {"chaos": 2})
+            lines = [] if "Hardcore" in url else [{"id": "divine", "primaryValue": 40}]
+            return json.dumps({"core": {"primary": "exalted", "rates": rates}, "lines": lines,
+                               "items": [{"id": "divine", "name": "Divine Orb"}]})
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(prix, "FILE", Path(folder) / "prix.txt"), \
+                mock.patch.object(prix, "fetch", answer), mock.patch.object(prix.time, "sleep"):
+            prix.FILE.write_text("5\tNeuve\nDivine Orb\t70\n\n5\tStandard\nDivine Orb\t30\n\n5\tFinie\nDivine Orb\t9\n",
+                                 encoding="utf-8")
+            prix.main()
+            new, standard = prices.parse(prix.FILE.read_text(encoding="utf-8"))
+        self.assertEqual((new.league, new.chaos), ("Neuve", {"Chaos Orb": 1, "Divine Orb": 80}))
+        self.assertGreater(new.at, 5)
+        self.assertEqual(standard, prices.Prices(5, "Standard", {"Divine Orb": 30}))
 
 
 class Drawing(unittest.TestCase):

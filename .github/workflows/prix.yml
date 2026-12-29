@@ -1,7 +1,5 @@
-# Relais de prix pour OniTracker : lit l'API publique de poe.ninja une fois par heure et écrit prix.txt
+# Relais de prix pour OniTracker : outils/prix.py lit l'API publique de poe.ninja une fois par heure et refait prix.txt
 # dans la branche « prix », refaite à chaque fois : le code et son historique ne sont pas touchés.
-# Une partie par ligue, séparées par une ligne vide, la ligue softcore en cours d'abord.
-# Première ligne : heure du relevé (UTC, en secondes), ligue. Ensuite : nom de l'objet, prix en Chaos Orbs.
 name: Prix
 on:
   schedule:
@@ -18,47 +16,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Relever les prix
-        shell: python
         run: |
-          import json, os, time, urllib.parse, urllib.request
-          API = "https://poe.ninja/poe2/api/economy/"
-          CONTACT = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}"
-          TYPES = ("Currency Fragments Abyss UncutGems LineageSupportGems Essences SoulCores Idols Runes Ritual "
-                   "Expedition Delirium Breach Verisium Forgemarks").split()
-
-          def read(path, **query):
-              time.sleep(1)
-              url = API + path + "?" + urllib.parse.urlencode(query)
-              request = urllib.request.Request(url, headers={"User-Agent": f"OniTracker-prix (contact: {CONTACT})"})
-              with urllib.request.urlopen(request, timeout=30) as answer:
-                  return json.load(answer)
-
-          def prices_in(league):
-              """Prix de chaque objet en Chaos Orbs. Vide si personne n'échange dans cette ligue."""
-              prices = {}
-              for kind in TYPES:
-                  data = read("exchange/current/overview", league=league, type=kind)
-                  core = data["core"]
-                  if kind == "Currency":
-                      if not data["lines"]:
-                          return {}
-                      prices["Chaos Orb"] = 1
-                  chaos = 1 if core["primary"] == "chaos" else core["rates"]["chaos"]
-                  names = {item["id"]: item["name"] for item in data["items"]}
-                  for line in data["lines"]:
-                      if line["id"] in names and line.get("primaryValue"):
-                          prices.setdefault(names[line["id"]], line["primaryValue"] * chaos)
-                  if kind == "Currency" and core["primary"] == "divine":
-                      prices["Divine Orb"] = chaos
-              return prices
-
-          leagues = {league["id"]: prices_in(league["id"]) for league in read("leagues")}
-          leagues = {league: prices for league, prices in leagues.items() if "Divine Orb" in prices}
-          assert leagues  # sans aucun prix, garder le fichier précédent
-          at = int(time.time())
-          with open("prix.txt", "w", encoding="utf-8", newline="\n") as file:
-              file.write("\n".join(f"{at}\t{league}\n" + "".join(f"{name}\t{price:.6f}\n" for name, price in sorted(prices.items()))
-                                   for league, prices in leagues.items()))
+          git fetch --depth 1 origin prix
+          git show FETCH_HEAD:prix.txt > prix.txt
+          python3 outils/prix.py
       - name: Signaler les objets absents de noms.txt
         env:
           GH_TOKEN: ${{ github.token }}

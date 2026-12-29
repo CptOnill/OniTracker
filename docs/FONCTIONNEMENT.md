@@ -80,7 +80,7 @@ Une map comptée n'est pas forcément une map réussie : le journal du jeu ne le
 
 ## Prix
 
-Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règles interdisent à une application de bureau de l'appeler depuis le PC des joueurs. Une tâche GitHub (`.github/workflows/prix.yml`) la lit donc toutes les heures et publie `prix.txt` dans la branche `prix`, avec une partie par ligue où des échanges ont lieu. OniTracker ne lit que ce fichier.
+Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règles interdisent à une application de bureau de l'appeler depuis le PC des joueurs. Une tâche GitHub (`.github/workflows/prix.yml`, avec `outils/prix.py`) la lit donc toutes les heures et publie `prix.txt` dans la branche `prix`, avec une partie par ligue où des échanges ont lieu. Une ligue sans aucun taux à ce moment garde ses derniers prix, avec leur date. OniTracker ne lit que ce fichier.
 
 ## Code
 

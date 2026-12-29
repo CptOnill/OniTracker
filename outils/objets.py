@@ -9,35 +9,22 @@ du jeu contiennent aussi des objets de Path of Exile 1 et d'anciennes ligues.
 
 import json
 import sys
-import time
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
+from prix import KINDS, fetch, leagues, overview
+
 NAMES = Path(__file__).parents[1] / "onitracker" / "data" / "noms.txt"
-CONTACT = "OniTracker-objets (contact: https://github.com/CptOnill/OniTracker)"
 GAME = "https://repoe-fork.github.io/poe2/"  # données et images extraites du jeu
 ICONS = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/dataParser/output/en/items.ndjson"
-PRICES = "https://poe.ninja/poe2/api/economy/"
-KINDS = ("Currency Fragments Abyss UncutGems LineageSupportGems Essences SoulCores Idols Runes Ritual "
-         "Expedition Delirium Breach Verisium Forgemarks").split()
 EXTRA = {"Djinn Barya",   # s'obtient en map, mais ne s'échange pas
          "Greatwood II"}  # gemme ordinaire à l'image de Cirel's Cultivation : évite de les confondre
 
 
-def fetch(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": CONTACT}), timeout=60) as answer:
-        return answer.read().decode("utf-8")
-
-
 def traded():
     """Noms des objets échangés dans la ligue en cours, la première de poe.ninja."""
-    league, found = json.loads(fetch(PRICES + "leagues"))[0]["id"], set()
-    for kind in KINDS:
-        time.sleep(1)
-        query = urllib.parse.urlencode({"league": league, "type": kind})
-        found |= {item["name"] for item in json.loads(fetch(f"{PRICES}exchange/current/overview?{query}"))["items"]}
-    return found
+    league = leagues()[0]
+    return {item["name"] for kind in KINDS for item in overview(league, kind)["items"]}
 
 
 def main():
