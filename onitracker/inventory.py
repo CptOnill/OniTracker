@@ -13,6 +13,8 @@ RIGHT, TOP, CELL = 0.6014, 0.5465, 0.04883
 GOLD = 0.574, 0.808, 0.0675, 0.017  # quantité d'or : distance au bord droit, haut, largeur et hauteur
 LARGE = 280        # taille commune où chercher les chiffres, quelle que soit la définition
 WHITES = .4, .5, .6, .7, .8
+WHITEST = .9       # seulement pour détacher un « 1 » d'un reflet de l'icône
+ONE = .09          # largeur maximale d'un « 1 », en part de la case : les autres chiffres sont plus larges
 SIDE = 64          # taille d'une icône apprise
 SHIFT = 2          # décalage toléré, en points d'icône
 SAME = 21          # écart maximal entre deux vues d'une même icône
@@ -89,7 +91,7 @@ def digits(cell):
     light = cv2.resize(corner, None, fx=LARGE / len(cell), fy=LARGE / len(cell),
                        interpolation=cv2.INTER_CUBIC).min(axis=2)
     dark, found, stuck = cv2.erode(light, np.ones((9, 9), np.uint8)), [], []
-    for white in WHITES:
+    for white in (*WHITES, WHITEST):
         _, labels, boxes, _ = cv2.connectedComponentsWithStats((light > white * light.max()).astype(np.uint8),
                                                                connectivity=4)
         for label, (x, y, w, h, _) in enumerate(boxes / LARGE):
@@ -98,7 +100,7 @@ def digits(cell):
                 around = cv2.dilate(shape, np.ones((3, 3), np.uint8)) > shape
                 tone = np.percentile(light[shape > 0], 80)
                 outlined = (dark[around] < .45 * tone).mean()
-                if tone > .72 * light.max() and outlined > .7:
+                if tone > .72 * light.max() and outlined > .7 and (white < WHITEST or w <= ONE):
                     if w > .22:
                         stuck.append((x, y, h))
                     else:
@@ -115,6 +117,9 @@ def digits(cell):
             return result + [[]] if result and near or alone or joined else result
         # Un « 0 » coupé en deux par un seuil trop haut ressemble à deux « 1 » : ne garder que les formes entières.
         whole = [digit for digit in sure if digit[1] > .55 * max(other[1] for other in sure)]
+        # Un reflet collé à gauche d'un « 1 » le fait ressembler à un « 4 » : ne garder que les formes sans lui.
+        end = max(digit[0] + digit[1] for digit in whole)
+        whole = [digit for digit in whole if digit[1] <= ONE and digit[0] + digit[1] > end - .02] or whole
         result.append([digit[2] for digit in whole])
         right, top, high = (float(np.median(sizes)) for sizes in zip(*((d[0] + d[1], d[4], d[5]) for d in whole)))
 

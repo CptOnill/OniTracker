@@ -968,6 +968,20 @@ class ReadingImage(unittest.TestCase):
             cell = cv2.resize(large, (size, size), interpolation=cv2.INTER_AREA)
             self.assertEqual([bool(shapes) for shapes in inventory.digits(cell)], [True, True], height)
 
+    def test_a_glint_does_not_widen_a_one(self):
+        cv2, np = reader()
+        cell = np.full((560, 560, 3), (60, 20, 15), np.uint8)
+        for color, edge in (((0, 0, 0), 12), ((215, 215, 215), 0), ((255, 255, 255), 0)):
+            if color[0] != 255:  # reflet du cristal, un peu moins blanc que le chiffre qu'il touche
+                cv2.rectangle(cell, (52 - edge, 68 - edge), (80 + edge, 76 + edge), color, -1)
+            cv2.rectangle(cell, (75 - edge, 65 - edge), (110 + edge, 80 + edge), color, -1)
+            cv2.rectangle(cell, (92 - edge, 65 - edge), (110 + edge, 165 + edge), color, -1)
+        for height in (1080, 1440, 2160):
+            size = round(inventory.CELL * height)
+            digit, = inventory.digits(cv2.resize(cell, (size, size), interpolation=cv2.INTER_AREA))
+            widths = [cv2.boundingRect(shape)[2] for shape in digit]
+            self.assertTrue(widths and max(widths) <= inventory.ONE * inventory.LARGE, (height, widths))
+
     def test_gold_is_whole_or_unknown(self):
         cv2, np = reader()
         def draw(text, x):
