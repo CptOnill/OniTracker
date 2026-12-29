@@ -6,6 +6,7 @@ import threading
 import time
 import tkinter as tk
 from datetime import datetime
+from fractions import Fraction
 from tkinter import font as tkfont, ttk
 
 from .. import __version__, capture, game, gamelog, history, loot, names, prices, reading, reminder, stash, updates
@@ -311,9 +312,10 @@ class App:
         if key not in self.images:
             seen = names.art(self.library, pile.name) or pile.icon
             image = tk.PhotoImage(data=base64.b64encode(seen)) if seen else tk.PhotoImage(width=1, height=1)
-            wanted = self.px(32)
-            image = image.zoom(max(1, round(4 * wanted / image.width()))).subsample(4)
-            self.images[key] = image
+            wide, high = (side - side % names.RAW if side > names.RAW else side for side in (image.width(), image.height()))
+            part, size = tk.PhotoImage(width=wide, height=high), Fraction(self.px(32), wide).limit_denominator(10)
+            self.root.tk.call(part, "copy", image, "-from", 0, 0, wide, high)  # sans le bord vide de RePoE
+            self.images[key] = part.zoom(max(1, size.numerator)).subsample(size.denominator)
         return self.images[key]
 
     def image(self, name):
