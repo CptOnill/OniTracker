@@ -10,7 +10,8 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from onitracker import game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stats, updates
+from onitracker import (currency, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stash, stats,
+                        updates)
 from onitracker.store import Store
 from onitracker.tracker import Tracker
 
@@ -700,6 +701,78 @@ class Loot(Case):
         self.assertEqual(len(self.store.rows("SELECT * FROM piles") + self.store.rows("SELECT * FROM hauls")), 0)
 
 
+class Currency(unittest.TestCase):
+    """Relevés inventés de deux currency, à 1 et 20 chaos."""
+
+    def setUp(self):
+        self.store = Store(":memory:")
+        self.addCleanup(self.store.db.close)
+        self.value = 1
+        source = lambda: [prices.Prices(0, "Ligue", {"Divine Orb": 20, "Chaos Orb": self.value})]
+        for target, name, value in ((prices, "leagues", source), (stash, "tracked", lambda: ["Divine Orb", "Chaos Orb"])):
+            patch = mock.patch.object(target, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def take(self, at, divine, chaos, *bag, league="Ligue"):
+        cells = [stash.Cell(stash.Place(0, 0, 0, 0, name), count) for name, count in
+                 (("Divine Orb", divine), ("Chaos Orb", chaos))]
+        return currency.record(self.store, league, at, cells, bag)
+
+    def profit(self, start=0):
+        return currency.profit(currency.history(self.store, "Ligue"), start)
+
+    def test_moving_a_pile_to_the_stash_changes_nothing(self):
+        self.take(1, 5, 40, ("Chaos Orb", 20), ("Chaos Orb", 10), (None, 7), ("Autre", 3))
+        self.take(2, 5, 70)
+        stocks = currency.history(self.store, "Ligue")
+        self.assertEqual((self.profit(), currency.moves(stocks, 0)), (0, []))
+        self.assertEqual(currency.rows(stocks, 0), [("Divine Orb", 5, 0, 0, True, 100), ("Chaos Orb", 70, 0, 0, True, 70)])
+
+    def test_profit_joins_loot_spending_and_prices_and_adds_up_between_periods(self):
+        self.take(1, 5, 40)
+        self.assertIsNone(self.profit())
+        self.take(2, 2, 60)
+        self.assertEqual(self.profit(), -2)
+        self.value = 2
+        self.take(3, 2, 60)
+        self.assertEqual((self.profit(3), self.profit()), (3, 1))
+        self.assertIsNone(self.profit(4))
+        (stock, gaps), = currency.moves(currency.history(self.store, "Ligue"), 0)
+        self.assertEqual((stock.at, gaps), (2, {"Divine Orb": -3, "Chaos Orb": 20}))
+
+    def test_an_unread_quantity_keeps_the_last_one(self):
+        self.take(1, 5, 40)
+        self.take(2, None, 40, ("Chaos Orb", None))
+        stocks = currency.history(self.store, "Ligue")
+        self.assertEqual((self.profit(), currency.rows(stocks, 0)),
+                         (0, [("Divine Orb", 5, 0, 0, False, 100), ("Chaos Orb", 40, 0, 0, False, 40)]))
+        self.take(3, 5, 40)
+        self.assertTrue(all(row[4] for row in currency.rows(currency.history(self.store, "Ligue"), 0)))
+
+    def test_a_quantity_read_for_the_first_time_is_not_a_profit(self):
+        self.take(1, None, 40)
+        self.take(2, 5, 50)
+        self.take(3, 6, 50)
+        self.assertEqual((self.profit(3), self.profit()), (1, 1.5))
+
+    def test_chart_starts_from_the_reading_before_the_period(self):
+        for at, chaos in ((1, 10), (2, 20), (3, 20), (4, 5)):
+            self.take(at, 0, chaos)
+        stocks = currency.history(self.store, "Ligue")
+        self.assertEqual(currency.course(stocks, "Chaos Orb", 3), [(2, 20), (3, 20), (4, 5)])
+        self.assertEqual(currency.course(stocks, "", 4), [(3, 1), (4, .25)])
+
+    def test_leagues_stay_apart_and_a_reading_can_be_deleted(self):
+        self.take(1, 5, 40)
+        last = self.take(2, 9, 40)
+        self.take(3, 1, 1, league="HC Ligue")
+        currency.delete(self.store, last)
+        stocks = currency.history(self.store, "Ligue")
+        self.assertEqual(([stock.at for stock in stocks], currency.states(stocks)[-1]),
+                         ([1], {"Divine Orb": (5, 0), "Chaos Orb": (40, 0)}))
+
+
 class History(Case):
     def past(self):
         """Quatre connexions : Oni nommé, inconnue, Oni nommé, inconnue, puis Alt."""
@@ -866,6 +939,52 @@ class ReadingImage(unittest.TestCase):
             size = round(inventory.CELL * height)
             cell = cv2.resize(large, (size, size), interpolation=cv2.INTER_AREA)
             self.assertEqual([bool(shapes) for shapes in inventory.digits(cell)], [True, True], height)
+
+    def test_joined_digits_are_not_a_shorter_quantity(self):
+        cv2, np = reader()
+        large = np.full((560, 560, 3), (60, 20, 15), np.uint8)
+        for color, thickness in (((0, 0, 0), 36), ((255, 255, 255), 14)):
+            for x, digit in ((75, "2"), (160, "0"), (245, "2")):
+                cv2.putText(large, digit, (x, 155), cv2.FONT_HERSHEY_SIMPLEX, 4, color, thickness, cv2.LINE_AA)
+        cv2.line(large, (220, 115), (270, 115), (255, 255, 255), 14)  # le 0 et le dernier 2 se touchent
+        cell = cv2.resize(large, (70, 70), interpolation=cv2.INTER_AREA)
+        shapes = inventory.digits(cell)
+        self.assertEqual([bool(shape) for shape in shapes], [True, False])
+
+
+class ReadingStash(unittest.TestCase):
+    """Onglets dessinés : un cadre clair par case, un fond bleu si elle est occupée."""
+
+    def draw(self, title, height=1440, shift=0, full=()):
+        cv2, np = reader()
+        image = np.full((1440, 2560, 3), 35, np.uint8)
+        for rank, (x, y, w, h, _) in enumerate(stash.layouts()[title]):
+            x += shift
+            cv2.rectangle(image, (x - 5, y - 5), (x + w + 4, y + h + 4), (70, 90, 110), -1)
+            cv2.rectangle(image, (x, y), (x + w - 1, y + h - 1), (70, 20, 20) if rank in full else (20, 20, 20), -1)
+        return cv2.resize(image, None, fx=height / 1440, fy=height / 1440, interpolation=cv2.INTER_AREA)
+
+    def test_every_tab_is_told_apart(self):
+        reader()
+        for title in stash.layouts():
+            for height, shift in ((1440, 0), (1080, 0), (1440, 2)):
+                found = stash.find(stash.panel(self.draw(title, height, shift)))
+                self.assertEqual(found and found[0], title)
+
+    def test_places_have_known_names_and_the_free_slots_are_left_out(self):
+        known = {name for name, _ in names.catalog()}
+        for places in stash.layouts().values():
+            self.assertLessEqual({place.name for place in places}, known)
+        self.assertEqual(len(stash.tracked()), 37)
+        self.assertEqual(len(set(stash.tracked())), 37)
+
+    def test_an_empty_cell_is_zero_and_an_unread_one_is_unknown(self):
+        reader()
+        with mock.patch.object(stash, "engine"):
+            title, cells = stash.read(self.draw("currency", full={3}), "currency")
+            self.assertEqual((title, [cell.count for cell in cells]), ("currency", [0, 0, 0, None] + [0] * 33))
+            self.assertIsNone(stash.read(self.draw("runes"), "currency"))
+            self.assertIsNone(stash.read(self.draw("currency")[:, 1200:]))
 
 
 class Updates(unittest.TestCase):

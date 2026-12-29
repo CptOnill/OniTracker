@@ -1,0 +1,110 @@
+"""Currency du stash et du sac, d'un relevé à l'autre.
+
+Le stash et le sac sont lus sur la même image : un objet rangé passe de l'un à l'autre sans changer le total.
+"""
+
+from collections import Counter
+from itertools import accumulate
+from typing import NamedTuple
+
+from . import prices, stash
+
+
+class Stock(NamedTuple):
+    id: int
+    at: float
+    value: float        # de tout ce qui est connu, en divines, aux prix de ce moment
+    gain: float | None  # depuis le relevé précédent, en divines ; None pour le premier
+    changes: dict       # {nom: (dans le stash, dans le sac)}, ou None si la quantité n'a pas pu être lue
+
+
+def history(store, league):
+    """Relevés de cette ligue, dans l'ordre."""
+    stocks = {row["id"]: Stock(*row, {}) for row in store.rows(
+        "SELECT id, at, value, gain FROM stocks WHERE league=? ORDER BY at, id", league)}
+    for row in store.rows("SELECT holdings.* FROM holdings JOIN stocks ON stocks.id=stock WHERE league=?", league):
+        stocks[row["stock"]].changes[row["name"]] = None if row["stash"] is None else (row["stash"], row["bag"])
+    return [*stocks.values()]
+
+
+def after(held, stock):
+    """Dernières quantités connues après ce relevé, {nom: (stash, sac)}. Une quantité illisible garde la précédente."""
+    return held | {name: counts for name, counts in stock.changes.items() if counts}
+
+
+def states(stocks):
+    """Quantités connues après chaque relevé."""
+    return [*accumulate(stocks, after, initial={})][1:]
+
+
+def worth(held):
+    """Valeur en chaos. Un objet sans prix n'est pas compté."""
+    chaos = prices.current().chaos
+    return sum(chaos.get(name, 0) * sum(counts) for name, counts in held.items())
+
+
+def record(store, league, at, cells, bag):
+    """Enregistrer ce qui a changé. bag : (nom, quantité ou None) des piles du sac."""
+    carried, unread = Counter(), {name for name, count in bag if count is None}
+    for name, count in bag:
+        carried[name] += count or 0
+    stocks = history(store, league)
+    known, changes = states(stocks)[-1] if stocks else {}, {}
+    for place, count in cells:
+        counts = None if count is None or place.name in unread else (count, carried[place.name])
+        if counts is None or counts != known.get(place.name):
+            changes[place.name] = counts
+    held = after(known, Stock(0, at, 0, None, changes))
+    # Un objet lu pour la première fois n'est pas un gain : il était peut-être là, illisible, au relevé précédent.
+    gain = prices.divines(worth({name: held[name] for name in known})) - stocks[-1].value if stocks else None
+    stock = store.db.execute("INSERT INTO stocks(league,at,value,gain) VALUES(?,?,?,?)",
+                             (league, at, prices.divines(worth(held)), gain)).lastrowid
+    store.db.executemany("INSERT INTO holdings(stock,name,stash,bag) VALUES(?,?,?,?)",
+                         [(stock, name, *(counts or (None, None))) for name, counts in changes.items()])
+    return stock
+
+
+def delete(store, stock):
+    store.db.execute("DELETE FROM holdings WHERE stock=?", (stock,))
+    store.db.execute("DELETE FROM stocks WHERE id=?", (stock,))
+
+
+def profit(stocks, start):
+    """PnL depuis cette heure, en divines : loot, échanges, dépenses et prix confondus. None sans deux relevés."""
+    gains = [stock.gain for stock in stocks if stock.at >= start and stock.gain is not None]
+    return sum(gains) if gains else None
+
+
+def course(stocks, name, start):
+    """[(heure, quantité)] de cette currency, ou valeur en divines sans nom, depuis le dernier relevé d'avant start."""
+    points = [(stock.at, sum(held[name]) if name else stock.value) for stock, held in zip(stocks, states(stocks))
+              if not name or name in held]
+    before = sum(at < start for at, _ in points)
+    return points[max(before - 1, 0):]
+
+
+def moves(stocks, start):
+    """[(relevé, {nom: écart})] depuis cette heure, du plus récent au plus ancien, sans ceux où rien n'a bougé.
+
+    Les plus gros écarts en valeur viennent d'abord.
+    """
+    result, chaos = [], prices.current().chaos
+    for held, stock in zip([{}, *states(stocks)], stocks):
+        gaps = {name: sum(counts) - sum(held[name]) for name, counts in stock.changes.items() if counts and name in held}
+        gaps = {name: gaps[name] for name in sorted(gaps, key=lambda name: -abs(gaps[name] * chaos.get(name, 0))) if gaps[name]}
+        if stock.at >= start and gaps:
+            result.append((stock, gaps))
+    return result[::-1]
+
+
+def rows(stocks, start):
+    """[(nom, stash, sac, écart depuis start, lu au dernier relevé, valeur en chaos ou None)], les plus chers d'abord."""
+    chaos, result = prices.current().chaos, []
+    held = states(stocks)[-1]
+    for name in stash.tracked():
+        if name in held:
+            inside, bag = held[name]
+            first = course(stocks, name, start)[0][1]
+            value = chaos[name] * (inside + bag) if name in chaos else None
+            result.append((name, inside, bag, inside + bag - first, stocks[-1].changes.get(name, held[name]) is not None, value))
+    return sorted(result, key=lambda row: (-(row[5] or 0), -row[1] - row[2]))

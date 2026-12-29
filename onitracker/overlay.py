@@ -1,10 +1,11 @@
-"""Rappel posé sur le jeu : une fenêtre d'OniTracker à part, au premier plan, sans aucun lien avec celle du jeu."""
+"""Rappel et prix posés sur le jeu : des fenêtres d'OniTracker à part, au premier plan, sans aucun lien avec celle du jeu."""
 
+import time
 import tkinter as tk
 
-from . import capture
+from . import capture, stash
 
-BACK, ACCENT, TEXT, DIM = "#17181a", "#e0605e", "#f2f3f5", "#c3c6cc"
+BACK, ACCENT, TEXT, DIM, GOLD = "#17181a", "#e0605e", "#f2f3f5", "#c3c6cc", "#ffcb45"
 
 
 class Overlay:
@@ -42,3 +43,50 @@ class Overlay:
         if self.shown:
             self.window.withdraw()
             self.shown = False
+
+
+class PriceTags:
+    """Prix posés sur l'onglet du stash ouvert, jusqu'à ce que le joueur le quitte ou clique."""
+
+    CLEAR = "#010203"  # couleur que Windows rend transparente
+    LASTS = 10  # secondes, si rien d'autre ne les efface
+
+    def __init__(self, root):
+        self.window = tk.Toplevel(root, bg=self.CLEAR)
+        self.window.withdraw()
+        self.window.overrideredirect(True)
+        self.window.attributes("-topmost", True, "-transparentcolor", self.CLEAR)
+        self.canvas = tk.Canvas(self.window, bg=self.CLEAR, highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.ghost, self.until = False, 0
+
+    def show(self, place, title, tags):
+        """title : en haut du stash. tags : (case, texte)."""
+        x, y, _, height = place
+        unit = height / stash.HEIGHT
+        width, high = (round(side * unit) for side in stash.PANEL)
+        self.canvas.delete("all")
+        for cell, text in tags:
+            self.tag((cell.x + cell.width / 2) * unit, (cell.y + cell.height - 3) * unit, text, 15 * unit, "s")
+        self.tag(width - 40 * unit, 1030 * unit, title, 21 * unit, "e")
+        self.window.geometry(f"{width}x{high}+{x}+{y}")
+        self.window.deiconify()
+        if not self.ghost:  # Windows ne crée la vraie fenêtre qu'au premier affichage
+            self.window.update_idletasks()
+            capture.make_ghost(int(self.window.frame(), 16))
+            self.ghost = True
+        if not self.until:
+            self.window.after(100, self.watch)
+        self.until = time.time() + self.LASTS
+
+    def tag(self, x, y, text, size, anchor):
+        item = self.canvas.create_text(x, y, text=text, fill=GOLD, anchor=anchor, font=("Segoe UI", -round(size), "bold"))
+        left, top, right, bottom = self.canvas.bbox(item)
+        self.canvas.tag_lower(self.canvas.create_rectangle(left - size / 3, top, right + size / 3, bottom, fill=BACK, width=0), item)
+
+    def watch(self):
+        if time.time() > self.until or capture.left() or not capture.front():
+            self.window.withdraw()
+            self.until = 0
+        else:
+            self.window.after(100, self.watch)

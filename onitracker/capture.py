@@ -1,4 +1,4 @@
-"""Un appui du joueur sur la touche = une seule image du jeu, où lire l'XP et le loot visibles.
+"""Un appui du joueur sur une touche = une seule image du jeu, où lire ce qui est visible.
 
 Aucune minuterie, aucune touche ni aucun clic envoyé au jeu, aucun accès à sa mémoire.
 """
@@ -10,7 +10,7 @@ from ctypes import wintypes
 from threading import Thread
 from typing import NamedTuple
 
-from . import inventory, names, ocr, screen
+from . import inventory, names, ocr, screen, stash
 
 GAME = "Path of Exile 2"
 AWAY = f"{GAME} n'est pas au premier plan"
@@ -20,6 +20,8 @@ EXTENDED = {*range(0x21, 0x29), 0x2D, 0x2E, 0x5D, 0x6F, 0x90}  # flèches et voi
 F1, F12, F24 = 0x70, 0x7B, 0x87
 WM_HOTKEY, WM_QUIT, MOD_NOREPEAT = 0x312, 0x12, 0x4000
 BELOW_NORMAL = -1
+# De quoi quitter un onglet du stash : boutons de la souris, Ctrl (avec la molette), Échap et flèches.
+LEAVING = 0x01, 0x02, 0x04, 0x11, 0x1B, 0x25, 0x26, 0x27, 0x28
 EXSTYLE, TRANSPARENT, TOOLWINDOW, NOACTIVATE, EXCLUDE_FROM_CAPTURE = -20, 0x20, 0x80, 0x8000000, 0x11
 
 user, kernel = ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32")
@@ -32,7 +34,7 @@ for function, result, *arguments in (
         (user.MonitorFromWindow, H, H, wintypes.DWORD),
         (user.GetWindowLongPtrW, ctypes.c_ssize_t, H, ctypes.c_int),
         (user.SetWindowLongPtrW, ctypes.c_ssize_t, H, ctypes.c_int, ctypes.c_ssize_t),
-        (user.GetKeyState, ctypes.c_short, ctypes.c_int),
+        (user.GetKeyState, ctypes.c_short, ctypes.c_int), (user.GetAsyncKeyState, ctypes.c_short, ctypes.c_int),
         (user.SetWindowDisplayAffinity, wintypes.BOOL, H, wintypes.DWORD),
         (user.SetThreadDpiAwarenessContext, H, H), (kernel.GetCurrentThread, H),
         (kernel.SetThreadPriority, wintypes.BOOL, H, ctypes.c_int)):
@@ -45,7 +47,7 @@ class Key(NamedTuple):
     name: str
 
 
-DEFAULT = Key(0x71, 0, "F2")
+DEFAULTS = {"hotkey": Key(0x71, 0, "F2"), "price_key": Key(0x72, 0, "F3")}  # relevé, prix du stash
 
 
 def pressed(code):
@@ -70,6 +72,11 @@ def refused(key):
 def bothers(key):
     """Vrai si cette touche sert à écrire ou à jouer : Windows la réserve à OniTracker tant qu'il est ouvert."""
     return not F1 <= key.code <= F24 and not key.modifiers & 3
+
+
+def left():
+    """Vrai si le joueur a cliqué, ou pressé une touche de LEAVING, depuis la dernière demande."""
+    return any([user.GetAsyncKeyState(key) & 1 for key in LEAVING])
 
 
 def play(sound):
@@ -113,7 +120,7 @@ def make_ghost(window):
 
 
 def grab():
-    """Copier une fois la fenêtre du jeu. Renvoie l'image et la zone de l'infobulle."""
+    """Copier une fois la fenêtre du jeu. Renvoie l'image, la zone de l'infobulle et la place de l'image à l'écran."""
     place = front()
     if not place:
         raise ocr.ReadError(AWAY)
@@ -128,9 +135,9 @@ def grab():
     row, column = top - screen_top, left - screen_left
     image = desktop[row:row + h, column:column + w]
     x, y, w, h = inventory.frame(image)
-    image = image[y:y + h, x:x + w]
+    image, place = image[y:y + h, x:x + w], (left + x, top + y, w, h)
     x, y, wide, high = region(w, h, cursor.x - left - x)
-    return image, image[y:y + high, x:x + wide]
+    return image, image[y:y + high, x:x + wide], place
 
 
 def attempt(read, *arguments):
@@ -143,39 +150,59 @@ def attempt(read, *arguments):
         return ocr.ReadError(f"Lecture impossible ({type(error).__name__})")
 
 
-class Hotkey(Thread):
-    """Attendre la touche dans un fil à part, lire, puis appeler deliver(heure, XP ou erreur, piles ou None)."""
+class Hotkeys(Thread):
+    """Attendre les touches dans un fil à part, et lire une image à chaque appui.
 
-    def __init__(self, key, library, known, deliver):
+    Relevé : receive(heure, XP ou erreur, piles ou None, cases de l'onglet currency ou None).
+    Prix : appraise(onglet et cases, None ou erreur, place du jeu à l'écran ou None).
+    """
+
+    def __init__(self, keys, library, known, receive, appraise):
         super().__init__(daemon=True)
-        self.key, self.library, self.known, self.deliver = key, library, known, deliver
+        self.keys, self.library, self.known, self.receive, self.appraise = keys, library, known, receive, appraise
         self.start()
 
     def run(self):
         user.SetThreadDpiAwarenessContext(H(-4))  # coordonnées réelles, quel que soit le zoom de Windows
         kernel.SetThreadPriority(kernel.GetCurrentThread(), BELOW_NORMAL)  # le jeu passe avant la lecture
-        if not user.RegisterHotKey(None, 1, self.key.modifiers | MOD_NOREPEAT, self.key.code):
-            self.deliver(time.time(), ocr.ReadError(
-                f"{self.key.name} est déjà prise par un autre logiciel : choisis une autre touche dans Paramètres"), None)
-            return
+        for number, key in enumerate(self.keys, 1):
+            if not user.RegisterHotKey(None, number, key.modifiers | MOD_NOREPEAT, key.code):
+                self.receive(time.time(), ocr.ReadError(
+                    f"{key.name} est déjà prise par un autre logiciel : choisis une autre touche dans Paramètres"), None, None)
         message = wintypes.MSG()
         while user.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
             if message.message == WM_HOTKEY:
-                at = time.time()
-                images = attempt(grab)
-                if isinstance(images, Exception):
-                    self.deliver(at, images, None)
-                    continue
-                window, tooltip = images
-                total, piles = attempt(ocr.read, tooltip), attempt(inventory.read, window)
-                if isinstance(piles, list):
-                    piles = attempt(self.recognize, piles)
-                if isinstance(total, Exception) and (piles is None or not isinstance(total, ocr.NoTooltip)):
-                    ocr.keep_failure(tooltip)
-                elif isinstance(piles, list) and any(pile.count is None for pile in piles):
-                    ocr.keep_failure(inventory.panel(window))
-                self.deliver(at, total, piles)
-        user.UnregisterHotKey(None, 1)
+                (self.take, self.price)[message.wParam - 1]()
+        for number in range(1, len(self.keys) + 1):
+            user.UnregisterHotKey(None, number)
+
+    def take(self):
+        at = time.time()
+        images = attempt(grab)
+        if isinstance(images, Exception):
+            self.receive(at, images, None, None)
+            return
+        window, tooltip, _ = images
+        total, piles = attempt(ocr.read, tooltip), attempt(inventory.read, window)
+        if isinstance(piles, list):
+            piles = attempt(self.recognize, piles)
+        if isinstance(total, Exception) and (piles is None or not isinstance(total, ocr.NoTooltip)):
+            ocr.keep_failure(tooltip)
+        elif isinstance(piles, list) and any(pile.count is None for pile in piles):
+            ocr.keep_failure(inventory.panel(window))
+        found = attempt(stash.read, window, "currency") if isinstance(piles, list) else None
+        self.receive(at, total, piles, found[1] if isinstance(found, tuple) else found)
+
+    def price(self):
+        left()
+        images = attempt(grab)
+        if isinstance(images, Exception):
+            self.appraise(images, None)
+            return
+        window, _, place = images
+        found = attempt(stash.read, window)
+        if not left():  # sinon ces prix risquent de se poser sur un autre onglet
+            self.appraise(found, place)
 
     def recognize(self, piles):
         return inventory.recognize(names.identify(self.library, piles), dict(self.known))

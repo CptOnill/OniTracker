@@ -1,4 +1,5 @@
-"""Essai complet sur Windows, sans le jeu : installer, mettre à jour, suivre une map, relever l'XP avec F2, désinstaller.
+"""Essai complet sur Windows, sans le jeu : installer, mettre à jour, suivre une map, relever l'XP et le stash avec F2,
+afficher les prix avec F3, désinstaller.
 
 Usage : python tests/windows.py OniTracker-Installation.exe ancien.exe
 « ancien.exe » installe la même application, en 1.0.0-beta.1 et qui cherche ses mises à jour sur ce PC (port 8765).
@@ -22,7 +23,7 @@ from pathlib import Path
 from threading import Thread
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from onitracker import __version__, names, ocr, updates
+from onitracker import __version__, names, ocr, stash, updates
 from onitracker.store import Store
 
 DATA = ocr.DATA
@@ -86,18 +87,45 @@ def write(log, *lines):
 
 
 def fake_game():
-    """Fenêtre au nom du jeu, avec l'infobulle d'XP en bas."""
+    """Fenêtre au nom du jeu, avec l'infobulle d'XP en bas et l'onglet currency du stash, une case sur deux occupée."""
     root = tk.Tk()
     root.title("Path of Exile 2")
     root.attributes("-fullscreen", True, "-topmost", True)
     root.configure(bg="#2a2420")
     high = root.winfo_screenheight()
+    canvas, unit = tk.Canvas(root, bg="#2a2420", highlightthickness=0), high / stash.HEIGHT
+    canvas.pack(fill="both", expand=True)
+    for rank, (x, y, w, h, _) in enumerate(stash.layouts()["currency"]):
+        for edge, color in ((5, "#7a6a50"), (0, "#14145a" if rank % 2 else "#141414")):
+            canvas.create_rectangle(*(round(v * unit) for v in (x - edge, y - edge, x + w + edge, y + h + edge)), fill=color, width=0)
     tk.Label(root, text=f"Current Exp: {TOTAL:,} / Next Level: 929,261,318", bg="#0a0a0a", fg="white",
              font=("Segoe UI", -round(high * .017)), padx=20, pady=12).place(relx=.5, rely=.9, anchor="center")
     root.update()
     root.focus_force()
     print(f"faux jeu en {root.winfo_width()} x {high}")
     return root
+
+
+def press(key):
+    ctypes.windll.user32.keybd_event(key, 0, 0, 0)
+    ctypes.windll.user32.keybd_event(key, 0, 2, 0)
+
+
+def price_tags(game):
+    """Vrai si la fenêtre des prix est affichée sur le stash, à la bonne taille."""
+    game.update()
+    user, found = ctypes.windll.user32, []
+    size = tuple(round(side * game.winfo_screenheight() / stash.HEIGHT) for side in stash.PANEL)
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def look(window, _):
+        area = wintypes.RECT()
+        user.GetWindowRect(window, ctypes.byref(area))
+        if user.IsWindowVisible(window) and (area.left, area.top, area.right, area.bottom) == (0, 0, *size):
+            found.append(window)
+        return True
+    user.EnumWindows(look, 0)
+    return bool(found)
 
 
 def app_window(version=__version__):
@@ -139,7 +167,7 @@ def update(installer):
     window = wait("ancienne version ouverte", lambda: app_window("1.0.0-beta.1"))
     time.sleep(8)
     shot("mise-a-jour")
-    tab = wintypes.POINT(340, 115)  # onglet Paramètres, sous le bandeau
+    tab = wintypes.POINT(400, 115)  # onglet Paramètres, sous le bandeau
     ctypes.windll.user32.ClientToScreen(window, ctypes.byref(tab))
     click(window, tab.x, tab.y)
     time.sleep(1)
@@ -208,14 +236,18 @@ def main(installer, old):
     for _ in range(20):
         game.update()
         time.sleep(.1)
-    user.keybd_event(0x71, 0, 0, 0)
-    user.keybd_event(0x71, 0, 2, 0)
+    press(0x71)
 
     def reading():
         game.update()
         return store.row("SELECT total FROM readings")
     try:
         total = wait("relevé d'XP enregistré", reading, 20)["total"]
+        empty = store.row("SELECT count(*) AS n FROM holdings WHERE stash=0")["n"]
+        press(0x72)
+        wait("prix affichés sur le stash", lambda: price_tags(game), 9)
+        click(game.winfo_id(), 1200, 300)
+        wait("prix effacés au clic", lambda: not price_tags(game), 3)
     finally:
         shot("jeu")
         game.destroy()
@@ -225,6 +257,7 @@ def main(installer, old):
         if failed.exists():
             (SHOTS / failed.name).write_bytes(failed.read_bytes())
     assert total == TOTAL, total
+    assert empty == (len(stash.tracked()) + 1) // 2, f"{empty} cases vides lues"
     assert app.poll() is None, "OniTracker s'est arrêté"
     close(app_window())
     wait("fermé", lambda: app.poll() is not None, 15)

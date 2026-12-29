@@ -42,7 +42,14 @@ CREATE TABLE IF NOT EXISTS piles(
     id INTEGER PRIMARY KEY, haul INTEGER NOT NULL REFERENCES hauls,
     item INTEGER NOT NULL REFERENCES items, count INTEGER, slot INTEGER);
 CREATE INDEX IF NOT EXISTS piles_haul ON piles(haul);
-PRAGMA user_version=6;
+-- Un relevé des currency de la ligue, stash et sac. value : leur valeur en divines ; gain : son écart avec le précédent.
+CREATE TABLE IF NOT EXISTS stocks(
+    id INTEGER PRIMARY KEY, league TEXT NOT NULL, at REAL NOT NULL, value REAL NOT NULL, gain REAL);
+CREATE INDEX IF NOT EXISTS stocks_time ON stocks(league, at);
+-- Quantités qui ont changé à ce relevé. NULL : quantité illisible.
+CREATE TABLE IF NOT EXISTS holdings(
+    stock INTEGER NOT NULL REFERENCES stocks, name TEXT NOT NULL, stash INTEGER, bag INTEGER, PRIMARY KEY(stock, name));
+PRAGMA user_version=7;
 """
 
 

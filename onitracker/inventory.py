@@ -69,36 +69,41 @@ def digits(cell):
 
     Renvoie une liste par chiffre, avec ses masques selon le seuil de blanc, dans un coin agrandi à une taille commune.
     Un seul seuil ne suffit pas : plus l'image est petite, plus les traits fins sont gris. Un chiffre deviné mais mal
-    détouré donne une liste vide, pour ne pas lire une quantité tronquée.
+    détouré, ou collé au suivant, donne une liste vide, pour ne pas lire une quantité tronquée.
     """
     cv2, np, _ = load()
     corner = cell[:round(len(cell) * .4), :round(len(cell) * .8)]
     light = cv2.resize(corner, None, fx=LARGE / len(cell), fy=LARGE / len(cell),
                        interpolation=cv2.INTER_CUBIC).min(axis=2)
-    dark, found = cv2.erode(light, np.ones((9, 9), np.uint8)), []
+    dark, found, stuck = cv2.erode(light, np.ones((9, 9), np.uint8)), [], []
     for white in WHITES:
         _, labels, boxes, _ = cv2.connectedComponentsWithStats((light > white * light.max()).astype(np.uint8),
                                                                connectivity=4)
         for label, (x, y, w, h, _) in enumerate(boxes / LARGE):
-            if label and .15 <= h <= .26 and .02 <= w <= .22 and .05 <= y <= .14:
+            if label and .15 <= h <= .26 and .02 <= w <= .5 and .05 <= y <= .14:
                 shape = (labels == label).astype(np.uint8)
                 around = cv2.dilate(shape, np.ones((3, 3), np.uint8)) > shape
                 tone = np.percentile(light[shape > 0], 80)
                 outlined = (dark[around] < .45 * tone).mean()
                 if tone > .72 * light.max() and outlined > .7:
-                    found.append((x, w, light * shape, outlined > .88 and w <= .2))
+                    if w > .22:
+                        stuck.append((x, y, h))
+                    else:
+                        found.append((x, w, light * shape, outlined > .88 and w <= .2, y, h))
     result, right = [], 0
     while True:
         near = [digit for digit in found if (-.02 <= digit[0] - right <= .06 if right else .08 <= digit[0] <= .2)]
         sure = [digit for digit in near if digit[3]]
         if not sure:
             # Un premier chiffre manqué laisse le second seul à sa place habituelle.
-            alone = not result and any(.2 < x < .32 and trusted for x, _, _, trusted in found)
-            return result + [[]] if result and near or alone else result
+            alone = not result and any(.2 < digit[0] < .32 and digit[3] for digit in found)
+            joined = result and sum(-.02 <= x - right <= .06 and abs(y - top) <= .02 and abs(h - high) <= .03
+                                    for x, y, h in stuck) > 1
+            return result + [[]] if result and near or alone or joined else result
         # Un « 0 » coupé en deux par un seuil trop haut ressemble à deux « 1 » : ne garder que les formes entières.
-        whole = [digit for digit in sure if digit[1] > .55 * max(w for _, w, _, _ in sure)]
-        result.append([shape for _, _, shape, _ in whole])
-        right = float(np.median([x + w for x, w, _, _ in whole]))
+        whole = [digit for digit in sure if digit[1] > .55 * max(other[1] for other in sure)]
+        result.append([digit[2] for digit in whole])
+        right, top, high = (float(np.median(sizes)) for sizes in zip(*((d[0] + d[1], d[4], d[5]) for d in whole)))
 
 
 def read(image):

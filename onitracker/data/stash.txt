@@ -1,0 +1,533 @@
+currency
+50	205	70	70	Orb of Transmutation
+131	205	70	70	Greater Orb of Transmutation
+212	205	70	70	Perfect Orb of Transmutation
+320	205	70	70	Orb of Alchemy
+410	205	70	70	Vaal Orb
+500	205	70	70	Orb of Annulment
+608	205	70	70	Lesser Jeweller's Orb
+689	205	70	70	Greater Jeweller's Orb
+770	205	70	70	Perfect Jeweller's Orb
+50	295	70	70	Orb of Augmentation
+131	295	70	70	Greater Orb of Augmentation
+212	295	70	70	Perfect Orb of Augmentation
+320	295	70	70	Orb of Chance
+410	295	70	70	Fracturing Orb
+500	295	70	70	Divine Orb
+770	295	70	70	Artificer's Orb
+50	385	70	70	Regal Orb
+131	385	70	70	Greater Regal Orb
+212	385	70	70	Perfect Regal Orb
+364	385	70	70	Mirror of Kalandra
+454	385	70	70	Hinekora's Lock
+590	412	70	70	Arcanist's Etcher
+680	412	70	70	Armourer's Scrap
+770	412	70	70	Blacksmith's Whetstone
+50	475	70	70	Exalted Orb
+131	475	70	70	Greater Exalted Orb
+212	475	70	70	Perfect Exalted Orb
+680	502	70	70	Glassblower's Bauble
+770	502	70	70	Gemcutter's Prism
+50	565	70	70	Chaos Orb
+131	565	70	70	Greater Chaos Orb
+212	565	70	70	Perfect Chaos Orb
+770	619	70	70	Scroll of Wisdom
+275	736	70	70	Transmutation Shard
+365	736	70	70	Regal Shard
+455	736	70	70	Chance Shard
+545	736	70	70	Artificer's Shard
+
+essences
+63	196	63	63	Lesser Essence of the Body
+135	196	63	63	Essence of the Body
+207	196	63	63	Greater Essence of the Body
+284	196	63	63	Perfect Essence of the Body
+544	196	63	63	Lesser Essence of Command
+616	196	63	63	Essence of Command
+688	196	63	63	Greater Essence of Command
+765	196	63	63	Perfect Essence of Command
+63	277	63	63	Lesser Essence of the Mind
+135	277	63	63	Essence of the Mind
+207	277	63	63	Greater Essence of the Mind
+284	277	63	63	Perfect Essence of the Mind
+544	277	63	63	Lesser Essence of Abrasion
+616	277	63	63	Essence of Abrasion
+688	277	63	63	Greater Essence of Abrasion
+765	277	63	63	Perfect Essence of Abrasion
+63	358	63	63	Lesser Essence of Enhancement
+135	358	63	63	Essence of Enhancement
+207	358	63	63	Greater Essence of Enhancement
+284	358	63	63	Perfect Essence of Enhancement
+544	358	63	63	Lesser Essence of Sorcery
+616	358	63	63	Essence of Sorcery
+688	358	63	63	Greater Essence of Sorcery
+765	358	63	63	Perfect Essence of Sorcery
+63	439	63	63	Lesser Essence of Flames
+135	439	63	63	Essence of Flames
+207	439	63	63	Greater Essence of Flames
+284	439	63	63	Perfect Essence of Flames
+544	439	63	63	Lesser Essence of Haste
+616	439	63	63	Essence of Haste
+688	439	63	63	Greater Essence of Haste
+765	439	63	63	Perfect Essence of Haste
+63	520	63	63	Lesser Essence of Insulation
+135	520	63	63	Essence of Insulation
+207	520	63	63	Greater Essence of Insulation
+284	520	63	63	Perfect Essence of Insulation
+544	520	63	63	Lesser Essence of Alacrity
+616	520	63	63	Essence of Alacrity
+688	520	63	63	Greater Essence of Alacrity
+765	520	63	63	Perfect Essence of Alacrity
+63	601	63	63	Lesser Essence of Ice
+135	601	63	63	Essence of Ice
+207	601	63	63	Greater Essence of Ice
+284	601	63	63	Perfect Essence of Ice
+544	601	63	63	Lesser Essence of Seeking
+616	601	63	63	Essence of Seeking
+688	601	63	63	Greater Essence of Seeking
+765	601	63	63	Perfect Essence of Seeking
+63	682	63	63	Lesser Essence of Thawing
+135	682	63	63	Essence of Thawing
+207	682	63	63	Greater Essence of Thawing
+284	682	63	63	Perfect Essence of Thawing
+377	682	63	63	Essence of Hysteria
+449	682	63	63	Essence of Horror
+544	682	63	63	Lesser Essence of Battle
+616	682	63	63	Essence of Battle
+688	682	63	63	Greater Essence of Battle
+765	682	63	63	Perfect Essence of Battle
+63	763	63	63	Lesser Essence of Electricity
+135	763	63	63	Essence of Electricity
+207	763	63	63	Greater Essence of Electricity
+284	763	63	63	Perfect Essence of Electricity
+377	763	63	63	Essence of Delirium
+449	763	63	63	Essence of Insanity
+544	763	63	63	Lesser Essence of the Infinite
+616	763	63	63	Essence of the Infinite
+688	763	63	63	Greater Essence of the Infinite
+765	763	63	63	Perfect Essence of the Infinite
+63	844	63	63	Lesser Essence of Grounding
+135	844	63	63	Essence of Grounding
+207	844	63	63	Greater Essence of Grounding
+284	844	63	63	Perfect Essence of Grounding
+377	844	63	63	Essence of the Abyss
+449	844	63	63	Essence of the Breach
+544	844	63	63	Lesser Essence of Opulence
+616	844	63	63	Essence of Opulence
+688	844	63	63	Greater Essence of Opulence
+765	844	63	63	Perfect Essence of Opulence
+63	925	63	63	Lesser Essence of Ruin
+135	925	63	63	Essence of Ruin
+207	925	63	63	Greater Essence of Ruin
+284	925	63	63	Perfect Essence of Ruin
+377	925	63	63	Essence of the Sanguar
+449	925	63	63	Bloodbound Essence
+
+runes
+50	269	70	70	Lesser Desert Rune
+131	269	70	70	Desert Rune
+212	269	70	70	Greater Desert Rune
+329	269	70	70	Lesser Glacial Rune
+410	269	70	70	Glacial Rune
+491	269	70	70	Greater Glacial Rune
+608	269	70	70	Lesser Storm Rune
+689	269	70	70	Storm Rune
+770	269	70	70	Greater Storm Rune
+50	359	70	70	Lesser Iron Rune
+131	359	70	70	Iron Rune
+212	359	70	70	Greater Iron Rune
+329	359	70	70	Lesser Body Rune
+410	359	70	70	Body Rune
+491	359	70	70	Greater Body Rune
+608	359	70	70	Lesser Mind Rune
+689	359	70	70	Mind Rune
+770	359	70	70	Greater Mind Rune
+50	449	70	70	Lesser Rebirth Rune
+131	449	70	70	Rebirth Rune
+212	449	70	70	Greater Rebirth Rune
+329	449	70	70	Lesser Inspiration Rune
+410	449	70	70	Inspiration Rune
+491	449	70	70	Greater Inspiration Rune
+608	449	70	70	Lesser Stone Rune
+689	449	70	70	Stone Rune
+770	449	70	70	Greater Stone Rune
+50	539	70	70	Lesser Robust Rune
+131	539	70	70	Robust Rune
+212	539	70	70	Greater Robust Rune
+329	539	70	70	Lesser Adept Rune
+410	539	70	70	Adept Rune
+491	539	70	70	Greater Adept Rune
+608	539	70	70	Lesser Resolve Rune
+689	539	70	70	Resolve Rune
+770	539	70	70	Greater Resolve Rune
+190	630	70	70	Lesser Ward Rune
+270	630	70	70	Ward Rune
+351	630	70	70	Greater Ward Rune
+549	630	70	70	Charging Rune
+630	630	70	70	Greater Charging Rune
+50	737	70	70	Greater Rune of Leadership
+140	737	70	70	Greater Rune of Tithing
+230	737	70	70	Greater Rune of Alacrity
+320	737	70	70	Greater Rune of Nobility
+590	737	70	70	Farrul's Rune of the Hunt
+680	737	70	70	Thane Myrk's Rune of Summer
+770	737	70	70	Lady Hestra's Rune of Winter
+50	827	70	70	Thane Leld's Rune of Spring
+140	827	70	70	Fenumus' Rune of Agony
+230	827	70	70	Thane Girt's Rune of Wildness
+320	827	70	70	Hedgewitch Assandra's Rune of Wisdom
+410	827	70	70	Saqawal's Rune of the Sky
+500	827	70	70	The Greatwolf's Rune of Willpower
+590	827	70	70	Craiceann's Rune of Recovery
+680	827	70	70	Craiceann's Rune of Warding
+770	827	70	70	Countess Seske's Rune of Archery
+50	917	70	70	Saqawal's Rune of Erosion
+140	917	70	70	Saqawal's Rune of Memory
+230	917	70	70	The Greatwolf's Rune of Claws
+320	917	70	70	Courtesan Mannan's Rune of Cruelty
+410	917	70	70	Thane Grannell's Rune of Mastery
+500	917	70	70	Fenumus' Rune of Spinning
+590	917	70	70	Fenumus' Rune of Draining
+680	917	70	70	Farrul's Rune of Grace
+770	917	70	70	Farrul's Rune of the Chase
+
+delirium
+357	246	70	70	Simulacrum Splinter
+466	246	70	70	Simulacrum
+411	334	70	70	Raven's Reflection
+113	435	70	70	Diluted Liquid Ire
+203	435	70	70	Diluted Liquid Guilt
+293	435	70	70	Diluted Liquid Greed
+527	435	70	70	Liquid Disgust
+617	435	70	70	Liquid Despair
+707	435	70	70	Concentrated Liquid Fear
+158	525	70	70	Liquid Paranoia
+248	525	70	70	Liquid Envy
+574	525	70	70	Concentrated Liquid Suffering
+664	525	70	70	Concentrated Liquid Isolation
+113	637	70	70	Ancient Diluted Liquid Ire
+203	637	70	70	Ancient Diluted Liquid Guilt
+293	637	70	70	Ancient Diluted Liquid Greed
+527	637	70	70	Ancient Liquid Disgust
+617	637	70	70	Ancient Liquid Despair
+707	637	70	70	Ancient Concentrated Liquid Fear
+158	727	70	70	Ancient Liquid Paranoia
+248	727	70	70	Ancient Liquid Envy
+574	727	70	70	Ancient Concentrated Liquid Suffering
+662	727	70	70	Ancient Concentrated Liquid Isolation
+131	844	70	70	Potent Liquid Melancholy
+224	844	70	70	Potent Liquid Ferocity
+317	844	70	70	Potent Liquid Contempt
+500	844	70	70	Ancient Potent Liquid Melancholy
+592	844	70	70	Ancient Potent Liquid Ferocity
+684	844	70	70	Ancient Potent Liquid Contempt
+
+abyss
+409	247	70	70	Kulemak's Invitation
+409	380	70	70	Preserved Cranium
+321	468	70	70	Gnawed Jawbone
+409	468	70	70	Preserved Jawbone
+497	468	70	70	Ancient Jawbone
+277	556	70	70	Gnawed Collarbone
+365	556	70	70	Preserved Collarbone
+453	556	70	70	Ancient Collarbone
+541	556	70	70	Altered Collarbone
+321	644	70	70	Gnawed Rib
+409	644	70	70	Preserved Rib
+497	644	70	70	Ancient Rib
+409	732	70	70	Preserved Vertebrae
+100	864	70	70	Omen of Abyssal Echoes
+189	864	70	70	Omen of the Sovereign
+277	864	70	70	Omen of the Liege
+365	864	70	70	Omen of the Blackblooded
+454	864	70	70	Omen of Putrefaction
+542	864	70	70	Omen of Light
+630	864	70	70	Omen of Sinistral Necromancy
+718	864	70	70	Omen of Dextral Necromancy
+
+expedition
+230	240	70	70	Expedition Logbook
+320	240	70	70	Medved's Saga
+410	240	70	70	Vorana's Saga
+500	240	70	70	Uhtred's Saga
+590	240	70	70	Olroth's Saga
+292	367	142	142	Shattered Triskelion
+454	367	142	142	The Triskelion Reforged
+275	536	70	70	Verisium
+365	536	70	70	Exceptional Verisium
+545	536	70	70	Liquid Verisium
+275	626	70	70	Medved's Crest of the Circle
+365	626	70	70	Vorana's Crest of the Scythe
+455	626	70	70	Uhtred's Crest of the Chalice
+545	626	70	70	Olroth's Crest of the Sun
+140	724	70	70	Runic Alloy
+230	724	70	70	Adaptive Alloy
+320	724	70	70	Protective Alloy
+410	724	70	70	Expansive Alloy
+500	724	70	70	Swift Alloy
+590	724	70	70	Cyclonic Alloy
+680	724	70	70	Prismatic Alloy
+185	815	70	70	Mystic Alloy
+275	815	70	70	Sovereign Alloy
+365	815	70	70	Celestial Alloy
+455	815	70	70	Transcendent Alloy
+545	815	70	70	The Runebinder's Alloy
+635	815	70	70	The Runefather's Alloy
+275	914	70	70	Blazing Flux
+365	914	70	70	Chilling Flux
+455	914	70	70	Crackling Flux
+545	914	70	70	Void Flux
+
+ritual
+374	204	142	70	Head of the King
+274	205	70	70	An Audience with the King
+545	205	70	70	Call of the Shadows
+275	340	70	70	Omen of Homogenising Coronation
+469	340	70	70	Omen of Gambling
+550	340	70	70	Omen of Bartering
+149	457	70	70	Omen of Sinistral Exaltation
+230	457	70	70	Omen of Dextral Exaltation
+311	457	70	70	Omen of Greater Exaltation
+428	457	70	70	Omen of Sinistral Erasure
+509	457	70	70	Omen of Dextral Erasure
+590	457	70	70	Omen of Whittling
+189	537	70	70	Omen of Homogenising Exaltation
+270	537	70	70	Omen of Catalysing Exaltation
+428	537	70	70	Omen of Chaotic Rarity
+509	537	70	70	Omen of Chaotic Quantity
+590	537	70	70	Omen of Chaotic Monsters
+671	537	70	70	Omen of Chaotic Effectiveness
+171	655	70	70	Omen of Sinistral Annulment
+252	655	70	70	Omen of Dextral Annulment
+369	655	70	70	Omen of Chance
+450	655	70	70	Omen of the Ancients
+567	655	70	70	Omen of the Blessed
+648	655	70	70	Omen of Sanctification
+171	770	70	70	Omen of Dextral Crystallisation
+252	770	70	70	Omen of Sinistral Crystallisation
+149	907	70	70	Omen of Resurgence
+230	907	70	70	Omen of Amelioration
+311	907	70	70	Omen of Refreshment
+428	907	70	70	Omen of the Hunt
+509	907	70	70	Omen of Answered Prayers
+590	907	70	70	Omen of Secret Compartments
+671	907	70	70	Omen of Reinforcements
+
+fragments
+330	312	70	70	Ancient Crisis Fragment
+411	312	70	70	Weathered Crisis Fragment
+492	312	70	70	Faded Crisis Fragment
+624	354	142	142	Shattered Triskelion
+114	430	70	70	Breach Splinter
+203	430	70	70	Breachstone
+409	430	70	70	Origin Spark
+124	519	142	142	Breachlord Sac
+373	519	142	142	Origin Cradle
+624	519	142	142	The Triskelion Reforged
+78	726	70	70	An Audience with the King
+167	726	142	70	Head of the King
+329	726	70	70	Call of the Shadows
+445	726	70	70	Simulacrum Splinter
+535	726	70	70	Simulacrum
+626	726	70	70	Raven's Reflection
+742	726	70	70	Kulemak's Invitation
+329	861	70	70	Deadly Fate
+411	861	70	70	Cowardly Fate
+492	861	70	70	Victorious Fate
+
+catalysts
+366	304	70	70	Breach Splinter
+456	304	70	70	Breachstone
+373	394	142	142	Breachlord Sac
+185	582	70	70	Flesh Catalyst
+275	582	70	70	Neural Catalyst
+365	582	70	70	Adaptive Catalyst
+455	582	70	70	Uul-Netol's Catalyst
+545	582	70	70	Xoph's Catalyst
+635	582	70	70	Tul's Catalyst
+140	672	70	70	Esh's Catalyst
+230	672	70	70	Chayula's Catalyst
+320	672	70	70	Carapace Catalyst
+410	672	70	70	Reaver Catalyst
+500	672	70	70	Sibilant Catalyst
+590	672	70	70	Skittering Catalyst
+680	672	70	70	Necrotic Catalyst
+185	788	70	70	Refined Flesh Catalyst
+275	788	70	70	Refined Neural Catalyst
+365	788	70	70	Refined Adaptive Catalyst
+455	788	70	70	Refined Uul-Netol's Catalyst
+545	788	70	70	Refined Xoph's Catalyst
+635	788	70	70	Refined Tul's Catalyst
+140	879	70	70	Refined Esh's Catalyst
+230	879	70	70	Refined Chayula's Catalyst
+320	879	70	70	Refined Carapace Catalyst
+410	879	70	70	Refined Reaver Catalyst
+500	879	70	70	Refined Sibilant Catalyst
+590	879	70	70	Refined Skittering Catalyst
+680	879	70	70	Refined Necrotic Catalyst
+
+ancient runes
+50	269	70	70	Warding Rune of Reinforcement
+140	269	70	70	Warding Rune of Protection
+230	269	70	70	Warding Rune of Disintegration
+320	269	70	70	Warding Rune of Symbiosis
+410	269	70	70	Warding Rune of Stability
+500	269	70	70	Warding Rune of Glancing
+590	269	70	70	Warding Rune of Armature
+680	269	70	70	Warding Rune of Obsession
+770	269	70	70	Warding Rune of Equinox
+50	358	70	70	Warding Rune of Desperation
+140	358	70	70	Warding Rune of Courage
+230	358	70	70	Warding Rune of Nourishment
+320	358	70	70	Warding Rune of Heart
+410	358	70	70	Warding Rune of Annihilation
+500	358	70	70	Warding Rune of Salvaging
+635	358	70	70	Warding Rune of Bodyguards
+725	358	70	70	Warding Rune of Hollowing
+50	457	70	70	Ancient Rune of Splinters
+140	457	70	70	Ancient Rune of Dueling
+230	457	70	70	Ancient Rune of the Titan
+320	457	70	70	Ancient Rune of Shattering
+410	457	70	70	Ancient Rune of Prowess
+500	457	70	70	Ancient Rune of Control
+590	457	70	70	Ancient Rune of Discovery
+680	457	70	70	Ancient Rune of Decay
+770	457	70	70	Ancient Rune of Witchcraft
+50	547	70	70	Ancient Rune of the Horde
+140	547	70	70	Ancient Rune of Animosity
+230	547	70	70	Ancient Rune of Detonation
+320	547	70	70	Ancient Rune of Retaliation
+410	547	70	70	Ancient Rune of Extraction
+500	547	70	70	Ancient Rune of Blades
+590	547	70	70	Ancient Rune of Mechanism
+50	637	70	70	Rune of Vitality
+140	637	70	70	Rune of the Hunt
+230	637	70	70	Rune of Liberation
+320	637	70	70	Rune of Culmination
+410	637	70	70	Rune of Renown
+500	637	70	70	Rune of Accumulation
+590	637	70	70	Rune of Foundations
+680	637	70	70	Rune of the Prism
+770	637	70	70	Rune of the Blossom
+50	727	70	70	Rune of Consistency
+140	727	70	70	Rune of Reach
+230	727	70	70	Rune of Vital Flame
+320	727	70	70	Rune of Confrontation
+140	826	70	70	Passion of Aldur
+230	826	70	70	Breath of Aldur
+320	826	70	70	Ire of Aldur
+410	826	70	70	Betrayal of Aldur
+500	826	70	70	Serle's Triumph
+590	826	70	70	Cadigan's Epiphany
+680	826	70	70	Astrid's Creativity
+50	916	70	70	Uhtred's Sidereus
+140	916	70	70	Kolr's Hunt
+230	916	70	70	Vorana's Carnage
+320	916	70	70	Thrud's Might
+410	916	70	70	Medved's Tending
+500	916	70	70	Katla's Gloom
+590	916	70	70	Masterwork Rune
+770	916	70	70	Aldur's Legacy
+
+soul cores
+95	281	70	70	Soul Core of Topotante
+185	281	70	70	Soul Core of Tacati
+275	281	70	70	Soul Core of Opiloti
+365	281	70	70	Soul Core of Jiquani
+455	281	70	70	Soul Core of Zalatl
+545	281	70	70	Soul Core of Citaqualotl
+635	281	70	70	Soul Core of Puhuarte
+725	281	70	70	Soul Core of Tzamoto
+95	371	70	70	Soul Core of Xopec
+185	371	70	70	Soul Core of Quipolatl
+275	371	70	70	Soul Core of Ticaba
+365	371	70	70	Soul Core of Atmohua
+455	371	70	70	Soul Core of Cholotl
+545	371	70	70	Soul Core of Zantipi
+635	371	70	70	Soul Core of Azcapa
+725	371	70	70	Soul Core of Vizoma
+95	488	70	70	Atmohua's Soul Core of Retreat
+185	488	70	70	Hayoxi's Soul Core of Heatproofing
+275	488	70	70	Zalatl's Soul Core of Insulation
+365	488	70	70	Topotante's Soul Core of Dampening
+455	488	70	70	Cholotl's Soul Core of War
+545	488	70	70	Quipolatl's Soul Core of Flow
+635	488	70	70	Tzamoto's Soul Core of Ferocity
+725	488	70	70	Uromoti's Soul Core of Attenuation
+140	579	70	70	Opiloti's Soul Core of Assault
+230	579	70	70	Guatelitzi's Soul Core of Endurance
+320	579	70	70	Xopec's Soul Core of Power
+410	579	70	70	Estazunti's Soul Core of Convalescence
+500	579	70	70	Tacati's Soul Core of Affliction
+590	579	70	70	Xipocado's Soul Core of Dominion
+680	579	70	70	Citaqualotl's Soul Core of Foulness
+140	695	70	70	Jiquani's Soul Core of Automation
+230	695	70	70	Jiquani's Soul Core of Malediction
+320	695	70	70	Jiquani's Soul Core of Targeting
+410	695	70	70	Jiquani's Soul Core of Rallying
+500	695	70	70	Jiquani's Soul Core of Radiance
+590	695	70	70	Jiquani's Soul Core of Severing
+680	695	70	70	Jiquani's Soul Core of Rippling
+185	785	70	70	Jiquani's Soul Core of Quaking
+275	785	70	70	Jiquani's Soul Core of Munitions
+365	785	70	70	Jiquani's Soul Core of Snares
+455	785	70	70	Jiquani's Soul Core of Abundance
+545	785	70	70	Jiquani's Soul Core of Squalls
+635	785	70	70	Jiquani's Soul Core of Thundering
+275	902	70	70	Atziri's Soul Core of Devotion
+365	902	70	70	Atziri's Soul Core of Vitality
+455	902	70	70	Atziri's Soul Core of Alacrity
+545	902	70	70	Atziri's Soul Core of Inoculation
+
+idols
+95	300	70	70	Snake Idol
+185	300	70	70	Primate Idol
+275	300	70	70	Owl Idol
+365	300	70	70	Cat Idol
+455	300	70	70	Wolf Idol
+545	300	70	70	Boar Idol
+635	300	70	70	Bear Idol
+725	300	70	70	Ox Idol
+140	408	70	70	Stag Idol
+230	408	70	70	Rabbit Idol
+320	408	70	70	Fox Idol
+410	408	70	70	Panther Idol
+500	408	70	70	Stoat Idol
+590	408	70	70	Hawk Idol
+680	408	70	70	Bat Idol
+140	561	70	70	Idol of Sirrius
+230	561	70	70	Idol of Thruldana
+320	561	70	70	Idol of Grold
+410	561	70	70	Idol of Eeshta
+500	561	70	70	Idol of Egrin
+590	561	70	70	Idol of Maxarius
+680	561	70	70	Idol of Ralakesh
+140	714	70	70	Idol of Greust
+230	714	70	70	Idol of Yeena
+320	714	70	70	Idol of Eramir
+410	714	70	70	Idol of Oak
+500	714	70	70	Idol of Alira
+590	714	70	70	Idol of Kraityn
+680	714	70	70	Idol of Silk
+320	867	70	70	Idol of the Sycophant
+410	867	70	70	Idol of the Martyr
+500	867	70	70	Idol of the Pharisee
+
+augments
+275	285	70	70	Amanamu's Gaze
+365	285	70	70	Tecrod's Gaze
+455	285	70	70	Kurgal's Gaze
+545	285	70	70	Ulaman's Gaze
+275	438	70	70	Guatelitzi's Thesis
+365	438	70	70	Citaqualotl's Thesis
+455	438	70	70	Jiquani's Thesis
+545	438	70	70	Quipolatl's Thesis
+410	591	70	70	Raven-Touched Shard
+275	744	70	70	Emergent Vigour
+365	744	70	70	Emergent Possibility
+455	744	70	70	Emergent Protection
+545	744	70	70	Emergent Instinct
+275	897	70	70	Carved Cunning
+365	897	70	70	Carved Majesty
+455	897	70	70	Carved Mischief
+545	897	70	70	Carved Tenacity

@@ -8,6 +8,8 @@ Compagnon Windows pour Path of Exile 2, à garder sur le deuxième écran.
 - **Maps** : temps par map, temps en hideout, morts, sessions et historique jour par jour.
 - **XP** : gain par map, XP par heure et estimation du niveau suivant.
 - **Loot** : piles de l'inventaire reconnues et nommées, avec leur valeur estimée en chaos et en divines, par heure et par map.
+- **Currency** : ce que contiennent l'onglet currency du stash et ton inventaire, ton PnL et un graphe par currency.
+- **Prix du stash** : sur les onglets spéciaux (essences, runes, fragments...), le prix de chaque objet s'affiche par-dessus le jeu avec **F3**.
 
 Tes données restent sur ton PC. OniTracker est en bêta et son interface est en français.
 
@@ -24,6 +26,7 @@ Quand une nouvelle version sort, OniTracker l'annonce en haut de sa fenêtre (tu
 1. Dans **Personnage**, ajoute les tiens, avec leur nom **exact** en jeu. Si aucun n'est proposé, choisis `Client.txt` dans **Paramètres**, **Application** (dossier `logs` du jeu).
 2. Au lancement, clique sur celui que tu joues. Joue : les maps sont suivies seules, et l'application rattrape ce qui s'est passé quand elle était fermée.
 3. Pour l'XP et le loot, ouvre ton inventaire, survole la barre d'XP et appuie sur **F2** (à changer dans Paramètres si tu veux). Fais-le une fois avant la première map, puis au retour de chaque map, avant de ranger. **Annuler** supprime le dernier relevé.
+4. Pour suivre tes currency, ouvre aussi leur onglet du stash avant ce même appui. Pour voir les prix d'un onglet spécial, ouvre-le et appuie sur **F3**.
 
 Le jeu peut être en anglais ou en français ; dans une autre langue, l'XP, les niveaux, les morts et l'AFK ne sont pas lus. La lecture s'adapte à la définition du jeu. Le loot demande au moins 900 pixels de haut.
 
@@ -35,7 +38,7 @@ Règles relues le 28 décembre 2026 : [politique sur les applications tierces](h
 
 - **Écran** : une seule image par appui sur la touche, dont seule la fenêtre du jeu est gardée, jamais automatique, et seulement si le jeu est au premier plan.
 - **Journal** : lecture seule de `Client.txt`. La fenêtre Paramètres explique ce qui est lu et pourquoi.
-- **Jeu** : aucune touche ni clic envoyé, aucune lecture de la mémoire, aucun fichier du jeu modifié, aucune interception réseau. Le rappel affiché par-dessus le jeu est une fenêtre d'OniTracker à part, que les clics traversent.
+- **Jeu** : aucune touche ni clic envoyé, aucune lecture de la mémoire, aucun fichier du jeu modifié, aucune interception réseau. Le rappel et les prix affichés par-dessus le jeu sont des fenêtres d'OniTracker à part, que les clics traversent. Tant que les prix sont affichés, OniTracker regarde si le joueur clique ou appuie sur Échap, Ctrl ou une flèche, seulement pour les effacer.
 - **Réseau** : trois lectures seulement. Les icônes du jeu (`web.poecdn.com` et, pour celles qu'on n'y trouve pas, `repoe-fork.github.io`, un site de joueurs), au premier lancement puis quand une mise à jour d'OniTracker en ajoute. Les prix (GitHub), au lancement puis toutes les heures. Les nouvelles versions d'OniTracker (GitHub), au même rythme, téléchargées seulement si tu cliques. Rien de tes données n'est envoyé. GGG n'autorise pas explicitement cet usage de ses images : elles restent sur ton PC et ne doivent pas être distribuées avec OniTracker.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way. GGG n'a pas examiné OniTracker.

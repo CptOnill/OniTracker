@@ -13,6 +13,21 @@
 - Avec le HDR, l'image est ramenée à des couleurs normales. Si une icône redevient inconnue, redonne-lui le même nom : les quantités sont réunies.
 - La lecture s'adapte à la hauteur du jeu et écarte les bandes noires des écrans plus larges que 21:9. Elle est vérifiée sur de vraies captures en 2560 × 1440 et, avec peu de piles, en 1920 × 1080. Les autres définitions sont testées sur ces captures, agrandies ou réduites : en 1080p et au-delà, presque toutes les quantités sont lues, et celles qui ne le sont pas s'affichent « ? ». Vers 900 pixels de haut, il en reste plus à compléter ; en dessous, le loot n'est pas lu. Le 16:10 et le 21:9 supposent que l'inventaire garde sa place au bord droit.
 
+## Currency
+
+- La touche de relevé (**F2**) lit aussi l'onglet currency du stash s'il est ouvert avec l'inventaire. Si un autre onglet est ouvert, les currency gardent leur dernier relevé.
+- Le total d'une currency est ce que montrent le stash et l'inventaire sur la même image : ranger une pile ne change rien, et une dépense se voit au relevé suivant. Les cases ignorées pour le loot comptent aussi. Les 14 cases libres du bas de l'onglet ne sont pas suivies.
+- Le stash est commun aux personnages d'une même ligue : leurs relevés de currency aussi.
+- Une quantité illisible ou cachée garde sa dernière valeur connue, avec un « ? ».
+- Chaque case a une place fixe, donnée par `data/stash.txt` : l'onglet se reconnaît à la position de ses cases. Si le jeu déplace des cases, ce fichier est à refaire.
+
+## Prix sur le stash
+
+- **F3** (à changer dans **Paramètres**, **Overlay**) lit une fois l'onglet ouvert et pose le prix sur chaque objet : la valeur de la pile avec le total de l'onglet, ou le prix d'un seul exemplaire, au choix.
+- Les prix s'effacent au premier clic, avec Échap, Ctrl ou une flèche, si tu quittes le jeu, ou après 10 secondes. OniTracker ne surveille pas l'écran : il ne peut pas voir autrement que tu changes d'onglet.
+- Onglets reconnus : currency, essences, runes et leurs sous-onglets, delirium, abyss, expedition, ritual, fragments, catalysts. Tablets, Trials et Wombgifts n'ont pas de prix, car il dépend de leurs mods ou n'est pas publié.
+- Vérifié sur de vraies captures en 2560 × 1440 : aucune quantité fausse sur 545, mais certaines essences, très lumineuses, restent « ? ». Aux autres définitions (captures agrandies ou réduites), l'onglet currency n'a aucune erreur, mais quelques quantités d'essences peuvent être fausses.
+
 ## Lancement
 
 Si tu as plusieurs personnages, OniTracker demande d'abord qui tu joues : le dernier joué est en tête, et un clic suffit. Pendant ce temps, il lit ce que `Client.txt` a reçu depuis la dernière fois, avec une barre d'avancement si c'est long. Tu peux choisir sans attendre la fin.
@@ -52,6 +67,7 @@ L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. S
 | Loot d'une map | Piles vues entre cette map et la suivante. Deux relevés sans rejouer ne comptent pas double : la plus grande quantité est gardée. Une pile restée dans la même case depuis le relevé précédent n'est pas recomptée : seule sa hausse l'est. Si moins d'un tiers des piles sont restées, le sac est considéré comme vidé. Un relevé sans map dans les 30 minutes d'avant n'est pas compté. |
 | Loot / heure | Valeur du loot divisée par tout le temps écoulé entre ses relevés, hideout et pauses compris, comme pour l'XP. Une map sans relevé de loot n'est pas comptée : le temps repart de l'entrée dans la map relevée, comme au début d'une session. « — » tant qu'aucune map commencée dans la période n'est relevée, ou sous 5 minutes comptées. |
 | Loot / map | Valeur du loot divisée par le nombre de maps relevées. « — » tant qu'aucune map commencée dans la période n'est relevée. |
+| PnL | Écart de valeur entre les relevés de currency de la période, en divines, chacun aux prix de son moment : loot, échanges, dépenses et variations de prix confondus. L'écart avec le dernier relevé d'avant la période compte dans son premier relevé. « — » tant qu'il n'y a pas deux relevés. |
 | Niveau suivant | Estimation au rythme actuel. Le niveau et son seuil viennent de l'XP totale ([table d'XP](https://poe2db.tw/us/Experience)). |
 
 Une map comptée n'est pas forcément une map réussie : le journal du jeu ne le dit pas.
@@ -69,11 +85,13 @@ Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règl
 | `game.py` | Zones, classes et table d'XP |
 | `tracker.py` | Transformer ces lignes en moments de jeu et en maps |
 | `stats.py` | Tous les calculs |
-| `capture.py` | Touche globale et copie de l'image |
+| `capture.py` | Touches globales et copie de l'image |
 | `ocr.py` | Lecture de l'infobulle |
 | `sound.py` | Son du rappel et son volume |
 | `reminder.py` | Rappel du relevé oublié, et map à laquelle un relevé appartient |
-| `overlay.py` | Rappel affiché par-dessus le jeu |
+| `overlay.py` | Rappel et prix affichés par-dessus le jeu |
+| `stash.py` | Lecture de l'onglet du stash ouvert |
+| `currency.py` | Relevés de currency et PnL |
 | `inventory.py` | Lecture des piles de l'inventaire et reconnaissance des icônes |
 | `names.py` | Icônes du jeu et noms des objets |
 | `loot.py` | Relevés de loot |

@@ -111,6 +111,15 @@ def amount(number, unit):
     return f"{number:,.{digits}f} {unit}".replace(",", " ").replace(".", ",").replace(",0 ", " ")
 
 
+def short(chaos):
+    """Prix sur quelques lettres : en divines à partir d'une, sinon en chaos."""
+    return amount(divines(chaos), "div") if divines(chaos) >= 1 else amount(chaos, "c")
+
+
+def signed(number, unit):
+    return "0 " + unit if abs(number) < .01 else ("+" if number > 0 else "−") + amount(abs(number), unit)
+
+
 def divines(chaos):
     return chaos / current().chaos["Divine Orb"]
 

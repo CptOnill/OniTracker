@@ -1,4 +1,4 @@
-"""Fenêtre : Mapping, Historique, Personnage et Paramètres."""
+"""Fenêtre : Mapping, Currency, Historique, Personnage et Paramètres."""
 
 import base64
 import os
@@ -9,16 +9,16 @@ import time
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, font as tkfont, messagebox, ttk
 from typing import NamedTuple
 
-from . import __version__, capture, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stats, updates
-from .overlay import Overlay
+from . import __version__, capture, currency, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stats, updates
+from .overlay import Overlay, PriceTags
 from .store import Store
 from .tracker import Tracker
 from .widgets import BG, CARD, DIM, EDGE, FONT, GOLD, GREEN, HOVER, LINE, RED, TEXT, Box, Slider, chevron, rounded
 
-PAGES = (("mapping", "Mapping"), ("history", "Historique"), ("character", "Personnage"),
+PAGES = (("mapping", "Mapping"), ("currency", "Currency"), ("history", "Historique"), ("character", "Personnage"),
          ("settings", "Paramètres"))
 PARTS = ("Relevé", "Overlay", "Loot", "Application")  # sous-onglets de Paramètres
 COLORS = {"map": GREEN, "hideout": GOLD, "town": "#5aa9e6", "other": "#7d8087", "afk": "#b18cff"}
@@ -31,6 +31,9 @@ REDUCED = {None: "La valeur totale seulement"} | {
     least: f"La valeur totale, et les piles valant au moins {least:g} chaos".replace(".", ",")
     for least in (.1, .5, 1, 5, 10, 20, 100)}
 REMINDERS = {"sound": "Un son", "overlay": "Un texte par-dessus le jeu", "banner": "Un texte dans le bandeau d'OniTracker"}
+PRICING = {"pile": "La valeur de la pile, et le total de l'onglet", "unit": "Le prix d'un seul exemplaire"}
+KEYS = {"hotkey": "le relevé", "price_key": "les prix du stash"}
+ROWS = 10   # currency, puis mouvements, affichés d'abord
 OWN_SOUND = "son-perso.wav"  # copie du fichier choisi par le joueur, dans ses données
 PICK_SOUND = "Choisir un fichier .wav…"
 DAYS = 30  # jours affichés d'abord dans l'historique, puis à chaque demande
@@ -43,7 +46,11 @@ PRIVACY = {
         "Client.txt, le journal du jeu, pour connaître tes zones, morts, niveaux et moments AFK. Aucune conversation "
         "n'est gardée.",
         "L'écran où se trouve le jeu, une fois, quand tu appuies sur la touche de relevé. Seule la fenêtre du jeu est "
-        "gardée, pour y lire l'infobulle d'XP et ton inventaire. L'image est oubliée après lecture."),
+        "gardée, pour y lire l'infobulle d'XP, ton inventaire et l'onglet currency de ton stash. L'image est oubliée après "
+        "lecture.",
+        "La même chose quand tu appuies sur la touche des prix, pour lire l'onglet du stash ouvert. Tant que les prix sont "
+        "affichés, il regarde aussi si tu cliques ou appuies sur Échap, Ctrl ou une flèche, pour les effacer. Rien n'en est "
+        "gardé."),
     "Ce qu'il télécharge": (
         "Les icônes du jeu, une fois chacune, pour nommer ton loot. Elles viennent de web.poecdn.com, le serveur "
         "d'images de GGG, et de repoe-fork.github.io, un site de joueurs, pour celles qu'on n'y trouve pas.",
@@ -52,7 +59,7 @@ PRIVACY = {
         "seulement si tu cliques sur « Mettre à jour »."),
     "Ce qu'il fait dans le jeu": (
         "Rien : aucune touche ni aucun clic n'est envoyé.",
-        "Le rappel affiché par-dessus le jeu est une fenêtre d'OniTracker, que tes clics traversent."),
+        "Le rappel et les prix affichés par-dessus le jeu sont des fenêtres d'OniTracker, que tes clics traversent."),
     "Ce qu'il garde sur ton PC": (
         "Tes statistiques, les icônes et prix téléchargés, l'icône des objets relevés et la zone de la dernière "
         "lecture ratée.",
@@ -116,12 +123,14 @@ class App:
         self.hotkey = None
         self.scale = root.winfo_fpixels("1i") / 96
         self.page, self.period, self.day, self.viewed = "mapping", "session", None, None
+        self.span, self.chart = "session", None  # onglet Currency : période, et graphe ouvert (nom, ou "" pour la valeur)
+        self.wide = False  # toutes les currency et tous les mouvements affichés
         self.part = PARTS[0]  # sous-onglet de Paramètres
         self.days = DAYS   # jours affichés dans l'historique
         self.message = ("", DIM)
         self.open = False  # loot affiché en entier
         self.priced = 0    # dernière demande de prix
-        self.heard = queue.SimpleQueue()  # nouvelles des mises à jour, à lire même avant le choix du personnage
+        self.heard = queue.SimpleQueue()  # à traiter sans attendre tick() : prix du stash, nouvelles des mises à jour
         self.update = None  # nouvelle version à proposer
         self.answer = ""    # où en est la mise à jour
         self.updating = False  # une nouvelle version se télécharge ou s'installe
@@ -156,7 +165,7 @@ class App:
         self.canvas.bind("<Configure>", lambda _: self.draw())
         root.bind("<MouseWheel>", self.scroll)
         self.form = None
-        self.overlay = Overlay(root)
+        self.overlay, self.tags = Overlay(root), PriceTags(root)
 
         style = ttk.Style(root)
         style.theme_use("clam")
@@ -183,7 +192,7 @@ class App:
         self.catch_up()
         if updates.installed():
             self.watch_updates()
-            self.hear()
+        self.hear()
 
     def usual_size(self):
         return f"{self.px(480)}x{self.px(800)}"
@@ -406,7 +415,7 @@ class App:
         """Relevé oublié ou incomplet, à signaler de cette façon si elle est choisie dans Paramètres."""
         if way not in self.store.get("reminders", [*REMINDERS]):
             return None
-        character, key = self.tracker.state["character"], self.key.name
+        character, key = self.tracker.state["character"], self.key("hotkey").name
         left = reminder.pending(self.store, self.tracker.state, self.now())
         lacking = reminder.missing(self.store, character, self.seen, left, time.time())
         if lacking:
@@ -445,20 +454,20 @@ class App:
         """Heure courante, ou dernière activité connue si le jeu s'est arrêté sans le dire."""
         return time.time() if capture.game_running() else self.tracker.state["seen"]
 
-    @property
-    def key(self):
-        return capture.Key(*self.store.get("hotkey", capture.DEFAULT))
+    def key(self, setting):
+        return capture.Key(*self.store.get(setting, capture.DEFAULTS[setting]))
 
     def mute(self):
-        """Ne plus écouter la touche de relevé, le temps d'en choisir une autre."""
+        """Ne plus écouter les touches, le temps d'en choisir une autre."""
         if self.hotkey:
             self.hotkey.stop()
             self.hotkey = None
 
     def listen(self):
         self.mute()
-        self.hotkey = capture.Hotkey(self.key, self.library, self.known,
-                                     lambda *result: self.results.put((self.receive, result)))
+        self.hotkey = capture.Hotkeys([self.key(setting) for setting in KEYS], self.library, self.known,
+                                      lambda *result: self.results.put((self.receive, result)),
+                                      lambda *result: self.heard.put((self.appraise, result)))
 
     def scan(self, path):
         """Relire le passé de Client.txt sans bloquer la fenêtre."""
@@ -475,8 +484,26 @@ class App:
             unknown = history.add(self.store, logins, character["name"] if character else "")
             self.save(history=path, found=history.found(logins), unknown=unknown)
 
-    def receive(self, at, total, piles):
-        """Enregistrer ce qu'un appui a permis de lire : XP, loot, ou les deux."""
+    def appraise(self, found, place):
+        """Poser les prix sur l'onglet du stash qui vient d'être lu."""
+        if not place:
+            self.message, self.stale = (str(found), RED), True
+        elif isinstance(found, Exception):
+            self.tags.show(place, str(found), [])
+        elif not found:
+            self.tags.show(place, "Aucun prix connu pour cet onglet", [])
+        else:
+            chaos, unit = prices.current().chaos, self.store.get("pricing", "pile") == "unit"
+            cells = [cell for cell in found[1] if cell.count != 0 and cell.place.name in chaos]
+            tags = [(cell.place, "?" if not unit and cell.count is None else
+                     prices.short(chaos[cell.place.name] * (1 if unit else cell.count))) for cell in cells]
+            total = prices.show(sum(chaos[cell.place.name] * (cell.count or 0) for cell in cells))
+            unread = sum(cell.count is None for cell in cells)
+            self.tags.show(place, "Prix à l'unité" if unit else f"Onglet : {total}" + (
+                f" · {plural(unread, 'pile')} non lue{'s' if unread > 1 else ''}" if unread else ""), tags)
+
+    def receive(self, at, total, piles, cells):
+        """Enregistrer ce qu'un appui a permis de lire : XP, loot, currency."""
         character = self.tracker.state["character"]
         read, problems, self.last = [], [], []
         if not character:
@@ -500,6 +527,11 @@ class App:
                         read.append("inventaire ignoré, aucune map jouée juste avant")
                 elif isinstance(piles, list):
                     read.append("inventaire vide")
+                if isinstance(cells, list):
+                    self.record_currency(character, at, cells, piles)
+                    read.append("currency")
+            if isinstance(cells, Exception):
+                problems.append(f"Currency : {cells}")
             missing = sum(pile.count is None for pile in kept)
             if missing:
                 problems.append(f"{plural(missing, 'quantité')} à compléter")
@@ -534,6 +566,13 @@ class App:
         if haul:
             self.last.append(lambda: loot.delete(self.store, haul))
         return bool(haul)
+
+    def record_currency(self, character, at, cells, piles):
+        """Les cases ignorées pour le loot comptent aussi : ce sont des currency que le joueur possède."""
+        names = {row["id"]: row["name"] for row in self.store.rows("SELECT id,name FROM items")}
+        bag = [(pile.name or names.get(pile.item), pile.count) for pile in piles]
+        stock = currency.record(self.store, self.character(character)["league"], at, cells, bag)
+        self.last.append(lambda: currency.delete(self.store, stock))
 
     @property
     def library(self):
@@ -641,7 +680,10 @@ class App:
             level = f" · {character['level']}" if character["level"] else ""
             self.picture(20 + self.width - 24, 18, self.emblem(character["title"], "chip"), show)
             self.text(20 + self.width - 32, 30, character["name"] + level, 10, anchor="e", click=show)
-        x = 20
+        fonts = [tkfont.Font(family=FONT, size=-self.px(11 * 4 / 3), weight="bold" if page == self.page else "normal")
+                 for page, _ in PAGES]
+        used = sum(font.measure(title) for font, (_, title) in zip(fonts, PAGES)) / self.scale
+        x, gap = 20, min(22, (self.width - used) / (len(PAGES) - 1))  # les onglets se rapprochent si la fenêtre est étroite
         for page, title in PAGES:
             here = page == self.page
             item = self.text(x, 56, title, 11, TEXT if here else DIM, here,
@@ -649,7 +691,7 @@ class App:
             right = self.canvas.bbox(item)[2]
             if here:
                 self.canvas.create_rectangle(self.px(x), self.px(80), right, self.px(82), fill=GREEN, width=0)
-            x = right / self.scale + 22
+            x = right / self.scale + gap
 
         if self.page != "settings" and self.form:
             self.form.destroy()
@@ -664,6 +706,8 @@ class App:
             self.text(20, 110, "Choisis le personnage que tu joues dans l'onglet Personnage.", 11, DIM,
                       width=self.width)
             bottom = 140
+        elif self.page == "currency":
+            bottom = self.draw_currency(character)
         else:
             bottom = self.draw_mapping(character["id"])
         return bottom
@@ -684,12 +728,7 @@ class App:
                 self.text(20 + self.width, y, "Annuler", 10, DIM, anchor="ne", click=self.undo)
             y = self.canvas.bbox(item)[3] / self.scale + 8
 
-        half = self.width / 2
-        for i, (period, title) in enumerate((("session", "Session"), ("today", "Aujourd'hui"))):
-            here, click = period == self.period, lambda period=period: self.go(period=period)
-            self.box(20 + i * half, y, half - 4 if i == 0 else half, 30, CARD if here else BG,
-                     GREEN if here else LINE, click=click)
-            self.text(20 + i * half + half / 2, y + 15, title, 10, TEXT if here else DIM, here, "center", click)
+        self.tabs(y, "period", ("session", "Session"), ("today", "Aujourd'hui"))
         if self.period == "today":
             start, end = stats.day_bounds(time.time())
         else:
@@ -699,6 +738,15 @@ class App:
                                       character, start - 60)
             start = min(start, readings["at"] or start)
         return self.draw_summary(stats.summarize(self.store, character, start, end, now), y + 42)
+
+    def tabs(self, y, name, *choices):
+        """Boutons côte à côte, pour choisir ce que montre la page."""
+        wide = (self.width - 8 * (len(choices) - 1)) / len(choices)
+        for i, (value, title) in enumerate(choices):
+            here, click = value == getattr(self, name), lambda value=value: self.go(**{name: value})
+            x = 20 + i * (wide + 8)
+            self.box(x, y, wide, 30, CARD if here else BG, GREEN if here else LINE, click=click)
+            self.text(x + wide / 2, y + 15, title, 10, TEXT if here else DIM, here, "center", click)
 
     def draw_banner(self, now):
         state, zone = self.tracker.state, self.tracker.state["zone"]
@@ -850,7 +898,8 @@ class App:
         """Icône du jeu si l'objet a un nom connu, sinon celle vue dans l'inventaire, ramenée à 32 points."""
         key = "item", pile.item, pile.name
         if key not in self.images:
-            image = tk.PhotoImage(data=base64.b64encode(names.art(self.library, pile.name) or pile.icon))
+            seen = names.art(self.library, pile.name) or pile.icon
+            image = tk.PhotoImage(data=base64.b64encode(seen)) if seen else tk.PhotoImage(width=1, height=1)
             wanted = self.px(32)
             image = image.zoom(max(1, round(4 * wanted / image.width()))).subsample(4)
             self.images[key] = image
@@ -860,6 +909,113 @@ class App:
     def xp_per_map(data):
         known = [run.xp for run in data.runs if run.xp is not None]
         return sum(known) / len(known) if known else None
+
+    # -- Currency -------------------------------------------------------------
+
+    def draw_currency(self, character):
+        stocks, now, right = currency.history(self.store, character["league"]), self.now(), 20 + self.width
+        if not stocks:
+            item = self.text(20, 100, f"Ouvre l'onglet currency de ton stash avec ton inventaire, puis appuie sur "
+                             f"{self.key('hotkey').name} : tes currency s'afficheront ici. En survolant la barre d'XP, "
+                             "le même appui relève aussi l'XP.", 11, DIM, width=self.width)
+            return self.canvas.bbox(item)[3] / self.scale
+        self.tabs(98, "span", ("session", "Session"), ("today", "Aujourd'hui"), ("all", "Depuis le début"))
+        period = stats.last_session(self.store, character["id"], now)
+        start = {"session": period[0] if period else now, "today": stats.day_bounds(time.time())[0], "all": 0}[self.span]
+        rows, profit = currency.rows(stocks, start), currency.profit(stocks, start)
+        y, half = 138, (self.width - 8) / 2
+        self.box(20, y, half, 74, outline=GREEN if self.chart == "" else LINE, click=lambda: self.open_chart(""))
+        for x, label, chaos, color, signed in (
+                (32, "Stash + inventaire", sum(row[5] or 0 for row in rows), GOLD, False),
+                (40 + half, "PnL", None if profit is None else profit * prices.current().chaos["Divine Orb"],
+                 TEXT if not profit else GREEN if profit > 0 else RED, True)):
+            click = None if signed else lambda: self.open_chart("")
+            if signed:
+                self.box(28 + half, y, half, 74)
+            form = prices.signed if signed else prices.amount
+            self.text(x, y + 8, label, 9, DIM, click=click)
+            self.text(x, y + 24, "—" if chaos is None else form(prices.divines(chaos), "div"), 16, color, True, click=click)
+            self.text(x, y + 52, "" if chaos is None else form(chaos, "chaos"), 9, DIM, click=click)
+        y += 82
+        if self.chart == "":
+            y = self.draw_chart(currency.course(stocks, "", start), y, lambda value: prices.amount(value, "div"))
+
+        self.text(20, y + 4, "Mes currency", 11, TEXT, True)
+        self.text(right, y + 6, f"Relevé du {datetime.fromtimestamp(stocks[-1].at):%d/%m à %H:%M}", 9, DIM, anchor="ne")
+        y += 32
+        moves = currency.moves(stocks, start)
+        for name, inside, bag, gap, sure, value in rows if self.wide else rows[:ROWS]:
+            click = lambda name=name: self.open_chart(name)
+            here = name == self.chart
+            self.box(20, y, self.width, 42, outline=GREEN if here else LINE, click=click)
+            self.picture(28, y + 5, self.icon(loot.Pile(name, name, b"", None)), click)
+            self.text(70, y + 5 if bag else y + 12, name, 10, click=click)
+            if bag:
+                self.text(70, y + 23, f"{inside} dans le stash + {bag} sur toi", 8, DIM, click=click)
+            self.text(right - 128, y + 11, f"{inside + bag}" + ("" if sure else " ?"), 11, TEXT if sure else GOLD, True, "ne", click)
+            self.text(right - 84, y + 12, f"{gap:+}".replace("-", "−") if gap else "", 10, GREEN if gap > 0 else RED, anchor="ne",
+                      click=click)
+            self.text(right - 12, y + 12, "—" if value is None else prices.short(value), 10, GOLD, anchor="ne", click=click)
+            y += 46
+            if here:
+                y = self.draw_chart(currency.course(stocks, name, start), y, lambda value: f"{value:g}")
+        if not all(row[4] for row in rows):
+            item = self.text(20, y, "« ? » : quantité illisible au dernier relevé, la précédente est gardée.", 9, DIM, width=self.width)
+            y = self.canvas.bbox(item)[3] / self.scale + 6
+
+        y += 8
+        self.text(20, y, "Mouvements", 11, TEXT, True)
+        y += 26
+        for stock, gaps in moves if self.wide else moves[:ROWS]:
+            self.canvas.create_line(*map(self.px, (20, y, right, y)), fill=LINE)
+            when = datetime.fromtimestamp(stock.at)
+            self.text(20, y + 7, f"{when:%H:%M}" if self.span != "all" else f"{when:%d/%m}", 10, DIM)
+            self.text(right, y + 7, prices.signed(stock.gain, "div"), 10, GREEN if stock.gain > 0 else RED, anchor="ne")
+            named = [f"{gap:+}\u00a0{name}".replace("-", "−", 1) for name, gap in gaps.items()]
+            if len(named) > 4 and not self.wide:
+                named[3:] = [f"{len(named) - 3} autres"]
+            item = self.text(64, y + 7, ", ".join(named), 10, width=self.width - 130)
+            y = self.canvas.bbox(item)[3] / self.scale + 8
+        if not moves:
+            self.text(20, y, "Aucun sur cette période. Il faut deux relevés pour les voir.", 10, DIM)
+            y += 24
+        if len(rows) > ROWS or len(moves) > ROWS or any(len(gaps) > 4 for _, gaps in moves):
+            def toggle():
+                self.wide = not self.wide
+                self.draw()
+            self.button(20, y + 8, self.width, "Réduire" if self.wide else "Tout afficher", toggle)
+            y += 44
+        return y
+
+    def open_chart(self, name):
+        """Un deuxième clic referme le graphe."""
+        self.chart = None if name == self.chart else name
+        self.draw()
+
+    def draw_chart(self, points, y, form):
+        """Petit graphe en marches : une quantité ne change que d'un relevé à l'autre."""
+        right, high = 20 + self.width, 96
+        self.box(20, y, self.width, high)
+        if len(points) < 2:
+            self.text(20 + self.width / 2, y + high / 2, "Le graphe apparaîtra au prochain relevé.", 9, DIM, anchor="center")
+            return y + high + 8
+        times, values = zip(*points)
+        low, top = min(values), max(values)
+        across = lambda at: 90 + (at - times[0]) / (times[-1] - times[0]) * (self.width - 86)
+        down = lambda value: y + (38 if low == top else 66 - (value - low) / (top - low) * 50)
+        for value in {low, top}:
+            self.canvas.create_line(*map(self.px, (90, down(value), right - 16, down(value))), fill=LINE)
+            self.text(82, down(value), form(value), 8, DIM, anchor="e")
+        line = [across(times[0]), down(values[0])]
+        for at, value in points[1:]:
+            line += [across(at), line[-1], across(at), down(value)]
+        self.canvas.create_line(*map(self.px, line), fill=GREEN, width=self.px(2))
+        x, end = line[-2:]
+        self.canvas.create_oval(*map(self.px, (x - 3, end - 3, x + 3, end + 3)), fill=GREEN, width=0)
+        shape = "%H:%M" if stats.day_bounds(times[0]) == stats.day_bounds(times[-1]) else "%d/%m %H:%M"
+        for at, x, anchor in ((times[0], 90, "nw"), (times[-1], right - 16, "ne")):
+            self.text(x, y + 76, f"{datetime.fromtimestamp(at):{shape}}", 8, DIM, anchor=anchor)
+        return y + high + 8
 
     def draw_history(self, character):
         now = self.now()
@@ -1178,20 +1334,11 @@ class Settings(Form):
 
     def reading(self):
         card = self.card("Touche de relevé")
-        row = tk.Frame(card, bg=CARD)
-        row.pack(fill="x")
-        self.choosing = False
-        self.key = tk.Button(row, command=self.ask_key, bg=CARD, activebackground=CARD, relief="flat", bd=0, padx=0, pady=0,
-                             highlightthickness=0, compound="center", cursor="hand2", font=self.font(13.5, "bold"))
-        self.key.pack(side="left")
-        self.key.bind("<FocusOut>", lambda _: self.stop_asking())
-        self.key.bind("<Destroy>", lambda _: self.stop_asking())
-        self.about_key = self.note("", row, beside=self.key)
-        self.show_key(self.app.key.name, TEXT)
-        self.describe_key()
+        self.ask(card, "hotkey")
         steps = tk.Frame(card, bg=CARD)
         steps.pack(fill="x", pady=(self.px(12), self.px(6)))
-        for number, step in enumerate(("En jeu, ouvre ton inventaire.", "Survole la barre d'XP.", "Appuie sur la touche."), 1):
+        for number, step in enumerate(("En jeu, ouvre ton inventaire.", "Survole la barre d'XP.",
+                                       "Pour suivre tes currency, ouvre aussi leur onglet du stash.", "Appuie sur la touche."), 1):
             row = tk.Frame(steps, bg=CARD)
             row.pack(anchor="w", pady=self.px(2))
             side = self.px(20)
@@ -1211,6 +1358,15 @@ class Settings(Form):
         self.note("Quand tu quittes une map sans faire de relevé, ou que l'XP ou le loot manque, OniTracker te prévient avec :", card)
         chosen = self.store.get("reminders", [*REMINDERS])
         self.reminders = {way: self.switch(card, label, way in chosen) for way, label in REMINDERS.items()}
+
+        card = self.card("Prix des objets du stash")
+        self.ask(card, "price_key")
+        self.note("En jeu, ouvre un onglet du stash et appuie sur la touche : le prix de chaque objet s'affiche dessus, "
+                  "jusqu'à ton prochain clic ou 10 secondes. Tu vois :", card)
+        self.pricing = self.choice(card, [*PRICING.values()], self.change_pricing)
+        self.pricing.set(PRICING[self.store.get("pricing", "pile")])
+        self.fold(card, "Onglets sans prix", ("Tablets, Trials et Wombgifts : leur prix dépend de leurs mods, ou n'est pas "
+                                              "publié sur poe.ninja. Les onglets normaux ne sont pas lus.",))
 
         card = self.card("Son et texte")
         self.about_sound = self.note("Son", card)
@@ -1287,6 +1443,20 @@ class Settings(Form):
                   f"recolorées.\nOniTracker {__version__} · {NOTICE}", self, 9)
 
     # Leurs briques
+
+    def ask(self, card, setting):
+        """Touche à changer en cliquant dessus. Une seule par sous-onglet."""
+        row = tk.Frame(card, bg=CARD)
+        row.pack(fill="x")
+        self.setting, self.choosing = setting, False
+        self.key = tk.Button(row, command=self.ask_key, bg=CARD, activebackground=CARD, relief="flat", bd=0, padx=0, pady=0,
+                             highlightthickness=0, compound="center", cursor="hand2", font=self.font(13.5, "bold"))
+        self.key.pack(side="left")
+        self.key.bind("<FocusOut>", lambda _: self.stop_asking())
+        self.key.bind("<Destroy>", lambda _: self.stop_asking())
+        self.about_key = self.note("", row, beside=self.key)
+        self.show_key(self.app.key(setting).name, TEXT)
+        self.describe_key()
 
     def label(self, parent, text, color, size=9.75, weight="normal", **more):
         return tk.Label(parent, text=text, bg=parent["bg"], fg=color, font=self.font(size, weight), justify="left", bd=0,
@@ -1474,6 +1644,9 @@ class Settings(Form):
         self.app.save(reduced=next(least for least, label in REDUCED.items() if label == self.reduced.get()))
         self.show_example()
 
+    def change_pricing(self):
+        self.app.save(pricing=next(way for way, label in PRICING.items() if label == self.pricing.get()))
+
     def show_sound(self):
         """La liste propose les sons d'OniTracker, puis celui du joueur s'il en a choisi un."""
         chosen = self.store.get("sound", "Carillon")
@@ -1525,7 +1698,7 @@ class Settings(Form):
         self.app.save(reminders=[key for key, chosen in self.reminders.items() if chosen.get()])
 
     def ask_key(self):
-        """Attendre un appui au clavier : la prochaine touche, ou combinaison, sera celle du relevé."""
+        """Attendre un appui au clavier : la prochaine touche, ou combinaison, sera la bonne."""
         self.app.mute()
         self.choosing = True
         self.show_key("Appuie…", GREEN)
@@ -1538,12 +1711,14 @@ class Settings(Form):
     def choose_key(self, event):
         key = capture.pressed(event.keycode)
         if key:
-            problem = None if event.keysym == "Escape" else capture.refused(key)
+            other = next(name for name in KEYS if name != self.setting)
+            problem = (None if event.keysym == "Escape" else f"{key.name} sert déjà pour {KEYS[other]}"
+                       if key[:2] == self.app.key(other)[:2] else capture.refused(key))
             if not problem and event.keysym != "Escape":
-                self.app.save(hotkey=key)
+                self.app.save(**{self.setting: key})
             self.stop_asking()
             if problem:
-                self.about_key.configure(text=f"{problem}. Ta touche reste {self.app.key.name}.", fg=RED)
+                self.about_key.configure(text=f"{problem}. Ta touche reste {self.app.key(self.setting).name}.", fg=RED)
                 self.settle()
         return "break"
 
@@ -1553,7 +1728,7 @@ class Settings(Form):
             self.app.listen()
             if self.key.winfo_exists():
                 self.key.unbind("<KeyPress>")
-                self.show_key(self.app.key.name, TEXT)
+                self.show_key(self.app.key(self.setting).name, TEXT)
                 self.describe_key()
 
     def show_key(self, name, color):
@@ -1563,7 +1738,7 @@ class Settings(Form):
         self.key.configure(image=rounded(width, self.px(44), self.px(9), HOVER, CARD, EDGE, lift=self.px(3)))
 
     def describe_key(self):
-        key = self.app.key
+        key = self.app.key(self.setting)
         self.about_key.configure(fg=GOLD if capture.bothers(key) else DIM, text=(
             f"Attention : tant qu'OniTracker est ouvert, {key.name} ne marche plus ailleurs, ni dans le jeu ni pour "
             "écrire. Une touche F1 à F11, ou une combinaison avec Ctrl ou Alt, évite ce problème.") if
