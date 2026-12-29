@@ -4,20 +4,45 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import messagebox, ttk
 
-from .. import loot, names, prices, stats
+from .. import game, loot, names, prices, stats
 from .form import Form
 from .tab import Part
 from .texts import amount, clock, duration, plural
 from .widgets import BG, CARD, COLORS, DIM, GOLD, GREEN, LINE, RED, TEXT
 
 LABELS = {"map": "Map", "hideout": "Hideout", "town": "Ville", "other": "Autre"}
+# Ce que le joueur peut ranger et masquer, dans l'ordre de départ. Ces noms sont enregistrés dans ses réglages.
+PARTS = "Chiffres", "Répartition du temps", "Loot", "Maps"
+CARDS = ("Temps de jeu", "Maps", "Morts", "Temps en map", "Moyenne par map", "Niveau suivant", "XP gagnée", "XP / heure",
+         "XP / map", "Loot", "Loot / heure", "Loot / map")
+
+
+def known(kind):
+    """Noms des blocs ("parts") ou des cases ("cards") du jeu suivi."""
+    return PARTS if kind == "parts" else (*CARDS, *game.played.COUNTED)
+
+
+def layout(store, kind):
+    """Ordre choisi par le joueur, et noms masqués. Un nom ajouté depuis par une mise à jour se place à la fin."""
+    saved = store.get(kind, {"order": [], "hidden": []})
+    return list(dict.fromkeys([*saved["order"], *known(kind)])), set(saved["hidden"])
 
 
 class Summary(Part):
     open = False  # loot affiché en entier
 
+    def shown(self, kind, available):
+        """Parmi ces éléments {nom: contenu}, ceux à afficher, dans l'ordre du joueur."""
+        order, hidden = layout(self.store, kind)
+        return [available[name] for name in order if name in available and name not in hidden]
+
     def draw(self, data, y):
-        page = self.page
+        for part in self.shown("parts", {"Chiffres": self.draw_cards, "Répartition du temps": self.draw_time,
+                                         "Loot": self.draw_loot, "Maps": self.draw_maps}):
+            y = part(data, y)
+        return y
+
+    def draw_cards(self, data, y):
         mapping = data.kinds["map"]
         cards = (("Temps de jeu", duration(data.seconds), TEXT), ("Maps", str(len(data.runs)), TEXT),
                  ("Morts", str(data.deaths), TEXT),
@@ -32,13 +57,17 @@ class Summary(Part):
             cards += (("Loot", prices.amount(divines, "div"), GOLD),
                       ("Loot / heure", hour, TEXT),
                       ("Loot / map", each, TEXT))
-            counts = loot.counted(data.loot)
-            if any(counts.values()):
-                for label, count in counts.items():
-                    _, each = stats.loot_rates(data, count)
-                    cards += ((label if each is None else f"{label} {each:.1f}/map".replace(".", ","), str(count), TEXT),)
-        y = page.cards(y, cards) + 10
+        cards = {card[0]: card for card in cards}
+        counts = loot.counted(data.loot)
+        if any(counts.values()):
+            for kind, count in counts.items():
+                _, each = stats.loot_rates(data, count)
+                cards[kind] = kind if each is None else f"{kind} {each:.1f}/map".replace(".", ","), str(count), TEXT
+        cards = self.shown("cards", cards)
+        return self.page.cards(y, cards) + 10 if cards else y
 
+    def draw_time(self, data, y):
+        page = self.page
         page.text(20, y, "Répartition du temps", 11, TEXT, True)
         if data.afk:
             page.text(20 + page.width, y + 2, f"AFK {clock(data.afk)}, retiré du temps de jeu", 9, COLORS["afk"], anchor="ne")
@@ -51,10 +80,10 @@ class Summary(Part):
                 page.bar(x, y, share * page.width, 6, COLORS[kind])
                 item = page.text(legend, y + 13, f"{LABELS[kind]} {share:.0%}".replace("%", " %"), 9, COLORS[kind])
                 x, legend = x + share * page.width, page.beside(item) + 16
-        y += 44
+        return y + 44
 
-        if data.loot:
-            y = self.draw_loot(data, y)
+    def draw_maps(self, data, y):
+        page = self.page
         page.text(20, y, "Maps", 11, TEXT, True)
         right = 20 + page.width
         for title, offset in (("XP", 120), ("Morts", 70), ("Durée", 0)):
@@ -77,10 +106,13 @@ class Summary(Part):
         if not data.runs:
             page.text(20, y, "Aucune map sur cette période.", 10, DIM)
             y += 24
-        return y
+        return y + 12
 
     def draw_loot(self, data, y):
         """Valeur du loot, puis une case par objet : tous si la partie est ouverte, sinon selon le réglage."""
+        if not data.loot:
+            return y
+
         def toggle():
             self.open = not self.open
             self.app.draw()

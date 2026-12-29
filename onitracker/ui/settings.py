@@ -1,4 +1,4 @@
-"""Onglet Paramètres, en quatre sous-onglets."""
+"""Onglet Paramètres, en cinq sous-onglets."""
 
 import os
 import shutil
@@ -9,11 +9,12 @@ from tkinter import filedialog, ttk
 from .. import __version__, capture, game, inventory, loot, prices, sound, stash, updates
 from .alerts import REMINDER, REMINDERS, SHOT, SHUTTER
 from .form import Form
+from .summary import known, layout
 from .tab import Tab
 from .texts import NOTICE, PRIVACY
-from .widgets import BG, CARD, DIM, EDGE, GOLD, GREEN, HOVER, LINE, RED, TEXT, Box, Slider, chevron, rounded
+from .widgets import BG, CARD, DIM, EDGE, GOLD, GREEN, HOVER, LINE, RED, TEXT, Arranger, Box, Slider, chevron, rounded
 
-PARTS = ("Relevé", "Overlay", "Loot", "Application")  # sous-onglets
+PARTS = ("Relevé", "Mapping", "Overlay", "Loot", "Application")  # sous-onglets
 REDUCED = {None: "La valeur totale seulement"} | {
     least: f"La valeur totale, et les piles valant au moins {least:g} chaos".replace(".", ",")
     for least in (.1, .5, 1, 5, 10, 20, 100)}
@@ -64,9 +65,9 @@ class Panel(Form):
         self.about_update = None
         self.tabs = tk.Frame(self, bg=BG)
         self.tabs.pack(fill="x", pady=(0, self.px(12)))
-        {"Relevé": self.reading, "Overlay": self.reminding, "Loot": self.valuing, "Application": self.about}[tab.part]()
+        {"Relevé": self.reading, "Mapping": self.arranging, "Overlay": self.reminding, "Loot": self.valuing, "Application": self.about}[tab.part]()
 
-    # Les quatre sous-onglets
+    # Les cinq sous-onglets
 
     def reading(self):
         card = self.card("Touche de relevé")
@@ -88,6 +89,19 @@ class Panel(Form):
         card = self.card("Cases à ignorer")
         self.note("Clique sur les cases où tu gardes toujours les mêmes piles : elles ne compteront pas comme du loot.", card)
         self.slots(card)
+
+    def arranging(self):
+        card = self.card("Blocs")
+        self.note("Fais glisser un bloc pour le déplacer. Clique dessus pour le masquer ou l'afficher : un point vert "
+                  "indique ce qui est affiché.", card)
+        self.arranger(card, "parts", 1)
+
+        card = self.card("Cases du bloc Chiffres")
+        self.arranger(card, "cards", 3)
+        self.note("Les cases du loot apparaissent dès qu'un relevé en contient.", card)
+
+        self.button(self, "Remettre l'affichage de départ", self.reset_layout).pack(anchor="w", pady=(0, self.px(8)))
+        self.note("Le bilan d'une journée, dans Historique, suit le même affichage.", self)
 
     def reminding(self):
         card = self.card("Rappel en sortie de map")
@@ -348,6 +362,20 @@ class Panel(Form):
         box.bind("<MouseWheel>", lambda _: "break")  # la molette fait défiler la page, pas la valeur
         return box
 
+    def arranger(self, parent, kind, columns):
+        """Blocs ou cases du bilan, à ranger et à masquer."""
+        order, hidden = layout(self.store, kind)
+
+        def save():
+            """Les noms propres à l'autre jeu gardent leur place."""
+            names = iter(cells.names)
+            self.app.save(**{kind: {"order": [next(names) if name in known(kind) else name for name in order],
+                                    "hidden": sorted(hidden)}})
+        box = self.box(parent, BG, 6, 6, 7)
+        box.pack(fill="x", pady=(self.px(4), self.px(4)))
+        cells = Arranger(box.inside, self.app.scale, columns, [name for name in order if name in known(kind)], hidden, save)
+        cells.pack(fill="x")
+
     def slots(self, parent):
         """Grille de l'inventaire, à cliquer pour ignorer des cases."""
         box = self.box(parent, BG, 6, 6, 7)
@@ -397,7 +425,7 @@ class Panel(Form):
         for tab in self.tabs.winfo_children():
             tab.destroy()
         gap = self.px(8)
-        wide = (self.width - 3 * gap) // 4
+        wide = (self.width - (len(PARTS) - 1) * gap) // len(PARTS)
         self.tabs.configure(height=self.px(32))
         for rank, part in enumerate(PARTS):
             here = part == self.tab.part
@@ -415,6 +443,10 @@ class Panel(Form):
             self.app.save(log=path)
             self.path.configure(text=path)
             self.settle()
+
+    def reset_layout(self):
+        self.app.save(**{kind: {"order": [], "hidden": []} for kind in ("parts", "cards")})
+        self.tab.show_part("Mapping")
 
     def show_example(self):
         self.example.configure(text=self.app.summary.recap(self.picked))

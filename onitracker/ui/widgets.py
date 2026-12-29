@@ -143,6 +143,72 @@ class Page(tk.Canvas):
             self.text(x + wide / 2, y + 15, title, 10, TEXT if here else DIM, here, "center", click)
 
 
+class Arranger(Page):
+    """Cases à faire glisser pour les ranger, à cliquer pour les masquer ou les montrer."""
+    HIGH, GAP = 34, 6
+
+    def __init__(self, parent, ratio, columns, names, hidden, action):
+        super().__init__(parent, ratio, 20)
+        self.columns, self.names, self.hidden, self.action = columns, names, hidden, action
+        self.held, self.moved = None, False  # case tenue, et si elle a bougé
+        self.configure(width=1, height=self.px(ceil(len(names) / columns) * (self.HIGH + self.GAP) - self.GAP) + 1, cursor="hand2")
+        self.bind("<Configure>", lambda _: self.paint())
+        self.bind("<Button-1>", self.press)
+        self.bind("<B1-Motion>", self.drag)
+        self.bind("<ButtonRelease-1>", self.release)
+
+    def corner(self, rank):
+        """Largeur d'une case, puis place de celle de ce rang."""
+        wide = ((self.winfo_width() - 1) / self.ratio - (self.columns - 1) * self.GAP) / self.columns
+        return wide, rank % self.columns * (wide + self.GAP), rank // self.columns * (self.HIGH + self.GAP)
+
+    def rank(self, event):
+        """Rang de la case sous la souris, ou de la plus proche si la souris est sortie. Peut dépasser la dernière case."""
+        column = int(event.x / self.ratio / (self.corner(0)[0] + self.GAP))
+        row = int(event.y / self.ratio / (self.HIGH + self.GAP))
+        last = (len(self.names) - 1) // self.columns
+        return min(max(row, 0), last) * self.columns + min(max(column, 0), self.columns - 1)
+
+    def press(self, event):
+        rank = self.rank(event)
+        if rank < len(self.names):
+            self.held, self.moved, self.start = self.names[rank], False, (event.x, event.y)
+            _, x, y = self.corner(rank)
+            self.grip = event.x / self.ratio - x, event.y / self.ratio - y
+
+    def drag(self, event):
+        if self.held and (self.moved or hypot(event.x - self.start[0], event.y - self.start[1]) > self.px(5)):
+            self.moved = True
+            rank = self.rank(event)
+            self.names.remove(self.held)
+            self.names.insert(rank, self.held)
+            self.paint()
+            self.cell(self.held, self.corner(0)[0], event.x / self.ratio - self.grip[0], event.y / self.ratio - self.grip[1])
+
+    def release(self, _):
+        if self.held:
+            if not self.moved:
+                self.hidden.symmetric_difference_update({self.held})
+            self.held = None
+            self.paint()
+            self.action()
+
+    def paint(self):
+        self.clear()
+        for rank, name in enumerate(self.names):
+            wide, x, y = self.corner(rank)
+            if name == self.held and self.moved:
+                self.box(x, y, wide, self.HIGH, BG, GREEN)  # là où elle se posera
+            else:
+                self.cell(name, wide, x, y)
+
+    def cell(self, name, wide, x, y):
+        shown = name not in self.hidden
+        self.box(x, y, wide, self.HIGH, CARD if shown else BG, EDGE if shown else LINE)
+        self.disc(x + 12, y + self.HIGH / 2, 3, GREEN if shown else EDGE)
+        self.text(x + 21, y + self.HIGH / 2, name, 9, TEXT if shown else DIM, anchor="w", width=wide - 22)
+
+
 class Box(tk.Canvas):
     """Cadre arrondi, large comme son parent. fit() l'ajuste à la hauteur de son contenu, posé dans inside."""
 

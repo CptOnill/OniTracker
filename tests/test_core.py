@@ -17,7 +17,8 @@ from onitracker import (currency, game, gamelog, history, inventory, loot, names
                         stats, updates)
 from onitracker.store import Store
 from onitracker.tracker import Tracker
-from onitracker.ui.widgets import Page
+from onitracker.ui.summary import CARDS, known, layout
+from onitracker.ui.widgets import Arranger, Page
 from outils import prix
 
 START = datetime(2026, 12, 20, 14, 0).timestamp()
@@ -1293,6 +1294,15 @@ class Relay(unittest.TestCase):
         self.assertEqual(standard, prices.Prices(5, "Standard", {"Divine Orb": 30}))
 
 
+class Layout(Case):
+    def test_the_order_of_the_player_stays_when_an_update_adds_cards(self):
+        self.assertEqual(layout(self.store, "cards"), ([*CARDS, "Tablets", "Trials", "Wombgifts"], set()))
+        self.store.set("cards", {"order": ["Morts", "Ailleurs", "Maps"], "hidden": ["Maps"]})
+        order, hidden = layout(self.store, "cards")
+        self.assertEqual((order[:4], hidden), (["Morts", "Ailleurs", "Maps", "Temps de jeu"], {"Maps"}))
+        self.assertEqual(len(order), len(known("cards")) + 1)
+
+
 class Drawing(unittest.TestCase):
     def test_a_page_drawn_again_forgets_its_old_clicks(self):
         root, clicked = tk.Tk(), []
@@ -1312,6 +1322,27 @@ class Drawing(unittest.TestCase):
         root.update()
         page.event_generate("<Button-1>", x=20, y=20)
         self.assertEqual(clicked, ["après"])
+
+    def test_cells_are_dragged_to_a_place_and_clicked_to_be_hidden(self):
+        root, saved = tk.Tk(), []
+        self.addCleanup(root.destroy)
+        root.geometry("312x200")
+        cells = Arranger(root, 1, 3, [*"abcd"], {"b"}, lambda: saved.append(("".join(cells.names), sorted(cells.hidden))))
+        cells.pack(fill="x")
+        root.update()
+
+        def mouse(*places):
+            cells.event_generate("<Button-1>", x=places[0][0], y=places[0][1])
+            for x, y in places[1:]:
+                cells.event_generate("<B1-Motion>", x=x, y=y)
+            cells.event_generate("<ButtonRelease-1>", x=places[-1][0], y=places[-1][1])
+        first, second, last, free = (50, 15), (150, 15), (50, 55), (250, 55)
+        mouse(first, (100, 40), last)
+        mouse(last, (100, 30), second)
+        mouse(first, (52, 16))  # la main tremble : c'est un clic
+        mouse(second, (150, 50), (900, 900))
+        mouse(free)
+        self.assertEqual(saved, [("bcda", ["b"]), ("bacd", ["b"]), ("bacd", []), ("bcda", [])])
 
 
 if __name__ == "__main__":

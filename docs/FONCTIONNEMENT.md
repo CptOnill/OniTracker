@@ -9,6 +9,11 @@
 - Dans l'inventaire de Path of Exile 1, toutes les cartes divinatoires ont la même icône, et presque tous les Tattoos n'en ont que trois. Les cartes sont donc comptées ensemble, sans prix, et ces Tattoos restent « À nommer ».
 - Vérifié en jeu sur une map, en anglais et en 2560 × 1440. Les phrases du jeu en français et les autres définitions y sont supposées identiques à celles de Path of Exile 2.
 
+## Affichage du bilan
+
+- Dans **Paramètres**, **Mapping**, fais glisser un bloc (Chiffres, Répartition du temps, Loot, Maps) ou une case de chiffres pour les ranger, et clique dessus pour les masquer ou les afficher. **Remettre l'affichage de départ** annule tout.
+- Cet affichage vaut aussi pour le bilan d'une journée dans **Historique**, et pour les deux jeux. Masquer ne change aucun calcul. Une case ajoutée par une mise à jour se place à la fin.
+
 ## Loot
 
 - Les objets qui affichent une quantité sont comptés (currency et autres piles). Ceux qui n'en affichent pas sont comptés à l'unité s'ils s'échangent sur poe.ninja (gemmes Lineage, Uncut Gems, Reliquary Keys, fragments...), comme les tablettes, les Wombgifts, les Inscribed Ultimatum et les Djinn Barya. Les équipements, joyaux, waystones et autres gemmes ne le sont pas.
