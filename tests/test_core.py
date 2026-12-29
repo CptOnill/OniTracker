@@ -715,6 +715,13 @@ class Loot(Case):
         self.haul(310, (self.exalted, 1))
         self.assertEqual(stats.loot_rates(self.summary(400), 2), (2 * 3600 / 310, 1))
 
+    def test_loot_without_a_price_is_counted_by_kind(self):
+        piles = [loot.Pile(1, name, b"", count) for name, count in
+                 (("Breach Tablet", 2), ("Temple Tablet", 1), ("Djinn Barya", 3), ("Chaos Orb", 9), (None, 4), ("Abyss Tablet", None))]
+        self.assertEqual(loot.counted(piles), {"Tablets": 3, "Trials": 3, "Wombgifts": 0})
+        listed = [loot.Pile(1, name, b"", 1) for name, _ in names.catalog()]
+        self.assertEqual(loot.counted(listed), {"Tablets": 8, "Trials": 2, "Wombgifts": 5})
+
     def test_loot_of_a_map_begun_before_the_period_has_no_rate(self):
         self.log.line(350, "Closing game gracefully")
         self.log.open(1000)

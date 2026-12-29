@@ -6,7 +6,7 @@ Une ligne par objet dans onitracker/poe1/noms.txt : nom, adresse de l'icône, pu
 l'unité (le jeu n'affiche alors pas de quantité). Un objet est retenu s'il s'échange sur poe.ninja ou s'il était déjà
 dans la liste : les données des jeux contiennent aussi des objets d'anciennes ligues.
 
-Ajoutés à la main, car ils ne s'échangent pas : Djinn Barya, qui s'obtient en map ; Greatwood II, gemme ordinaire à
+Ajoutés à la main, car poe.ninja n'en donne pas de prix : Djinn Barya et les tablettes, qui s'obtiennent en map ; Greatwood II, gemme ordinaire à
 l'image de Cirel's Cultivation, pour ne pas les confondre ; Divination Card, l'icône commune à toutes les cartes.
 """
 

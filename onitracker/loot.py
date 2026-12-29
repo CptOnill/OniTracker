@@ -8,6 +8,7 @@ from collections import Counter
 from itertools import groupby
 from typing import NamedTuple
 
+from . import game
 from .names import catalog
 
 
@@ -148,3 +149,9 @@ def total(gains):
         missing += [Pile(row["item"], row["name"], row["icon"], None, row["id"]) for row in unread]
     known = [Pile(seen[key]["item"], seen[key]["name"], seen[key]["icon"], count) for key, count in totals.items()]
     return missing + sorted(known, key=lambda pile: (pile.name is not None, -pile.count, pile.name or ""))
+
+
+def counted(piles):
+    """{sorte: quantité} des objets dont le prix dépend des mods ou n'est pas publié."""
+    return {kind: sum(pile.count or 0 for pile in piles if (pile.name or "").endswith(ends))
+            for kind, ends in game.played.COUNTED.items()}

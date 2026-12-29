@@ -32,6 +32,11 @@ class Summary(Part):
             cards += (("Loot", prices.amount(divines, "div"), GOLD),
                       ("Loot / heure", hour, TEXT),
                       ("Loot / map", each, TEXT))
+            counts = loot.counted(data.loot)
+            if any(counts.values()):
+                for label, count in counts.items():
+                    _, each = stats.loot_rates(data, count)
+                    cards += ((label if each is None else f"{label} {each:.1f}/map".replace(".", ","), str(count), TEXT),)
         y = page.cards(y, cards) + 10
 
         page.text(20, y, "Répartition du temps", 11, TEXT, True)

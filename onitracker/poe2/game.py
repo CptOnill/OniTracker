@@ -8,6 +8,8 @@ GOLD = 0.574, 0.808, 0.0675, 0.017  # quantité d'or, en part de la hauteur du j
 HARDCORE = "HC "  # début du nom des ligues hardcore chez GGG
 TIERS = {0: "", 2: "Greater ", 3: "Perfect "}  # « II » et « III » en bas à droite de la case d'un objet
 EXAMPLE = ("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25)  # loot montré en exemple dans Paramètres
+# Loot sans prix, suivi en quantité : {sorte: fins des noms de ses objets}.
+COUNTED = {"Tablets": (" Tablet",), "Trials": ("Djinn Barya", "Inscribed Ultimatum"), "Wombgifts": (" Wombgift",)}
 
 # Classe de base : titres possibles dans le journal, en anglais puis en français. Source : repoe-fork.github.io/poe2.
 CLASSES = {

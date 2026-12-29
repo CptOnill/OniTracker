@@ -8,6 +8,7 @@ GOLD = 0.5587, 0.5108, 0.066, 0.0181  # quantité d'or, en part de la hauteur du
 HARDCORE = "Hardcore "  # début du nom des ligues hardcore chez GGG
 TIERS = {0: ""}  # aucun objet n'y a de version « II » ou « III »
 EXAMPLE = ("Divine Orb", 1), ("Chaos Orb", 3), ("Orb of Fusing", 25)  # loot montré en exemple dans Paramètres
+COUNTED = {}  # aucun loot sans prix suivi en quantité
 
 # Classe de base : titres possibles dans le journal, en anglais puis en français. Sources : pathofexile.com/ascendancy/classes
 # et poedb.tw. Raider est l'ancien nom de Warden.
