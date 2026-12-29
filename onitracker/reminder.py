@@ -23,7 +23,7 @@ class Seen(NamedTuple):
 
 
 def capped(store, character):
-    return store.row("SELECT level FROM characters WHERE id=?", character)["level"] == 100
+    return store.row("SELECT level FROM people WHERE id=?", character)["level"] == 100
 
 
 def entry(store, run):

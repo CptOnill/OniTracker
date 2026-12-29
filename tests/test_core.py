@@ -78,6 +78,9 @@ class Case(unittest.TestCase):
         with self.store.db:
             self.store.db.execute("INSERT INTO readings(character,at,total) VALUES(1,?,?)", (START + at, total))
 
+    def level(self, character):
+        return self.store.row("SELECT level FROM people WHERE id=?", character)["level"]
+
     def import_history(self):
         logins = history.scan(self.log.path)
         return history.add(self.store, logins, "Oni")
@@ -173,7 +176,7 @@ class Tracking(Case):
         self.log.line(8, ": Oni (Titan) is now level 92")
         self.poll()
         self.assertEqual(self.summary(10).deaths, 1)
-        self.assertEqual(self.store.row("SELECT level FROM characters WHERE id=1")["level"], 92)
+        self.assertEqual(self.level(1), 92)
 
     def test_game_in_french(self):
         self.log.open(0)
@@ -186,7 +189,7 @@ class Tracking(Case):
         self.poll()
         data = self.summary(50)
         self.assertEqual((data.deaths, data.seconds, data.afk), (1, 20, 30))
-        character = self.store.row("SELECT level,title FROM characters WHERE id=1")
+        character = self.store.row("SELECT level,title FROM people WHERE id=1")
         self.assertEqual((character["level"], game.base_class(character["title"])), (92, "Duelist"))
 
     def test_other_character_takes_what_follows_the_login(self):
@@ -199,6 +202,22 @@ class Tracking(Case):
         self.poll()
         self.assertEqual(self.tracker.state["character"], 2)
         self.assertEqual([len(self.summary(80, who).runs) for who in (1, 2)], [1, 1])
+
+    def test_a_reading_taken_back_takes_its_level_with_it(self):
+        self.log.open(0)
+        self.log.line(5, ": Oni (Titan) is now level 40")
+        self.log.login(50)
+        self.log.zone(60, 100, "MapA")
+        self.poll()
+        self.read_xp(100, game.EXPERIENCE[93])  # le joueur jouait Alt
+        self.assertEqual((self.level(1), self.level(2)), (94, None))
+        self.tracker.play(2)
+        self.assertEqual((self.level(1), self.level(2)), (40, 94))
+        self.store.db.execute("DELETE FROM readings")
+        self.assertIsNone(self.level(2))
+        self.log.line(200, ": Oni (Titan) is now level 41")
+        self.poll()
+        self.assertEqual(self.level(1), 41)
 
     def test_choosing_a_character_out_of_game_moves_nothing(self):
         self.log.open(0)
@@ -561,7 +580,7 @@ class Loot(Case):
 
     def test_loot_is_enough_at_level_100(self):
         with self.store.db:
-            self.store.db.execute("UPDATE characters SET level=100")
+            self.store.db.execute("INSERT INTO marks(character,at,level) VALUES(1,?,100)", (START + 290,))
         self.haul(320, (self.exalted, 1))
         self.assertIsNone(self.due(330))
 
@@ -801,7 +820,7 @@ class History(Case):
         self.assertEqual(self.import_history(), 160)
         self.assertEqual([len(self.summary(90000, who).runs) for who in (1, 2)], [3, 1])
         self.assertEqual(self.summary(90000).seconds, 3 * 160)
-        row = self.store.row("SELECT level,title FROM characters WHERE id=1")
+        row = self.store.row("SELECT level,title FROM people WHERE id=1")
         self.assertEqual((row["level"], game.base_class(row["title"])), (9, "Monk"))
         self.assertEqual([(level, seconds) for level, _, seconds in stats.levels(self.store, 1, START + 90000)],
                          [(9, 110 + 160 + 50), (8, None)])

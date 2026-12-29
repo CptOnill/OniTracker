@@ -112,8 +112,8 @@ class Tracker:
         character, level = self.state["character"], None
         if event.kind == "level":
             title, level = event.values[1], int(event.values[2])
-            self.db.execute("UPDATE characters SET level=?, title=? WHERE id=? AND coalesce(level,0)<=?",
-                            (level, title, character, level))
+            self.db.execute("UPDATE characters SET title=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM marks WHERE character=? "
+                            "AND level IS NOT NULL AND at>?)", (title, character, character, event.at))  # sauf passé repris
         self.db.execute("INSERT INTO marks(character,run,at,level) VALUES(?,?,?,?)",
                         (character, self.state["run"], event.at, level))
 

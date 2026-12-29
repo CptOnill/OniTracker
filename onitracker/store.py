@@ -3,10 +3,12 @@
 import json
 import sqlite3
 
+from .game import level_of
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS characters(
-    id INTEGER PRIMARY KEY, name TEXT NOT NULL, league TEXT NOT NULL, level INTEGER, title TEXT,
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, league TEXT NOT NULL, title TEXT,
     UNIQUE(name, league));
 -- Une map jouée, retours par portail compris.
 CREATE TABLE IF NOT EXISTS runs(
@@ -52,6 +54,11 @@ CREATE TABLE IF NOT EXISTS holdings(
 -- Or du joueur, commun aux personnages d'une ligue.
 CREATE TABLE IF NOT EXISTS golds(id INTEGER PRIMARY KEY, league TEXT NOT NULL, at REAL NOT NULL, count INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS golds_time ON golds(league, at);
+-- Personnages avec leur niveau : celui de la dernière montée ou du dernier relevé d'XP, NULL s'il n'y en a pas.
+CREATE TEMP VIEW people AS SELECT id, name, league, title, (SELECT level FROM (
+    SELECT at, level FROM marks WHERE character=characters.id AND level IS NOT NULL
+    UNION ALL SELECT at, level_of(total) FROM readings WHERE character=characters.id
+    ORDER BY at DESC LIMIT 1)) AS level FROM characters;
 PRAGMA user_version=8;
 """
 
@@ -60,6 +67,7 @@ class Store:
     def __init__(self, path):
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
+        self.db.create_function("level_of", 1, level_of)
         self.db.executescript(SCHEMA)
 
     def rows(self, sql, *args):

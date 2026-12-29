@@ -305,7 +305,7 @@ class App:
             self.text(20, y, "Qui joues-tu ?", 16, TEXT, True)
             self.text(20 + self.width, y + 6, "+ Ajouter", 10, GREEN, anchor="ne", click=lambda: CharacterForm(self))
             y += 40
-            for row in self.store.rows("SELECT * FROM characters ORDER BY id IS NOT ?, level DESC, name", last):
+            for row in self.store.rows("SELECT * FROM people ORDER BY id IS NOT ?, level DESC, name", last):
                 self.person(y, row["name"], row["title"], row["league"], row["level"],
                             "Continuer" if row["id"] == last else "Jouer", lambda row=row: self.pick(row["id"]),
                             outline=GREEN if row["id"] == last else LINE)
@@ -579,11 +579,8 @@ class App:
                         GOLD if read and problems else GREEN if read else RED)
 
     def record_xp(self, character, at, total):
-        level = game.level_of(total)
         reading = self.store.db.execute("INSERT INTO readings(character,at,total) VALUES(?,?,?)",
                                         (character, at, total)).lastrowid
-        self.store.db.execute("UPDATE characters SET level=? WHERE id=? AND coalesce(level,0)<?",
-                              (level, character, level))
         self.last.append(lambda: self.store.db.execute("DELETE FROM readings WHERE id=?", (reading,)))
 
     def record_loot(self, character, at, piles):
@@ -749,7 +746,7 @@ class App:
 
     def character(self, character=None):
         """Le personnage demandé, sinon celui qui est joué."""
-        return self.store.row("SELECT * FROM characters WHERE id=?", character or self.tracker.state["character"])
+        return self.store.row("SELECT * FROM people WHERE id=?", character or self.tracker.state["character"])
 
     def draw_mapping(self, character):
         now = self.now()
@@ -1192,7 +1189,7 @@ class App:
             y += 30
         if shown:
             y = self.draw_hero(shown, shown["id"] == played, y)
-        everyone = self.store.rows("SELECT * FROM characters ORDER BY level DESC, name")
+        everyone = self.store.rows("SELECT * FROM people ORDER BY level DESC, name")
         others = [row for row in everyone if not shown or row["id"] != shown["id"]]
         names = {row["name"].lower() for row in everyone}
         names.update(self.store.get("dismissed", []))
