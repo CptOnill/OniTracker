@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import sys
 import tempfile
 import tkinter as tk
 import unittest
@@ -218,6 +219,20 @@ class Tracking(Case):
         self.log.line(200, ": Oni (Titan) is now level 41")
         self.poll()
         self.assertEqual(self.level(1), 41)
+
+    def test_a_map_entered_during_a_pause_follows_the_character(self):
+        self.log.open(0)
+        self.log.home(10)
+        self.poll()
+        self.tracker.pause(START + 20)
+        self.log.zone(30, 100, "MapA")
+        self.log.line(35, ": AFK mode is now ON. x")
+        self.poll()
+        self.tracker.play(2)
+        self.tracker.pause(START + 40)
+        self.log.home(70)
+        self.poll()
+        self.assertEqual([[run.seconds for run in self.summary(80, who).runs] for who in (1, 2)], [[], [30]])
 
     def test_choosing_a_character_out_of_game_moves_nothing(self):
         self.log.open(0)
@@ -734,8 +749,8 @@ class Currency(unittest.TestCase):
     def setUp(self):
         self.store = Store(":memory:")
         self.addCleanup(self.store.db.close)
-        self.value = 1
-        source = lambda: [prices.Prices(0, "Ligue", {"Divine Orb": 20, "Chaos Orb": self.value})]
+        self.value, self.league = 1, "Ligue"  # valeur du Chaos Orb, ligue des prix
+        source = lambda: [prices.Prices(0, self.league, {"Divine Orb": 20, "Chaos Orb": self.value})]
         for target, name, value in ((prices, "leagues", source), (stash, "tracked", lambda: ["Divine Orb", "Chaos Orb"])):
             patch = mock.patch.object(target, name, value)
             patch.start()
@@ -767,6 +782,31 @@ class Currency(unittest.TestCase):
         self.assertIsNone(self.profit(4))
         (stock, gaps), = currency.moves(currency.history(self.store, "Ligue"), 0)
         self.assertEqual((stock.at, gaps), (2, {"Divine Orb": -3, "Chaos Orb": 20}))
+
+    def test_prices_of_another_league_are_not_a_profit(self):
+        self.take(1, 5, 40)
+        self.value, self.league = 2, "Standard"
+        self.take(2, 5, 50)
+        self.assertEqual(self.profit(), 1)  # 10 Chaos Orbs, aux prix de Standard
+        self.value = 4
+        self.take(3, 5, 50)
+        self.assertEqual(self.profit(), 6)
+
+    def test_readings_follow_the_character_to_their_league(self):
+        with self.store.db:
+            for name, league in (("Oni", "Ligue"), ("Alt", "HC Ligue")):
+                self.store.db.execute("INSERT INTO characters(name,league) VALUES(?,?)", (name, league))
+        self.take(1, 5, 40)
+        self.take(2, 9, 0, league="HC Ligue")
+        self.take(11, 9, None)
+        last = self.take(12, 9, 60)
+        self.store.db.execute("INSERT INTO golds(league,at,count) VALUES('Ligue',12,700)")
+        Tracker(self.store, dict(character=1, login=10, zone=dict(kind="hideout", name="H", level=1))).play(2)
+        (mine,), theirs = (currency.history(self.store, league) for league in ("Ligue", "HC Ligue"))
+        self.assertEqual((mine.at, theirs[-1].id), (1, last))
+        self.assertEqual([(stock.at, stock.gain) for stock in theirs], [(2, None), (11, 0), (12, 3)])
+        self.assertEqual(currency.states(theirs)[-1], {"Divine Orb": (9, 0), "Chaos Orb": (60, 0)})
+        self.assertEqual((currency.gold(self.store, "Ligue"), currency.gold(self.store, "HC Ligue")), ([], [(12, 700)]))
 
     def test_an_unread_quantity_keeps_the_last_one(self):
         self.take(1, 5, 40)
@@ -1073,6 +1113,14 @@ class Updates(unittest.TestCase):
             self.assertEqual(updates.download(good, shares.append), Path(folder) / updates.SETUP)
             self.assertEqual(shares, [100])
             self.assertIsNone(updates.download(good._replace(sha256="autre"), shares.append))
+
+
+class Window(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "demande à Windows où sont les écrans")
+    def test_a_window_left_on_a_missing_screen_is_noticed(self):
+        from onitracker import capture
+        self.assertEqual([capture.on_screen(place) for place in ("480x800+40+40", "480x800+-200+100", "480x800+30000+40",
+                                                                 "480x800+40+-5000")], [True, True, False, False])
 
 
 class Relay(unittest.TestCase):

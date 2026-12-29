@@ -44,9 +44,10 @@ CREATE TABLE IF NOT EXISTS piles(
     id INTEGER PRIMARY KEY, haul INTEGER NOT NULL REFERENCES hauls,
     item INTEGER NOT NULL REFERENCES items, count INTEGER, slot INTEGER);
 CREATE INDEX IF NOT EXISTS piles_haul ON piles(haul);
--- Un relevé des currency de la ligue, stash et sac. value : leur valeur en divines ; gain : son écart avec le précédent.
+-- Un relevé des currency de la ligue, stash et sac. value : leur valeur en divines ; gain : son écart avec le précédent ;
+-- prices : ligue des prix utilisés, NULL avant la beta.45.
 CREATE TABLE IF NOT EXISTS stocks(
-    id INTEGER PRIMARY KEY, league TEXT NOT NULL, at REAL NOT NULL, value REAL NOT NULL, gain REAL);
+    id INTEGER PRIMARY KEY, league TEXT NOT NULL, at REAL NOT NULL, value REAL NOT NULL, gain REAL, prices TEXT);
 CREATE INDEX IF NOT EXISTS stocks_time ON stocks(league, at);
 -- Quantités qui ont changé à ce relevé. NULL : quantité illisible.
 CREATE TABLE IF NOT EXISTS holdings(
@@ -69,6 +70,8 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.create_function("level_of", 1, level_of)
         self.db.executescript(SCHEMA)
+        if not self.row("SELECT 1 FROM pragma_table_info('stocks') WHERE name='prices'"):  # base d'avant la beta.45
+            self.db.execute("ALTER TABLE stocks ADD prices TEXT")
 
     def rows(self, sql, *args):
         return self.db.execute(sql, args).fetchall()

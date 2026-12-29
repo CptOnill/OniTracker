@@ -1,6 +1,6 @@
 """Transformer les événements du journal en moments de jeu et en maps."""
 
-from . import gamelog
+from . import currency, gamelog
 from .game import kind_of, title_of
 
 REOPEN = 12 * 3600  # au-delà, un même numéro d'instance désigne une autre map
@@ -143,7 +143,7 @@ class Tracker:
 
     def pause(self, at):
         with self.db:
-            self.interrupt(at, paused=not self.state["paused"])
+            self.interrupt(at, paused=not self.state["paused"], afk=False)  # cliquer, c'est être là
             self.save()
 
     def play(self, character):
@@ -157,11 +157,14 @@ class Tracker:
         if state["zone"]:
             change = character, state["character"], state["login"]
             self.db.execute("UPDATE runs SET character=? WHERE character=? AND id IN "
-                            "(SELECT run FROM stays WHERE started>=?)", change)
+                            "(SELECT run FROM stays WHERE started>=? UNION SELECT ?)", (*change, state["run"]))  # commencée en pause
             self.db.execute("UPDATE stays SET character=? WHERE character=? AND started>=?", change)
             self.db.execute("UPDATE marks SET character=? WHERE character=? AND at>=?", change)
             for table in ("readings", "hauls"):
                 self.db.execute(f"UPDATE {table} SET character=? WHERE character=? AND at>=?", change)
+            league, wrong = (self.store.row("SELECT league FROM characters WHERE id=?", who)["league"] for who in change[:2])
+            if league != wrong:
+                currency.move(self.store, wrong, league, state["login"])
         state["character"] = character
 
     def forget(self, character):

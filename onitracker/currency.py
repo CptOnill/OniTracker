@@ -15,13 +15,14 @@ class Stock(NamedTuple):
     at: float
     value: float        # de tout ce qui est connu, en divines, aux prix de ce moment
     gain: float | None  # depuis le relevé précédent, en divines ; None pour le premier
+    prices: str | None  # ligue de ces prix ; None avant la beta.45
     changes: dict       # {nom: (dans le stash, dans le sac)}, ou None si la quantité n'a pas pu être lue
 
 
 def history(store, league):
     """Relevés de cette ligue, dans l'ordre."""
     stocks = {row["id"]: Stock(*row, {}) for row in store.rows(
-        "SELECT id, at, value, gain FROM stocks WHERE league=? ORDER BY at, id", league)}
+        "SELECT id, at, value, gain, prices FROM stocks WHERE league=? ORDER BY at, id", league)}
     for row in store.rows("SELECT holdings.* FROM holdings JOIN stocks ON stocks.id=stock WHERE league=?", league):
         stocks[row["stock"]].changes[row["name"]] = None if row["stash"] is None else (row["stash"], row["bag"])
     return [*stocks.values()]
@@ -44,24 +45,40 @@ def worth(held):
 
 
 def record(store, league, at, cells, bag):
-    """Enregistrer ce qui a changé. bag : (nom, quantité ou None) des piles du sac."""
+    """Enregistrer un onglet lu. bag : (nom, quantité ou None) des piles du sac."""
     carried, unread = Counter(), {name for name, count in bag if count is None}
     for name, count in bag:
         carried[name] += count or 0
-    stocks = history(store, league)
-    known, changes = states(stocks)[-1] if stocks else {}, {}
-    for place, count in cells:
-        counts = None if count is None or place.name in unread else (count, carried[place.name])
-        if counts is None or counts != known.get(place.name):
-            changes[place.name] = counts
-    held = after(known, Stock(0, at, 0, None, changes))
-    # Un objet lu pour la première fois n'est pas un gain : il était peut-être là, illisible, au relevé précédent.
-    gain = prices.divines(worth({name: held[name] for name in known})) - stocks[-1].value if stocks else None
-    stock = store.db.execute("INSERT INTO stocks(league,at,value,gain) VALUES(?,?,?,?)",
-                             (league, at, prices.divines(worth(held)), gain)).lastrowid
+    return keep(store, league, at, {place.name: None if count is None or place.name in unread else (count, carried[place.name])
+                                    for place, count in cells})
+
+
+def keep(store, league, at, read, stock=None):
+    """Enregistrer ce qui a changé. read : {nom: (stash, sac), ou None si illisible}. stock : numéro à reprendre."""
+    stocks, source = history(store, league), prices.current().league
+    known = states(stocks)[-1] if stocks else {}
+    changes = {name: counts for name, counts in read.items() if counts is None or counts != known.get(name)}
+    held, gain = known | {name: counts for name, counts in changes.items() if counts}, None
+    if stocks:
+        # Les prix de deux ligues ne se comparent pas : si elle a changé, compter les quantités aux mêmes prix.
+        before = stocks[-1].value if stocks[-1].prices in (source, None) else prices.divines(worth(known))
+        # Un objet lu pour la première fois n'est pas un gain : il était peut-être là, illisible, au relevé précédent.
+        gain = prices.divines(worth({name: held[name] for name in known})) - before
+    stock = store.db.execute("INSERT INTO stocks(id,league,at,value,gain,prices) VALUES(?,?,?,?,?,?)",
+                             (stock, league, at, prices.divines(worth(held)), gain, source)).lastrowid
     store.db.executemany("INSERT INTO holdings(stock,name,stash,bag) VALUES(?,?,?,?)",
                          [(stock, name, *(counts or (None, None))) for name, counts in changes.items()])
     return stock
+
+
+def move(store, league, target, start):
+    """Rendre à leur vraie ligue les relevés de currency et d'or faits depuis cette heure."""
+    stocks = history(store, league)
+    for stock, held in zip(stocks, states(stocks)):
+        if stock.at >= start:
+            delete(store, stock.id)
+            keep(store, target, stock.at, held | {name: None for name, counts in stock.changes.items() if not counts}, stock.id)
+    store.db.execute("UPDATE golds SET league=? WHERE league=? AND at>=?", (target, league, start))
 
 
 def delete(store, stock):

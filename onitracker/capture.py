@@ -4,6 +4,7 @@ Aucune minuterie, aucune touche ni aucun clic envoyé au jeu, aucun accès à sa
 """
 
 import ctypes
+import re
 import time
 import winsound
 from ctypes import wintypes
@@ -31,7 +32,7 @@ for function, result, *arguments in (
         (user.GetWindowTextW, ctypes.c_int, H, wintypes.LPWSTR, ctypes.c_int),
         (user.GetClientRect, wintypes.BOOL, H, ctypes.c_void_p),
         (user.ClientToScreen, wintypes.BOOL, H, ctypes.c_void_p),
-        (user.MonitorFromWindow, H, H, wintypes.DWORD),
+        (user.MonitorFromWindow, H, H, wintypes.DWORD), (user.MonitorFromRect, H, ctypes.c_void_p, wintypes.DWORD),
         (user.GetWindowLongPtrW, ctypes.c_ssize_t, H, ctypes.c_int),
         (user.SetWindowLongPtrW, ctypes.c_ssize_t, H, ctypes.c_int, ctypes.c_ssize_t),
         (user.GetKeyState, ctypes.c_short, ctypes.c_int), (user.GetAsyncKeyState, ctypes.c_short, ctypes.c_int),
@@ -87,6 +88,12 @@ def play(sound):
         except RuntimeError:  # aucune sortie audio : le suivi continue sans son
             pass
     Thread(target=run, daemon=True).start()
+
+
+def on_screen(place):
+    """Vrai si le haut d'une fenêtre à cette place, « largeur x hauteur + x + y », est sur un écran branché."""
+    width, _, x, y = map(int, re.findall(r"-?\d+", place))
+    return bool(user.MonitorFromRect(ctypes.byref(wintypes.RECT(x, y, x + width, y + 30)), 0))
 
 
 def game_running():

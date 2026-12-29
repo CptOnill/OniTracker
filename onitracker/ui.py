@@ -162,7 +162,8 @@ class App:
 
         root.title(f"OniTracker - Version {__version__}")
         root.configure(bg=BG)
-        root.geometry(self.store.get("geometry") or self.usual_size())
+        place = self.store.get("geometry")
+        root.geometry(place if place and capture.on_screen(place) else self.usual_size())
         root.minsize(self.px(420), self.px(480))
         if self.store.get("zoomed"):
             root.state("zoomed")  # sur l'écran où se trouve la fenêtre
@@ -445,8 +446,9 @@ class App:
             return Alert(self.words(), f"Encore {left.left:.0f} s pour la map d'avant" if left.left else "", left.since)
 
     def ring(self, use):
-        title = self.store.get(use.title, use.default)
-        path = ASSETS / sound.SOUNDS[title] if title in sound.SOUNDS else self.folder / use.own
+        title, path = self.store.get(use.title, use.default), self.folder / use.own
+        if title in sound.SOUNDS or not path.exists():  # le joueur a pu supprimer sa copie : reprendre le son de départ
+            path = ASSETS / sound.SOUNDS.get(title, sound.SOUNDS[use.default])
         capture.play(sound.at_volume(path, self.volume(use)))
 
     def volume(self, use):
