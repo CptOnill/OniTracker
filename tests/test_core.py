@@ -894,6 +894,26 @@ class ReadingImage(unittest.TestCase):
         wide[5:30, 5:90] = 255  # compteur d'images par seconde
         self.assertEqual(inventory.frame(wide), (840, 0, 3440, 1440))
 
+    def test_a_bag_full_of_unusable_gear_is_still_open(self):
+        _, np = reader()
+        random, height = np.random.default_rng(4), 1440
+        size = inventory.CELL * height
+        for background in ((23, 26, 79), (8, 8, 88)):  # mesurés sur une image normale et une image HDR
+            image = np.full((height, 2560, 3), 90, np.uint8)
+            for slot in range(60):
+                row, column = divmod(slot, 12)
+                x, y = round(2560 - inventory.RIGHT * height + column * size), round(inventory.TOP * height + row * size)
+                cell = image[y:y + round(size), x:x + round(size)]
+                cell[:] = (70, 25, 25) if column == 0 else (18, 18, 18)
+                if row < 3 and 4 <= column < 11:  # armures : elles cachent tout sauf un bord de la case
+                    cell[:] = background
+                    cell[:, 12:] = random.integers(90, 200, (*cell[:, 12:].shape[:2], 1))
+            grid = inventory.cells(image)
+            self.assertIsNotNone(grid, background)
+            self.assertEqual([slot for slot, _, occupied in grid if occupied], [0, 12, 24, 36, 48])
+        scenery = random.integers(0, 256, (height, 2560, 1)) * np.array([.2, .2, .8])
+        self.assertIsNone(inventory.cells(scenery.astype(np.uint8)))
+
     def test_without_a_quantity_only_single_items_are_kept(self):
         cv2, np = reader()
         random, art, library = np.random.default_rng(1), {}, Path(self.enterContext(tempfile.TemporaryDirectory())) / "icones.zip"

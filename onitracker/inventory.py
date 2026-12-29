@@ -47,6 +47,17 @@ def frame(image):
     return x, y, width, height
 
 
+def red(cell):
+    """Vrai si la case montre le fond rouge d'un équipement que le personnage ne peut pas porter.
+
+    Un grand objet en cache le bas : ce fond se cherche dans toute la case. Il est uni, au contraire d'un décor rouge.
+    """
+    _, np, _ = load()
+    b, g, r = np.moveaxis(cell.astype(np.int16), 2, 0)
+    found = cell[(r > 60) & (r < 110) & (r > 2.5 * np.maximum(b, g)) & (abs(b - g) < 10)].astype(np.int16)
+    return len(found) > 0 and (abs(found - np.median(found, axis=0)).max(axis=1) <= 4).sum() > .1 * r.size
+
+
 def cells(image):
     """Découper les 60 cases, ou None si l'inventaire n'est pas ouvert."""
     _, np, _ = load()
@@ -57,10 +68,11 @@ def cells(image):
         x, y = round(width - RIGHT * height + column * size), round(TOP * height + row * size)
         cell = image[y:y + round(size), x:x + round(size)]
         # Bas de la case, presque jamais couvert par l'objet : bleu si occupée, gris foncé si vide.
+        # Un fond rouge montre que l'inventaire est ouvert, mais son objet, un équipement, n'est pas compté.
         edge = np.median(cell[-round(size * .12):-round(size * .05), round(size * .06):-round(size * .06)]
                          .reshape(-1, 3), axis=0)
         blue = edge[0] > 1.45 * max(edge[1], edge[2], 1)
-        familiar += blue or edge.max() < 60 and edge.max() - edge.min() < 20
+        familiar += blue or edge.max() < 60 and edge.max() - edge.min() < 20 or red(cell)
         result.append((slot, cell, blue))
     return result if familiar >= 0.7 * len(result) else None
 
