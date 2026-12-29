@@ -949,6 +949,7 @@ class App:
     def make_list(self):
         """Liste des currency et champ de recherche, gardés d'un affichage à l'autre pour ne pas couper la frappe."""
         self.listing = False  # affichés en ce moment
+        self.shown = None     # haut et bas de la currency dont le graphe est ouvert
         self.listed = Page(self.canvas, self.px(23))
         style = ttk.Style(self.root)
         style.configure("List.Vertical.TScrollbar", background=EDGE, troughcolor=BG, bordercolor=BG, lightcolor=EDGE,
