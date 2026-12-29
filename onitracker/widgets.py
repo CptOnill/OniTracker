@@ -1,4 +1,4 @@
-"""Couleurs d'OniTracker, et les formes arrondies que Tkinter n'a pas."""
+"""Couleurs d'OniTracker, et ce que Tkinter n'a pas : formes arrondies et page cliquable."""
 
 import tkinter as tk
 from functools import lru_cache
@@ -48,6 +48,28 @@ def chevron(size, color, back, down=False):
         return min(1, max(0, .5 + (.055 - gap) * size))
     return tk.PhotoImage(data=b"P6 %d %d 255\n" % (size, size) + b"".join(
         bytes(round(b + (c - b) * ink(x, y)) for b, c in zip(back, color)) for y in range(size) for x in range(size)))
+
+
+class Page(tk.Canvas):
+    """Page redessinée souvent, dont des éléments se cliquent. Tk garde pour toujours chaque lien posé sur un élément,
+    même effacé : tous partagent donc les mêmes."""
+
+    def __init__(self, parent, step):
+        super().__init__(parent, bg=BG, highlightthickness=0, yscrollincrement=step)
+        self.clicks = {}  # action de chaque élément cliquable
+        self.tag_bind("click", "<Button-1>", lambda _: self.clicks[self.find_withtag("current")[0]]())
+        self.tag_bind("click", "<Enter>", lambda _: self.configure(cursor="hand2"))
+        self.tag_bind("click", "<Leave>", lambda _: self.configure(cursor=""))
+
+    def clear(self):
+        """Tout effacer, sauf ce qui porte l'étiquette kept."""
+        self.delete("!kept")
+        self.clicks.clear()
+
+    def clickable(self, item, action):
+        if action:
+            self.clicks[item] = action
+            self.addtag_withtag("click", item)
 
 
 class Box(tk.Canvas):

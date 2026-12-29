@@ -16,7 +16,7 @@ from . import __version__, capture, currency, game, gamelog, history, inventory,
 from .overlay import DONE, Overlay, PriceTags
 from .store import Store
 from .tracker import Tracker
-from .widgets import BG, CARD, DIM, EDGE, FONT, GOLD, GREEN, HOVER, LINE, RED, TEXT, Box, Slider, chevron, rounded
+from .widgets import BG, CARD, DIM, EDGE, FONT, GOLD, GREEN, HOVER, LINE, RED, TEXT, Box, Page, Slider, chevron, rounded
 
 PAGES = (("mapping", "Mapping"), ("currency", "Currency"), ("history", "Historique"), ("character", "Personnage"),
          ("settings", "Paramètres"))
@@ -167,7 +167,7 @@ class App:
         if self.store.get("zoomed"):
             root.state("zoomed")  # sur l'écran où se trouve la fenêtre
         root.protocol("WM_DELETE_WINDOW", self.close)
-        self.canvas = tk.Canvas(root, bg=BG, highlightthickness=0, yscrollincrement=self.px(20))
+        self.canvas = Page(root, self.px(20))
         self.canvas.pack(fill="both", expand=True)
         self.notice = tk.Frame(root, bg=GREEN)  # nouvelle version, au-dessus de toutes les pages
         middle = tk.Frame(self.notice, bg=GREEN)
@@ -656,7 +656,7 @@ class App:
         item = self.canvas.create_text(self.px(x), self.px(y), text=text, fill=color, anchor=anchor,
                                        width=self.px(width),
                                        font=(FONT, -self.px(size * 4 / 3), "bold" if bold else "normal"))
-        self.clickable(item, click)
+        self.canvas.clickable(item, click)
         return item
 
     def box(self, x, y, w, h, fill=CARD, outline=LINE, radius=7, click=None):
@@ -664,10 +664,10 @@ class App:
         a, b = x + w, y + h
         points = (x + r, y, a - r, y, a, y, a, y + r, a, b - r, a, b, a - r, b, x + r, b, x, b, x, b - r, x, y + r, x, y)
         doubled = [v for i in range(0, 24, 2) for v in points[i:i + 2] * (1 if (i // 2) % 3 == 2 else 2)]
-        self.clickable(self.canvas.create_polygon(doubled, smooth=True, fill=fill, outline=outline), click)
+        self.canvas.clickable(self.canvas.create_polygon(doubled, smooth=True, fill=fill, outline=outline), click)
 
     def picture(self, x, y, image, click=None):
-        self.clickable(self.canvas.create_image(self.px(x), self.px(y), image=image, anchor="nw"), click)
+        self.canvas.clickable(self.canvas.create_image(self.px(x), self.px(y), image=image, anchor="nw"), click)
 
     def bar(self, x, y, w, h, color):
         self.canvas.create_rectangle(*map(self.px, (x, y, x + w, y + h)), fill=color, width=0)
@@ -686,12 +686,6 @@ class App:
             self.text(x + 12, top + 25, value, 15, color, True)
         return y + (len(cards) + 2) // 3 * 66
 
-    def clickable(self, item, action):
-        if action:
-            self.canvas.tag_bind(item, "<Button-1>", lambda _: action())
-            self.canvas.tag_bind(item, "<Enter>", lambda _: self.canvas.configure(cursor="hand2"))
-            self.canvas.tag_bind(item, "<Leave>", lambda _: self.canvas.configure(cursor=""))
-
     def go(self, **where):
         """Changer de page, de période ou de jour affiché."""
         self.__dict__.update(where)
@@ -701,7 +695,7 @@ class App:
 
     def draw(self):
         self.stale, self.drawn = False, time.time()
-        self.canvas.delete("!kept")
+        self.canvas.clear()
         self.listing = False
         self.width = max(400, self.canvas.winfo_width() / self.scale) - 40  # largeur utile, marges de 20
         self.canvas.create_image(self.px(18), self.px(11), image=self.images["logo"], anchor="nw")
@@ -956,7 +950,7 @@ class App:
     def make_list(self):
         """Liste des currency et champ de recherche, gardés d'un affichage à l'autre pour ne pas couper la frappe."""
         self.listing = False  # affichés en ce moment
-        self.listed = tk.Canvas(self.canvas, bg=BG, highlightthickness=0, yscrollincrement=self.px(23))
+        self.listed = Page(self.canvas, self.px(23))
         style = ttk.Style(self.root)
         style.configure("List.Vertical.TScrollbar", background=EDGE, troughcolor=BG, bordercolor=BG, lightcolor=EDGE,
                         darkcolor=EDGE, arrowsize=self.px(10), relief="flat")
@@ -1068,7 +1062,7 @@ class App:
         words, right = self.sought.get().lower().split(), 20 + self.width
         found = lambda name: all(word in name.lower() for word in words)
         page, self.canvas, y, self.shown = self.canvas, self.listed, 0, None
-        self.canvas.delete("all")
+        self.canvas.clear()
         if gold and found("Or"):
             y = self.draw_gold(gold, y)
         for name, inside, bag, gap, sure, value in rows:
@@ -1100,8 +1094,8 @@ class App:
         whole = lambda value: f"{value:,}".replace(",", " ").replace("-", "−")
         self.box(20, y, self.width, 42, outline=GREEN if self.chart == "Or" else LINE, click=click)
         for radius, color in ((11, "#8a6a1f"), (9, GOLD), (5, "#d9a92f")):
-            self.clickable(self.canvas.create_oval(*map(self.px, (44 - radius, y + 21 - radius, 44 + radius, y + 21 + radius)),
-                                                   fill=color, width=0), click)
+            self.canvas.clickable(self.canvas.create_oval(
+                *map(self.px, (44 - radius, y + 21 - radius, 44 + radius, y + 21 + radius)), fill=color, width=0), click)
         self.text(70, y + 12, "Or", 10, click=click)
         gap = count - points[0][1]
         self.text(right - 128, y + 11, whole(count), 11, TEXT, True, "ne", click)

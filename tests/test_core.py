@@ -3,6 +3,7 @@
 import hashlib
 import io
 import tempfile
+import tkinter as tk
 import unittest
 import wave
 import zipfile
@@ -14,6 +15,7 @@ from onitracker import (currency, game, gamelog, history, inventory, loot, names
                         updates)
 from onitracker.store import Store
 from onitracker.tracker import Tracker
+from onitracker.widgets import Page
 
 START = datetime(2026, 12, 20, 14, 0).timestamp()
 
@@ -1050,6 +1052,27 @@ class Updates(unittest.TestCase):
             self.assertEqual(updates.download(good, shares.append), Path(folder) / updates.SETUP)
             self.assertEqual(shares, [100])
             self.assertIsNone(updates.download(good._replace(sha256="autre"), shares.append))
+
+
+class Drawing(unittest.TestCase):
+    def test_a_page_drawn_again_forgets_its_old_clicks(self):
+        root, clicked = tk.Tk(), []
+        self.addCleanup(root.destroy)
+        page = Page(root, 1)
+        page.pack()
+
+        def draw(name):
+            page.clear()
+            page.clickable(page.create_rectangle(0, 0, 50, 50, fill="red"), lambda: clicked.append(name))
+        links = lambda: len(root.tk.splitlist(root.tk.call("info", "commands")))
+        draw("avant")
+        before = links()
+        for _ in range(20):
+            draw("après")
+        self.assertEqual(links(), before)
+        root.update()
+        page.event_generate("<Button-1>", x=20, y=20)
+        self.assertEqual(clicked, ["après"])
 
 
 if __name__ == "__main__":
