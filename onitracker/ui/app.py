@@ -8,7 +8,7 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import font as tkfont, ttk
 
-from .. import __version__, capture, currency, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, stash, updates
+from .. import __version__, capture, game, gamelog, history, loot, names, prices, reading, reminder, stash, updates
 from ..store import SHARED, Store
 from ..tracker import Tracker
 from .alerts import Alerts
@@ -42,7 +42,7 @@ class App:
         prices.choose(self.store.get("league"))
         self.results = queue.SimpleQueue()  # à traiter par tick() : relevés, historique, icônes
         self.heard = queue.SimpleQueue()    # à traiter sans attendre tick() : prix du stash, nouvelles des mises à jour
-        self.known = {row["id"]: row["icon"] for row in self.store.rows("SELECT id,icon FROM items WHERE found IS NULL")}
+        self.known = loot.unnamed(self.store)
         self.last = []     # comment annuler le dernier relevé
         self.message = ("", DIM)
         self.log_error = ""
@@ -244,7 +244,7 @@ class App:
         keys = [*KEYS] if stash.layouts() else ["hotkey"]
         self.hotkey = capture.Hotkeys([self.key(setting) for setting in keys], self.library, self.known,
                                       lambda *result: self.heard.put((self.alerts.shutter, result)),
-                                      lambda *result: self.results.put((self.receive, result)),
+                                      lambda taken: self.results.put((self.receive, (taken,))),
                                       lambda *result: self.heard.put((self.appraise, result)))
 
     def appraise(self, found, place):
@@ -265,78 +265,17 @@ class App:
             self.tags.show(place, "Prix à l'unité" if unit else f"Onglet : {total}" + (
                 f" · {plural(unread, 'pile')} non lue{'s' if unread > 1 else ''}" if unread else ""), tags)
 
-    def receive(self, at, total, piles, cells, gold):
-        """Enregistrer ce qu'un appui a permis de lire : XP, loot, currency, or."""
-        character = self.tracker.state["character"]
-        read, problems, self.last = [], [], []
-        if not character:
-            problems.append("Ajoute d'abord ton personnage")
-        else:
-            ignored = self.store.get("ignored", [])
-            kept = [pile for pile in piles if pile.slot not in ignored] if isinstance(piles, list) else []
-            when = reminder.moment(self.store, character, at)
-            what = {name for name, value, kind in (("xp", total, int), ("loot", piles, list)) if isinstance(value, kind)}
-            if what:
-                self.alerts.seen = reminder.add(self.alerts.seen, reminder.pending(self.store, self.tracker.state, at), at, what)
-            with self.store.db:
-                if isinstance(total, int):
-                    self.record_xp(character, when, total)
-                    read.append(f"XP {total:,}".replace(",", " "))
-                if kept:
-                    if self.record_loot(character, when, kept):
-                        read.append(f"loot : {plural(len(kept), 'pile')}")
-                    else:
-                        kept = []
-                        read.append("inventaire ignoré, aucune map jouée juste avant")
-                elif isinstance(piles, list):
-                    read.append("inventaire vide")
-                if isinstance(cells, list):
-                    self.record_currency(character, at, cells, piles)
-                    read.append("currency")
-                if isinstance(gold, int):
-                    row = self.store.db.execute("INSERT INTO golds(league,at,count) VALUES(?,?,?)",
-                                                (self.character(character)["league"], at, gold)).lastrowid
-                    self.last.append(lambda: self.store.db.execute("DELETE FROM golds WHERE id=?", (row,)))
-            if isinstance(cells, Exception):
-                problems.append(f"Currency : {cells}")
-            missing = sum(pile.count is None for pile in kept)
-            if missing:
-                problems.append(f"{plural(missing, 'quantité')} à compléter")
-            if isinstance(piles, Exception):
-                problems.append(f"Loot : {piles}")
-            if isinstance(total, Exception) and not (read and isinstance(total, ocr.NoTooltip)):
-                problems.append(str(total))
-        self.message = (f"{datetime.fromtimestamp(at):%H:%M} · " + " · ".join(read + problems),
-                        GOLD if read and problems else GREEN if read else RED)
-
-    def record_xp(self, character, at, total):
-        reading = self.store.db.execute("INSERT INTO readings(character,at,total) VALUES(?,?,?)",
-                                        (character, at, total)).lastrowid
-        self.last.append(lambda: self.store.db.execute("DELETE FROM readings WHERE id=?", (reading,)))
-
-    def record_loot(self, character, at, piles):
-        """Renvoie False si ces piles ne viennent pas d'une map."""
-        new, found = {}, []
-        for pile in piles:
-            item = new.get(pile.item, pile.item)
-            if pile.name:
-                item = loot.found_item(self.store, pile.name, inventory.encode(pile.icon))
-            elif item < 0:
-                icon = inventory.encode(pile.icon)
-                item = new[item] = loot.add_item(self.store, icon)
-                self.known[item] = icon
-            found.append((pile.slot, item, pile.count))
-        haul = loot.record(self.store, character, at, found)
-        if haul:
-            self.last.append(lambda: loot.delete(self.store, haul))
-        return bool(haul)
-
-    def record_currency(self, character, at, cells, piles):
-        """Les cases ignorées pour le loot comptent aussi : ce sont des currency que le joueur possède."""
-        names = {row["id"]: row["name"] for row in self.store.rows("SELECT id,name FROM items")}
-        bag = [(pile.name or names.get(pile.item), pile.count) for pile in piles]
-        stock = currency.record(self.store, self.character(character)["league"], at, cells, bag)
-        self.last.append(lambda: currency.delete(self.store, stock))
+    def receive(self, taken):
+        """Enregistrer un relevé, et dire au joueur ce qui a été lu."""
+        state, seen, noted = self.tracker.state, reading.seen(taken), reading.Noted([], ["Ajoute d'abord ton personnage"], [])
+        if state["character"]:
+            if seen:
+                self.alerts.seen = reminder.add(self.alerts.seen, reminder.pending(self.store, state, taken.at), taken.at, seen)
+            noted = reading.record(self.store, state["character"], taken)
+            self.known.update(loot.unnamed(self.store))
+        self.last = noted.undo
+        self.message = (f"{datetime.fromtimestamp(taken.at):%H:%M} · " + " · ".join(noted.read + noted.problems),
+                        GOLD if noted.read and noted.problems else GREEN if noted.read else RED)
 
     def undo(self):
         """Supprimer ce que le dernier appui a enregistré."""

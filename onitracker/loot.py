@@ -50,6 +50,11 @@ def add_item(store, icon):
     return store.db.execute("INSERT INTO items(icon) VALUES(?)", (icon,)).lastrowid
 
 
+def unnamed(store):
+    """{objet: icône vue à l'écran} de ceux que les icônes du jeu n'ont pas permis de nommer."""
+    return {row["id"]: row["icon"] for row in store.rows("SELECT id,icon FROM items WHERE found IS NULL")}
+
+
 def rename(store, item, name):
     """Deux icônes peuvent porter le même nom : leurs quantités sont alors réunies à l'affichage."""
     store.db.execute("UPDATE items SET name=? WHERE id=?", (name.strip() or None, item))

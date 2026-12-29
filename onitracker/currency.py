@@ -44,13 +44,13 @@ def worth(held):
     return sum(chaos.get(name, 0) * sum(counts) for name, counts in held.items())
 
 
-def record(store, league, at, cells, bag):
-    """Enregistrer un onglet lu. bag : (nom, quantité ou None) des piles du sac."""
+def record(store, league, at, stash, bag):
+    """Enregistrer un relevé. stash : {nom: quantité ou None}. bag : (nom, quantité ou None) des piles du sac."""
     carried, unread = Counter(), {name for name, count in bag if count is None}
     for name, count in bag:
         carried[name] += count or 0
-    return keep(store, league, at, {place.name: None if count is None or place.name in unread else (count, carried[place.name])
-                                    for place, count in cells})
+    return keep(store, league, at, {name: None if count is None or name in unread else (count, carried[name])
+                                    for name, count in stash.items()})
 
 
 def keep(store, league, at, read, stock=None):

@@ -12,6 +12,7 @@ from threading import Thread
 from typing import NamedTuple
 
 from . import game, inventory, names, ocr, screen, stash
+from .reading import Reading
 
 AWAY = "n'est pas au premier plan"
 MODIFIERS = ((2, 0x11, "Ctrl"), (1, 0x12, "Alt"), (4, 0x10, "Maj"))  # valeur pour Windows, touche, nom
@@ -170,7 +171,7 @@ def low(work, *arguments):
 class Hotkeys(Thread):
     """Attendre les touches dans un fil à part, et lire une image à chaque appui.
 
-    Relevé : taken(place du jeu) dès que l'image est prise, puis receive(heure, XP ou erreur, piles ou None, cases de l'onglet currency ou None, or ou None).
+    Relevé : taken(place du jeu) dès que l'image est prise, puis receive(Reading).
     Prix : appraise(onglet et cases, None ou erreur, place du jeu à l'écran ou None).
     """
 
@@ -184,8 +185,8 @@ class Hotkeys(Thread):
         user.SetThreadDpiAwarenessContext(H(-4))  # coordonnées réelles, quel que soit le zoom de Windows
         for number, key in enumerate(self.keys, 1):
             if not user.RegisterHotKey(None, number, key.modifiers | MOD_NOREPEAT, key.code):
-                self.receive(time.time(), ocr.ReadError(
-                    f"{key.name} est déjà prise par un autre logiciel : choisis une autre touche dans Paramètres"), None, None, None)
+                self.receive(Reading(time.time(), ocr.ReadError(
+                    f"{key.name} est déjà prise par un autre logiciel : choisis une autre touche dans Paramètres")))
         message = wintypes.MSG()
         while user.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
             if message.message == WM_HOTKEY:
@@ -197,7 +198,7 @@ class Hotkeys(Thread):
         at = time.time()
         images = attempt(grab)
         if isinstance(images, Exception):
-            self.receive(at, images, None, None, None)
+            self.receive(Reading(at, images))
             return
         window, tooltip, place = images
         self.taken(place)
@@ -216,7 +217,9 @@ class Hotkeys(Thread):
             ocr.keep_failure(tooltip)
         elif opened and any(pile.count is None for pile in piles):
             ocr.keep_failure(inventory.panel(window))
-        self.receive(at, total, piles, found[1] if isinstance(found, tuple) else found, gold)
+        if isinstance(found, tuple):
+            found = {cell.place.name: cell.count for cell in found[1]}
+        self.receive(Reading(at, total, piles, found, gold))
 
     def price(self):
         left()
@@ -230,7 +233,8 @@ class Hotkeys(Thread):
             self.appraise(found, place)
 
     def recognize(self, piles):
-        return inventory.recognize(names.identify(self.library, piles), dict(self.known))
+        piles = inventory.recognize(names.identify(self.library, piles), dict(self.known))
+        return [pile._replace(icon=inventory.encode(pile.icon)) for pile in piles]
 
     def stop(self):
         user.PostThreadMessageW(self.native_id, WM_QUIT, 0, 0)

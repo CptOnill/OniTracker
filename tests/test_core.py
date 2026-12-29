@@ -13,8 +13,8 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from onitracker import (currency, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stash, stats,
-                        updates)
+from onitracker import (currency, game, gamelog, history, inventory, loot, names, ocr, prices, reading, reminder, sound, stash,
+                        stats, updates)
 from onitracker.store import Store
 from onitracker.tracker import Tracker
 from onitracker.ui.widgets import Page
@@ -757,9 +757,7 @@ class Currency(unittest.TestCase):
         self.addCleanup(patch.stop)
 
     def take(self, at, divine, chaos, *bag, league="Ligue"):
-        cells = [stash.Cell(stash.Place(0, 0, 0, 0, name), count) for name, count in
-                 (("Divine Orb", divine), ("Chaos Orb", chaos))]
-        return currency.record(self.store, league, at, cells, bag)
+        return currency.record(self.store, league, at, {"Divine Orb": divine, "Chaos Orb": chaos}, bag)
 
     def profit(self, start=0):
         return currency.profit(currency.history(self.store, "Ligue"), start)
@@ -917,6 +915,57 @@ class History(Case):
         self.poll()
         data = self.summary(100, 2)
         self.assertEqual((data.kinds["map"], data.kinds["hideout"]), (50, 50))
+
+
+class Noting(Case):
+    """Un relevé rempli à la main, comme le ferait une autre source que l'écran : des noms et des quantités."""
+
+    def setUp(self):
+        super().setUp()
+        self.log.open(0)
+        self.log.zone(10, 1, "MapA")
+        self.log.home(200)
+        self.poll()
+
+    def pile(self, slot, count, name=None, item=None):
+        return inventory.Pile(slot, b"", count, name, item)
+
+    def record(self, at, **values):
+        return reading.record(self.store, 1, reading.Reading(START + at, **values))
+
+    def kept(self):
+        """Lignes de chaque table."""
+        return {table: len(self.store.rows(f"SELECT * FROM {table}")) for table in
+                ("readings", "hauls", "piles", "stocks", "holdings", "golds")}
+
+    def test_names_and_counts_are_enough(self):
+        before = self.kept()
+        noted = self.record(210, total=5000, gold=7, stash={"Chaos Orb": 120, "Divine Orb": None},
+                            piles=[self.pile(0, 3, "Divine Orb"), self.pile(1, 20, "Chaos Orb")])
+        self.assertEqual((noted.read, noted.problems), (["XP 5 000", "loot : 2 piles", "currency"], []))
+        self.assertEqual(self.level(1), 4)
+        self.assertEqual([(pile.name, pile.count) for pile in self.summary(300).loot], [("Chaos Orb", 20), ("Divine Orb", 3)])
+        self.assertEqual(currency.history(self.store, "Test")[0].changes, {"Chaos Orb": (120, 20), "Divine Orb": None})
+        self.assertEqual(currency.gold(self.store, "Test"), [(START + 210, 7)])
+        with self.store.db:
+            for action in noted.undo:
+                action()
+        self.assertEqual(self.kept(), before)
+
+    def test_what_was_not_read_is_said_and_the_rest_is_kept(self):
+        noted = self.record(210, total=ocr.NoTooltip("rien"), piles=[self.pile(0, None, item=-1), self.pile(4, 2, item=-1)],
+                            stash=ocr.ReadError("illisible"))
+        self.assertEqual((noted.read, noted.problems), (["loot : 2 piles"], ["Currency : illisible", "1 quantité à compléter"]))
+        self.assertEqual(len(loot.unnamed(self.store)), 1)
+        self.assertEqual(self.record(220, total=ocr.NoTooltip("rien")).problems, ["rien"])
+        self.assertEqual(self.record(220, piles=[]).read, ["inventaire vide"])
+
+    def test_ignored_slots_are_not_loot_but_belong_to_the_player(self):
+        with self.store.db:
+            self.store.set("ignored", [0])
+        noted = self.record(210, piles=[self.pile(0, 5, "Chaos Orb")], stash={"Chaos Orb": 10})
+        self.assertEqual(noted.read, ["inventaire vide", "currency"])
+        self.assertEqual(currency.history(self.store, "Test")[0].changes, {"Chaos Orb": (10, 5)})
 
 
 class ReadingText(unittest.TestCase):

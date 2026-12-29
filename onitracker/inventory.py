@@ -22,7 +22,7 @@ SAME = 21          # écart maximal entre deux vues d'une même icône
 
 class Pile(NamedTuple):
     slot: int              # 0 en haut à gauche, puis ligne par ligne
-    icon: object           # image SIDE x SIDE, quantité effacée
+    icon: object           # image SIDE x SIDE, quantité effacée ; en PNG dans un relevé
     count: int | None      # None : quantité vue mais illisible ; 0 : aucune quantité affichée
     name: str | None = None  # nom trouvé parmi les icônes du jeu
     item: int | None = None  # sans nom : objet déjà vu, ou numéro négatif commun aux piles d'un même objet nouveau
