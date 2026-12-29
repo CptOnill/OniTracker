@@ -5,10 +5,9 @@
 - Au lancement, OniTracker ouvre le jeu qui tourne. Si aucun ne tourne, ou les deux, il propose les personnages des deux jeux, le dernier joué en tête ; s'il n'y a qu'un jeu installé ou qu'un personnage, il l'ouvre sans demander. Ensuite, dès qu'un des deux jeux se retrouve seul ouvert, il passe à celui-là. Tu peux aussi choisir un personnage de l'autre jeu en bas de l'onglet **Personnage**.
 - Chaque jeu a ses personnages, ses relevés, ses icônes, ses prix et ses cases ignorées. Les touches, les sons, les rappels et la place de la fenêtre sont communs.
 - Dans Path of Exile 1, **F2** relève l'XP, le loot et l'or. Le stash, le PnL et les prix affichés sur le stash n'y sont pas : ils viendront par l'API de GGG, fermée aux nouvelles applications au 28 décembre 2026.
-- Path of Exile 1 n'écrit rien dans son journal quand tu le fermes : une session s'y termine après 30 minutes d'absence, comme après un plantage.
 - Compte comme une map tout ce qui s'ouvre avec l'appareil à cartes : maps, boss, Simulacrum, domaines des brèches et batailles hors du temps. Delve, Heist, le Labyrinthe et le Sanctum n'en sont pas. Rogue Harbour, la Menagerie et Kingsmarch comptent comme des villes.
 - Dans l'inventaire de Path of Exile 1, toutes les cartes divinatoires ont la même icône, et presque tous les Tattoos n'en ont que trois. Les cartes sont donc comptées ensemble, sans prix, et ces Tattoos restent « À nommer ».
-- Vérifié sur un vrai journal en anglais, hors maps, et deux captures en 2560 × 1440. Les phrases du jeu en français et les autres définitions y sont supposées identiques à celles de Path of Exile 2.
+- Vérifié en jeu sur une map, en anglais et en 2560 × 1440. Les phrases du jeu en français et les autres définitions y sont supposées identiques à celles de Path of Exile 2.
 
 ## Loot
 
