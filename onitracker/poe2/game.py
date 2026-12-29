@@ -8,8 +8,15 @@ GOLD = 0.574, 0.808, 0.0675, 0.017  # quantité d'or, en part de la hauteur du j
 HARDCORE = "HC "  # début du nom des ligues hardcore chez GGG
 TIERS = {0: "", 2: "Greater ", 3: "Perfect "}  # « II » et « III » en bas à droite de la case d'un objet
 EXAMPLE = ("Divine Orb", 1), ("Chaos Orb", 3), ("Exalted Orb", 25)  # loot montré en exemple dans Paramètres
-# Loot sans prix, suivi en quantité : {sorte: fins des noms de ses objets}.
-COUNTED = {"Tablets": (" Tablet",), "Trials": ("Djinn Barya", "Inscribed Ultimatum"), "Wombgifts": (" Wombgift",)}
+# Loot sans prix, suivi en quantité : {sorte: fins des noms de ses objets}. Les tablettes uniques ont chacune leur nom.
+COUNTED = {
+    "Tablets": (" Tablet", "Clear Skies", "Cruel Hegemony", "Forgotten By Time", "Freedom of Faith", "Season of the Hunt",
+                "The Grand Project", "Unforeseen Consequences", "Visions of Paradise", "Wraeclast Besieged"),
+    "Trials": ("Djinn Barya", "Inscribed Ultimatum"),
+    "Wombgifts": (" Wombgift",),
+    "Waystones": tuple(f"Waystone (Tier {tier})" for tier in range(1, 17)),
+    "T15+": ("Waystone (Tier 15)", "Waystone (Tier 16)"),
+}
 
 # Classe de base : titres possibles dans le journal, en anglais puis en français. Source : repoe-fork.github.io/poe2.
 CLASSES = {

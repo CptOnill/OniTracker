@@ -17,6 +17,7 @@ WHITEST = .9       # seulement pour détacher un « 1 » d'un reflet de l'icône
 ONE = .09          # largeur maximale d'un « 1 », en part de la case : les autres chiffres sont plus larges
 SIDE = 64          # taille d'une icône apprise
 SHIFT = 2          # décalage toléré, en points d'icône
+BLUE, RED = "blue", "red"  # fonds d'une case occupée
 SAME = 21          # écart maximal entre deux vues d'une même icône
 
 
@@ -50,7 +51,7 @@ def frame(image):
 
 
 def red(cell):
-    """Vrai si la case montre le fond rouge d'un équipement que le personnage ne peut pas porter.
+    """Vrai si la case montre un fond rouge : équipement que le personnage ne peut pas porter, ou objet non identifié.
 
     Un grand objet en cache le bas : ce fond se cherche dans toute la case. Il est uni, au contraire d'un décor rouge.
     """
@@ -68,7 +69,7 @@ def blue(cell):
 
 
 def cells(image):
-    """Découper les 60 cases, ou None si l'inventaire n'est pas ouvert."""
+    """Découper les 60 cases : (numéro, image, fond si elle est occupée). None si l'inventaire n'est pas ouvert."""
     _, np, _ = load()
     height, width = image.shape[:2]
     size, result, familiar = CELL * height, [], 0
@@ -79,10 +80,9 @@ def cells(image):
         # Bas de la case : gris foncé si elle est vide.
         edge = np.median(cell[-round(size * .12):-round(size * .05), round(size * .06):-round(size * .06)]
                          .reshape(-1, 3), axis=0)
-        occupied = blue(cell)
-        # Un fond rouge montre que l'inventaire est ouvert, mais son objet, un équipement, n'est pas compté.
-        familiar += occupied or edge.max() < 60 and edge.max() - edge.min() < 20 or red(cell)
-        result.append((slot, cell, occupied))
+        back = BLUE if blue(cell) else RED if red(cell) else None
+        familiar += back is not None or edge.max() < 60 and edge.max() - edge.min() < 20
+        result.append((slot, cell, back))
     return result if familiar >= 0.7 * len(result) else None
 
 
@@ -144,9 +144,9 @@ def read(image):
     piles = []
     with engine() as api:
         api.SetVariable("tessedit_char_whitelist", "0123456789")
-        for slot, cell, occupied in grid:
-            if occupied:
-                count = digits(cell)
+        for slot, cell, back in grid:
+            if back:
+                count = digits(cell) if back == BLUE else []  # sur fond rouge, aucun objet n'affiche de quantité
                 piles.append(Pile(slot, clean(cell, count), number(api, count) if count else 0))
     return piles
 
@@ -205,7 +205,8 @@ def clean(cell, count):
     for shape in (shape for shapes in count for shape in shapes):
         mask = cv2.dilate((shape > 0).astype(np.uint8), np.ones((17, 17), np.uint8)).astype(np.float32)
         corner |= (cv2.resize(mask, corner.shape[::-1], interpolation=cv2.INTER_AREA) > .2).astype(np.uint8)
-    return cv2.resize(cv2.inpaint(cell, hole, 3, cv2.INPAINT_TELEA), (SIDE, SIDE), interpolation=cv2.INTER_AREA)
+    return cv2.resize(cv2.inpaint(cell, hole, 3, cv2.INPAINT_TELEA), (SIDE, SIDE),
+                      interpolation=cv2.INTER_AREA if size > SIDE else cv2.INTER_CUBIC)
 
 
 def difference(one, other):

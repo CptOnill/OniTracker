@@ -13,6 +13,7 @@ from .inventory import SIDE
 from .ocr import load
 
 TONE = .7                    # la capture est plus claire que l'icône d'origine
+RAW = 105                    # côté d'une case dans les icônes de RePoE ; la suite est du vide, qui les décalerait
 LIKE, ALONE = .65, .76       # ressemblance minimale avec une quantité affichée ; sans elle, l'équipement peut tromper
 CLEAR = .8                   # écart maximal avec l'icône, rapporté à celui de la suivante
 SHADE = .88                  # même écart, une fois la couleur comparée aussi
@@ -117,7 +118,7 @@ def library(path, _):
                 shared.setdefault(url, set()).add(plain(name))
         for url in shared:
             columns, rows = size = alone.get(url, (1, 1))
-            icon = cv2.imdecode(np.frombuffer(archive.read(url), np.uint8), cv2.IMREAD_UNCHANGED)
+            icon = cv2.imdecode(np.frombuffer(archive.read(url), np.uint8), cv2.IMREAD_UNCHANGED)[:rows * RAW, :columns * RAW]
             icon = cv2.resize(icon, (columns * SIDE, rows * SIDE), interpolation=cv2.INTER_AREA)
             sizes.setdefault(size, {})[url] = icon
     # Un grand objet se cherche en entier, avant ses cases une par une.
@@ -191,17 +192,29 @@ def matcher(icons, alone):
 
 
 def comparer(library, seen):
-    """Fonction qui donne la ressemblance d'une image avec chaque icône, sur cette partie de la case."""
+    """Fonction qui donne la ressemblance d'une image avec chaque icône, sur cette partie de la case.
+
+    Un modèle est l'icône posée sur le fond de la case : art + clear * fond. Tout ce qui ne dépend pas de l'image est
+    calculé une fois, sans refaire les modèles à chaque case.
+    """
     _, np, _ = load()
     library = library[:, seen].astype(np.float32) / 255
     alpha = library[..., 3:]
-    art, clear = library[..., :3] ** TONE * 255 * alpha, 1 - alpha
+    art, clear = library[..., :3] ** TONE * 255 * alpha, 1 - alpha[..., 0]
+    size = art[0].size
+    whole = art.reshape(len(art), -1)
+    sums, squares = whole.sum(axis=1, dtype=float), (whole ** 2).sum(axis=1, dtype=float)
+    shown, shown_squares = clear.sum(axis=1, dtype=float), (clear ** 2).sum(axis=1, dtype=float)
+    crossed = np.einsum("ipc,ip->ic", art, clear, dtype=float)
 
     def compare(icon):
         back = np.median(icon[-7:-3, 4:-4].reshape(-1, 3), axis=0).astype(np.float32)
-        models = level((art + clear * back).reshape(len(art), -1))
         views = [np.roll(icon, (dy, dx), (0, 1))[seen] for dy in (-1, 0, 1) for dx in (-1, 0, 1)]
-        return (models @ level(np.stack(views).reshape(9, -1).astype(np.float32)).T).max(axis=1)
+        views = level(np.stack(views).reshape(9, -1).astype(np.float32))
+        products = whole @ views.T + clear @ (views.reshape(9, -1, 3) @ back).T
+        spread = (squares + 2 * crossed @ back + shown_squares * (back @ back)
+                  - (sums + shown * back.sum()) ** 2 / size)
+        return (products / (np.sqrt(np.maximum(spread, 0)) + 1e-6)[:, None]).max(axis=1)
     return compare
 
 
