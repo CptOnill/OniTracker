@@ -717,10 +717,11 @@ class Loot(Case):
 
     def test_loot_without_a_price_is_counted_by_kind(self):
         piles = [loot.Pile(1, name, b"", count) for name, count in
-                 (("Breach Tablet", 2), ("Temple Tablet", 1), ("Djinn Barya", 3), ("Chaos Orb", 9), (None, 4), ("Abyss Tablet", None))]
-        self.assertEqual(loot.counted(piles), {"Tablets": 3, "Trials": 3, "Wombgifts": 0})
+                 (("Breach Tablet", 2), ("Temple Tablet", 1), ("Djinn Barya", 3), ("Chaos Orb", 9), (None, 4), ("Abyss Tablet", None),
+                  ("Waystone (Tier 14)", 2), ("Waystone (Tier 15)", 5))]
+        self.assertEqual(loot.counted(piles), {"Tablets": 3, "Trials": 3, "Wombgifts": 0, "Waystones": 7, "T15+": 5})
         listed = [loot.Pile(1, name, b"", 1) for name, _ in names.catalog()]
-        self.assertEqual(loot.counted(listed), {"Tablets": 8, "Trials": 2, "Wombgifts": 5})
+        self.assertEqual(loot.counted(listed), {"Tablets": 17, "Trials": 2, "Wombgifts": 5, "Waystones": 16, "T15+": 2})
 
     def test_loot_of_a_map_begun_before_the_period_has_no_rate(self):
         self.log.line(350, "Closing game gracefully")
@@ -1035,7 +1036,9 @@ class ReadingImage(unittest.TestCase):
                     cell[:, 12:] = random.integers(90, 200, (*cell[:, 12:].shape[:2], 1))
             grid = inventory.cells(image)
             self.assertIsNotNone(grid, background)
-            self.assertEqual([slot for slot, _, occupied in grid if occupied], [0, 12, 24, 36, 48])
+            self.assertEqual([slot for slot, _, back in grid if back == inventory.BLUE], [0, 12, 24, 36, 48])
+            # Une waystone non identifiée est aussi sur ce fond : ces cases sont à comparer aux icônes.
+            self.assertEqual(sum(back == inventory.RED for _, _, back in grid), 21)
         scenery = random.integers(0, 256, (height, 2560, 1)) * np.array([.2, .2, .8])
         self.assertIsNone(inventory.cells(scenery.astype(np.uint8)))
 
@@ -1054,6 +1057,17 @@ class ReadingImage(unittest.TestCase):
             found = names.identify(library, piles)
         self.assertEqual([(pile.slot, pile.name, pile.count) for pile in found],
                          [(0, "Lavish Wombgift", 1), (1, "Lavish Wombgift", 1), (3, "Chaos Orb", 7)])
+
+    def test_the_blank_edge_of_a_downloaded_icon_does_not_shift_it(self):
+        cv2, np = reader()
+        drawing = cv2.resize(np.random.default_rng(3).integers(0, 255, (35, 35, 3), np.uint8), (105, 105), interpolation=cv2.INTER_CUBIC)
+        raw = cv2.copyMakeBorder(cv2.cvtColor(drawing, cv2.COLOR_BGR2BGRA), 0, 3, 0, 3, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
+        seen = np.roll(cv2.resize(drawing, (inventory.SIDE, inventory.SIDE), interpolation=cv2.INTER_AREA), (1, 1), (0, 1))  # déjà la limite du décalage toléré
+        path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "icones.zip"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("Temple Tablet", cv2.imencode(".png", raw)[1].tobytes())
+        with mock.patch.object(names, "entries", lambda: [["Temple Tablet", "Temple Tablet", "1x1"]]):
+            self.assertEqual([pile.name for pile in names.identify(path, [inventory.Pile(0, seen, 0)])], ["Temple Tablet"])
 
     def test_large_items_count_once_and_keys_are_told_apart_by_their_symbol(self):
         cv2, np = reader()
@@ -1090,7 +1104,7 @@ class ReadingImage(unittest.TestCase):
         cell = image[y:y + round(size), x:x + round(size)]
         cell[:] = (70, 20, 20)
         cell[10:, 12:] = (60, 13, 57)  # la lueur d'une essence rouge couvre tout le bas de la case
-        self.assertEqual([slot for slot, _, occupied in inventory.cells(image) if occupied], [15])
+        self.assertEqual([slot for slot, _, back in inventory.cells(image) if back], [15])
 
     def test_same_shapes_are_told_apart_by_their_color(self):
         cv2, np = reader()

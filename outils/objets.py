@@ -6,7 +6,7 @@ Une ligne par objet dans onitracker/poe1/noms.txt : nom, adresse de l'icône, pu
 l'unité (le jeu n'affiche alors pas de quantité). Un objet est retenu s'il s'échange sur poe.ninja ou s'il était déjà
 dans la liste : les données des jeux contiennent aussi des objets d'anciennes ligues.
 
-Ajoutés à la main, car poe.ninja n'en donne pas de prix : Djinn Barya et les tablettes, qui s'obtiennent en map ; Greatwood II, gemme ordinaire à
+Ajoutés à la main, car poe.ninja n'en donne pas de prix : Djinn Barya, les tablettes et les waystones, qui s'obtiennent en map ; Greatwood II, gemme ordinaire à
 l'image de Cirel's Cultivation, pour ne pas les confondre ; Divination Card, l'icône commune à toutes les cartes.
 """
 
@@ -24,7 +24,8 @@ ICONS = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/dataPa
 
 def main(name):
     names, data = Path(__file__).parents[1] / "onitracker" / name / "noms.txt", DATA[name]
-    known = dict(line.split("\t")[:2] for line in names.read_text(encoding="utf-8").splitlines())
+    lines = [line.split("\t") for line in names.read_text(encoding="utf-8").splitlines()]
+    known, sizes = {line[0]: line[1] for line in lines}, {line[0]: line[2:] for line in lines}
     # Objets échangés dans la ligue en cours, la première de poe.ninja.
     traded = {item["name"]: POECDN + item["image"] for _, found in overviews(GAMES[name], leagues(GAMES[name])[0])
               for item in found["items"]}
@@ -44,8 +45,11 @@ def main(name):
         if not icon:
             print("Sans icône :", name, file=sys.stderr)
             continue
-        alone = item and item["properties"].get("stack_size", 1) == 1
-        size = [f"{item['inventory_width']}x{item['inventory_height']}"] if alone else []
+        if item:
+            alone = item["properties"].get("stack_size", 1) == 1
+            size = [f"{item['inventory_width']}x{item['inventory_height']}"] if alone else []
+        else:  # une tablette unique n'est pas dans ces données
+            size = sizes.get(name, [])
         lines.append("\t".join([name, icon, *size]) + "\n")
     names.write_text("".join(lines), encoding="utf-8", newline="\n")
     print(len(lines), "objets,", len(lines) - len(known), "de plus")
