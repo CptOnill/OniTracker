@@ -1310,7 +1310,7 @@ class Relay(unittest.TestCase):
 
 class Layout(Case):
     def test_the_order_of_the_player_stays_when_an_update_adds_cards(self):
-        self.assertEqual(layout(self.store, "cards"), ([*CARDS, "Tablets", "Trials", "Wombgifts"], set()))
+        self.assertEqual(layout(self.store, "cards"), ([*CARDS, *game.played.COUNTED], set()))
         self.store.set("cards", {"order": ["Morts", "Ailleurs", "Maps"], "hidden": ["Maps"]})
         order, hidden = layout(self.store, "cards")
         self.assertEqual((order[:4], hidden), (["Morts", "Ailleurs", "Maps", "Temps de jeu"], {"Maps"}))
