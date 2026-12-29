@@ -1003,6 +1003,19 @@ class ReadingStash(unittest.TestCase):
             self.assertIsNone(stash.read(self.draw("runes"), "currency"))
             self.assertIsNone(stash.read(self.draw("currency")[:, 1200:]))
 
+    def test_an_unchanged_cell_is_not_read_again(self):
+        reader()
+        image, changed = self.draw("currency", full={3}), self.draw("currency", full={3})
+        x, y, *_ = stash.layouts()["currency"][3]
+        changed[y + 10, x + 10] = 255
+        with mock.patch.object(stash, "engine"), mock.patch.object(stash, "counts", {}), \
+                mock.patch.object(inventory, "digits", return_value=[]) as digits:
+            seen = []
+            for one in (image, image, changed):
+                stash.read(one)
+                seen.append(digits.call_count)
+        self.assertEqual(seen, [2, 2, 4])
+
 
 class Updates(unittest.TestCase):
     @staticmethod

@@ -13,6 +13,10 @@
 - Avec le HDR, l'image est ramenée à des couleurs normales. Si une icône redevient inconnue, redonne-lui le même nom : les quantités sont réunies.
 - La lecture s'adapte à la hauteur du jeu et écarte les bandes noires des écrans plus larges que 21:9. Elle est vérifiée sur de vraies captures en 2560 × 1440 et, avec peu de piles, en 1920 × 1080. Les autres définitions sont testées sur ces captures, agrandies ou réduites : en 1080p et au-delà, presque toutes les quantités sont lues, et celles qui ne le sont pas s'affichent « ? ». Vers 900 pixels de haut, il en reste plus à compléter ; en dessous, le loot n'est pas lu. Le 16:10 et le 21:9 supposent que l'inventaire garde sa place au bord droit.
 
+## Relevé
+
+F2 prend une seule image, puis un clic te dit que tu peux bouger : la lecture se fait sur cette image, même si le jeu change. Dans **Paramètres**, **Overlay**, tu peux choisir ce signal (un son, un texte par-dessus le jeu, les deux ou rien), le son et son volume. Les cases du stash qui n'ont pas changé depuis le relevé précédent ne sont pas relues.
+
 ## Currency
 
 - La touche de relevé (**F2**) lit aussi l'onglet currency du stash s'il est ouvert avec l'inventaire. Si un autre onglet est ouvert, les currency gardent leur dernier relevé.

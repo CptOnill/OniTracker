@@ -13,7 +13,7 @@ from tkinter import filedialog, font as tkfont, messagebox, ttk
 from typing import NamedTuple
 
 from . import __version__, capture, currency, game, gamelog, history, inventory, loot, names, ocr, prices, reminder, sound, stats, updates
-from .overlay import Overlay, PriceTags
+from .overlay import DONE, Overlay, PriceTags
 from .store import Store
 from .tracker import Tracker
 from .widgets import BG, CARD, DIM, EDGE, FONT, GOLD, GREEN, HOVER, LINE, RED, TEXT, Box, Slider, chevron, rounded
@@ -35,7 +35,7 @@ PRICING = {"pile": "La valeur de la pile, et le total de l'onglet", "unit": "Le 
 KEYS = {"hotkey": "le relevé", "price_key": "les prix du stash"}
 ROWS = 10   # mouvements affichés d'abord
 LISTED = 8  # currency visibles sans faire défiler leur liste
-OWN_SOUND = "son-perso.wav"  # copie du fichier choisi par le joueur, dans ses données
+SHOT = {"sound": "Un son", "overlay": "Un texte par-dessus le jeu"}  # pour dire que l'image est prise
 PICK_SOUND = "Choisir un fichier .wav…"
 DAYS = 30  # jours affichés d'abord dans l'historique, puis à chaque demande
 WORDS = 26  # longueur du rappel qui tient sur une ligne du bandeau
@@ -106,6 +106,18 @@ def day_name(at):
     return f"{WEEKDAYS[day.weekday()]} {day.day} {MONTHS[day.month - 1]} {day.year}"
 
 
+class Sound(NamedTuple):
+    """Un son réglable : où ses choix sont enregistrés, celui de départ, et la copie du fichier du joueur, s'il en choisit un."""
+    title: str
+    volume: str
+    default: str
+    own: str
+
+
+REMINDER = Sound("sound", "volume", "Carillon", "son-perso.wav")
+SHUTTER = Sound("shot_sound", "shot_volume", "Clic", "son-image-perso.wav")
+
+
 class Alert(NamedTuple):
     title: str
     detail: str
@@ -137,6 +149,8 @@ class App:
         self.updating = False  # une nouvelle version se télécharge ou s'installe
         self.setup = None      # installeur à lancer une fois la fenêtre fermée
         self.reminded = 0  # dernière alerte signalée par un son
+        self.noticed = 0   # dernier « Image prise » affiché
+        self.next = None   # prochain tick()
         self.seen = None   # ce que les derniers appuis ont lu
         self.log_error = ""
         self.scanning = False
@@ -337,7 +351,7 @@ class App:
         due = self.page == "mapping" or self.stale or time.time() - self.drawn >= 60
         if due and not more and self.page != "settings" and self.root.state() != "iconic":
             self.draw()
-        self.root.after(20 if more else 1000, self.tick)
+        self.next = self.root.after(20 if more else 1000, self.tick)
 
     def watch_updates(self):
         self.look_for_update()
@@ -347,7 +361,10 @@ class App:
         while not self.heard.empty():
             action, values = self.heard.get()
             action(*values)
-        self.root.after(200, self.hear)
+        if self.next and not self.results.empty():  # montrer un relevé dès qu'il est lu
+            self.root.after_cancel(self.next)
+            self.tick()
+        self.root.after(100, self.hear)
 
     def look_for_update(self):
         def run():
@@ -427,13 +444,13 @@ class App:
         if left and reminder.forgotten(self.store, character, left):
             return Alert(self.words(), f"Encore {left.left:.0f} s pour la map d'avant" if left.left else "", left.since)
 
-    def ring(self):
-        title = self.store.get("sound", "Carillon")
-        path = ASSETS / sound.SOUNDS[title] if title in sound.SOUNDS else self.folder / OWN_SOUND
-        capture.play(sound.at_volume(path, self.volume()))
+    def ring(self, use):
+        title = self.store.get(use.title, use.default)
+        path = ASSETS / sound.SOUNDS[title] if title in sound.SOUNDS else self.folder / use.own
+        capture.play(sound.at_volume(path, self.volume(use)))
 
-    def volume(self):
-        return self.store.get("volume", 10)
+    def volume(self, use):
+        return self.store.get(use.volume, 10)
 
     def words(self):
         """Texte du rappel, au choix du joueur."""
@@ -444,13 +461,25 @@ class App:
         alert = self.alert("sound")
         if alert and alert.since != self.reminded and time.time() - alert.since < 15:
             self.reminded = alert.since
-            self.ring()
+            self.ring(REMINDER)
         alert = self.alert("overlay")
         place = alert and capture.front()
-        if place:
+        if time.time() - self.noticed < 1:
+            pass  # laisser lire « Image prise »
+        elif place:
             self.overlay.show(alert.title, alert.detail, place[1])
         else:
             self.overlay.hide()
+
+    def shutter(self, place):
+        """Dire que l'image est prise : le joueur peut bouger pendant la lecture."""
+        chosen = self.store.get("shot", ["sound"])
+        if "sound" in chosen:
+            self.ring(SHUTTER)
+        if "overlay" in chosen:
+            self.noticed = time.time()
+            self.overlay.show("Image prise, tu peux bouger", "", place, DONE)
+            self.root.after(1100, self.remind)
 
     def now(self):
         """Heure courante, ou dernière activité connue si le jeu s'est arrêté sans le dire."""
@@ -468,6 +497,7 @@ class App:
     def listen(self):
         self.mute()
         self.hotkey = capture.Hotkeys([self.key(setting) for setting in KEYS], self.library, self.known,
+                                      lambda *result: self.heard.put((self.shutter, result)),
                                       lambda *result: self.results.put((self.receive, result)),
                                       lambda *result: self.heard.put((self.appraise, result)))
 
@@ -1455,30 +1485,10 @@ class Settings(Form):
         card = self.card("Rappel en sortie de map")
         self.note("Quand tu quittes une map sans faire de relevé, ou que l'XP ou le loot manque, OniTracker te prévient avec :", card)
         chosen = self.store.get("reminders", [*REMINDERS])
-        self.reminders = {way: self.switch(card, label, way in chosen) for way, label in REMINDERS.items()}
+        self.reminders = {way: self.switch(card, label, way in chosen, self.change_reminders) for way, label in REMINDERS.items()}
 
-        card = self.card("Prix des objets du stash")
-        self.ask(card, "price_key")
-        self.note("En jeu, ouvre un onglet du stash et appuie sur la touche : le prix de chaque objet s'affiche dessus, "
-                  "jusqu'à ton prochain clic ou 10 secondes. Tu vois :", card)
-        self.pricing = self.choice(card, [*PRICING.values()], self.change_pricing)
-        self.pricing.set(PRICING[self.store.get("pricing", "pile")])
-        self.fold(card, "Onglets sans prix", ("Tablets, Trials et Wombgifts : leur prix dépend de leurs mods, ou n'est pas "
-                                              "publié sur poe.ninja. Les onglets normaux ne sont pas lus.",))
-
-        card = self.card("Son et texte")
-        self.about_sound = self.note("Son", card)
-        row = tk.Frame(card, bg=CARD)
-        row.pack(fill="x", pady=(0, self.px(10)))
-        self.button(row, "Tester", self.app.ring).pack(side="right", padx=(self.px(8), 0))
-        self.sound = self.choice(row, [], self.change_sound)
-        self.show_sound()
-        row = tk.Frame(card, bg=CARD)
-        row.pack(fill="x")
-        self.label(row, "Volume", DIM).pack(side="left")
-        self.volume = self.label(row, self.app.volume(), TEXT, 9.75, "bold")
-        self.volume.pack(side="right")
-        Slider(card, self.px, self.app.volume(), self.change_volume).pack(fill="x", pady=(self.px(2), self.px(10)))
+        card = self.card("Son et texte du rappel")
+        self.sounds(card, REMINDER)
         row = tk.Frame(card, bg=CARD)
         row.pack(fill="x", pady=(0, self.px(5)))
         self.label(row, "Texte du rappel, à écrire comme tu veux", DIM).pack(side="left")
@@ -1488,7 +1498,22 @@ class Settings(Form):
         self.field(card, lambda inside: tk.Entry(inside, textvariable=self.words, bg=BG, fg=TEXT, insertbackground=TEXT,
                                                  relief="flat", bd=0, highlightthickness=0, font=self.font(10.5)))
         self.note("Si tu es déjà dans la map suivante, il te prévient encore : un appui pendant la première minute compte "
-                  "pour la map d'avant.", self)
+                  "pour la map d'avant.", card)
+
+        card = self.card("Image prise")
+        self.note(f"Dès que l'image est prise avec {self.app.key('hotkey').name}, tu peux bouger. OniTracker te le dit avec :", card)
+        chosen = self.store.get("shot", ["sound"])
+        self.shot = {way: self.switch(card, label, way in chosen, self.change_shot) for way, label in SHOT.items()}
+        self.sounds(card, SHUTTER)
+
+        card = self.card("Prix des objets du stash")
+        self.ask(card, "price_key")
+        self.note("En jeu, ouvre un onglet du stash et appuie sur la touche : le prix de chaque objet s'affiche dessus, "
+                  "jusqu'à ton prochain clic ou 10 secondes. Tu vois :", card)
+        self.pricing = self.choice(card, [*PRICING.values()], self.change_pricing)
+        self.pricing.set(PRICING[self.store.get("pricing", "pile")])
+        self.fold(card, "Onglets sans prix", ("Tablets, Trials et Wombgifts : leur prix dépend de leurs mods, ou n'est pas "
+                                              "publié sur poe.ninja. Les onglets normaux ne sont pas lus.",))
 
     def valuing(self):
         card = self.card("Affichage du loot")
@@ -1556,6 +1581,57 @@ class Settings(Form):
         self.show_key(self.app.key(setting).name, TEXT)
         self.describe_key()
 
+    def sounds(self, card, use):
+        """Choix d'un son, à tester, et de son volume."""
+        about = self.note("Son", card)
+        row = tk.Frame(card, bg=CARD)
+        row.pack(fill="x", pady=(0, self.px(10)))
+        self.button(row, "Tester", lambda: self.app.ring(use)).pack(side="right", padx=(self.px(8), 0))
+
+        def show():
+            """La liste propose les sons d'OniTracker, puis celui du joueur s'il en a choisi un."""
+            chosen = self.store.get(use.title, use.default)
+            choice.configure(values=list(dict.fromkeys([*sound.SOUNDS, chosen, PICK_SOUND])))
+            choice.set(chosen)
+
+        def change():
+            title, problem = choice.get(), ""
+            if title == PICK_SOUND:
+                path = filedialog.askopenfilename(parent=self, title="Choisir un son", filetypes=[("Son", "*.wav")])
+                title = Path(path).name if path else None
+                if path:
+                    problem = self.own_sound(Path(path), self.app.folder / use.own)
+            if title:
+                about.configure(text=problem or "Son", fg=RED if problem else DIM)
+                self.settle()
+            if title and not problem:
+                self.app.save(**{use.title: title})
+                self.app.ring(use)
+            show()
+
+        def turn(value):
+            volume.configure(text=value)
+            self.app.save(**{use.volume: value})
+        choice = self.choice(row, [], change)
+        show()
+        row = tk.Frame(card, bg=CARD)
+        row.pack(fill="x")
+        self.label(row, "Volume", DIM).pack(side="left")
+        volume = self.label(row, self.app.volume(use), TEXT, 9.75, "bold")
+        volume.pack(side="right")
+        Slider(card, self.px, self.app.volume(use), turn).pack(fill="x", pady=(self.px(2), self.px(10)))
+
+    @staticmethod
+    def own_sound(path, copy):
+        """Garder une copie de ce fichier, qui servira même si l'original est déplacé. Renvoie le problème éventuel."""
+        try:
+            sound.at_volume(path, 0)
+        except ValueError:
+            return f"{path.name} n'est pas un .wav que je sais lire (16, 24 ou 32 bits). Le son ne change pas."
+        if path != copy:
+            shutil.copyfile(path, copy)
+        return ""
+
     def label(self, parent, text, color, size=9.75, weight="normal", **more):
         return tk.Label(parent, text=text, bg=parent["bg"], fg=color, font=self.font(size, weight), justify="left", bd=0,
                         padx=0, pady=0, **more)
@@ -1595,11 +1671,11 @@ class Settings(Form):
         button.bind("<Enter>", lambda _: button.configure(image=lit))
         button.bind("<Leave>", lambda _: button.configure(image=plain))
 
-    def switch(self, parent, text, value):
+    def switch(self, parent, text, value, action):
         row, chosen = tk.Frame(parent, bg=CARD), tk.BooleanVar(value=value)
         row.pack(fill="x", pady=self.px(5))
         off, on = (self.pill(color, knob, right) for color, knob, right in ((EDGE, TEXT, False), (GREEN, BG, True)))
-        button = tk.Checkbutton(row, image=off, selectimage=on, variable=chosen, command=self.change_reminders,
+        button = tk.Checkbutton(row, image=off, selectimage=on, variable=chosen, command=action,
                                 indicatoron=False, bg=CARD, activebackground=CARD, selectcolor=CARD, relief="flat",
                                 offrelief="flat", overrelief="flat", bd=0, padx=0, pady=0, highlightthickness=0, cursor="hand2")
         button.pack(side="right")
@@ -1745,37 +1821,6 @@ class Settings(Form):
     def change_pricing(self):
         self.app.save(pricing=next(way for way, label in PRICING.items() if label == self.pricing.get()))
 
-    def show_sound(self):
-        """La liste propose les sons d'OniTracker, puis celui du joueur s'il en a choisi un."""
-        chosen = self.store.get("sound", "Carillon")
-        self.sound.configure(values=list(dict.fromkeys([*sound.SOUNDS, chosen, PICK_SOUND])))
-        self.sound.set(chosen)
-
-    def change_sound(self):
-        title = self.sound.get()
-        if title == PICK_SOUND:
-            path = filedialog.askopenfilename(parent=self, title="Son du rappel", filetypes=[("Son", "*.wav")])
-            title = self.own_sound(Path(path)) if path else None
-        if title:
-            self.app.save(sound=title)
-            self.about_sound.configure(text="Son", fg=DIM)
-            self.settle()
-            self.app.ring()
-        self.show_sound()
-
-    def own_sound(self, path):
-        """Garder une copie de ce fichier, qui servira même si l'original est déplacé."""
-        try:
-            sound.at_volume(path, 0)
-        except ValueError:
-            self.about_sound.configure(text=f"{path.name} n'est pas un .wav que je sais lire (16, 24 ou 32 bits). "
-                                            "Le son ne change pas.", fg=RED)
-            self.settle()
-            return None
-        if path != self.app.folder / OWN_SOUND:
-            shutil.copyfile(path, self.app.folder / OWN_SOUND)
-        return path.name
-
     def change_league(self):
         league = next(known.league for known in prices.leagues() if prices.label(known.league) == self.league.get())
         self.app.save(league=league)
@@ -1788,12 +1833,11 @@ class Settings(Form):
             self.words.set(self.words.get()[:WORDS])
         self.app.save(words=self.words.get().strip())
 
-    def change_volume(self, value):
-        self.volume.configure(text=value)
-        self.app.save(volume=value)
-
     def change_reminders(self):
         self.app.save(reminders=[key for key, chosen in self.reminders.items() if chosen.get()])
+
+    def change_shot(self):
+        self.app.save(shot=[key for key, chosen in self.shot.items() if chosen.get()])
 
     def ask_key(self):
         """Attendre un appui au clavier : la prochaine touche, ou combinaison, sera la bonne."""

@@ -63,7 +63,7 @@ def read(image):
     cv2, np, tesserocr = load()
     # Le texte est blanc : le plus faible des trois canaux efface les décors colorés.
     gray = image.min(axis=2)
-    scale = 2 if len(image) < 700 else 1
+    scale = 480 / len(image)  # taille où chercher l'infobulle : plus grande, la recherche est bien plus lente sans être plus sûre
 
     with engine() as api:
         def text(image, mode):

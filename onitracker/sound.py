@@ -1,11 +1,11 @@
-"""Son du rappel : ceux d'OniTracker, ou un fichier .wav du joueur."""
+"""Sons du rappel et de l'image prise : ceux d'OniTracker, ou un fichier .wav du joueur."""
 
 import io
 import wave
 from array import array
 
 SOUNDS = {"Carillon": "rappel.wav", "Goutte": "son-goutte.wav", "Cloche": "son-cloche.wav", "Harpe": "son-harpe.wav",
-          "Gong": "son-gong.wav", "Alerte": "son-alerte.wav"}  # créés pour OniTracker, dans assets
+          "Gong": "son-gong.wav", "Alerte": "son-alerte.wav", "Clic": "son-clic.wav"}  # créés pour OniTracker, dans assets
 SECONDS = 5  # au-delà, le son est coupé
 
 

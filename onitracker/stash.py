@@ -17,6 +17,7 @@ FRAME = 3          # écart de lumière entre le cadre d'une case et son bord in
 SEEN = .7          # part des cadres à retrouver pour reconnaître un onglet
 SHIFT = 2          # décalage toléré, en points
 BLUE = 1.16        # bleu du fond d'une case occupée, rapporté aux autres couleurs
+counts = {}         # {coin de case déjà lu: quantité} : d'un relevé à l'autre, presque toutes les cases sont identiques
 VIEWS = (-1, 0), (-1, -2)  # places où lire une quantité : les deux lectures ne doivent pas se contredire
 
 
@@ -102,8 +103,8 @@ def read(image, wanted=None):
             edge = np.median(view[y + 3:y + h - 3, x + w - 7:x + w - 3].reshape(-1, 3), axis=0)
             if frame and edge[0] > BLUE * max(edge[1], edge[2], 1):
                 side = min(w, h)  # sur une grande case, la quantité garde la taille des autres
-                counts = {number(api, image, x + a, y + b, side, scale) for a, b in VIEWS} - {None}
-                cells.append(Cell(place, counts.pop() if len(counts) == 1 else None))
+                found = {number(api, image, x + a, y + b, side, scale) for a, b in VIEWS} - {None}
+                cells.append(Cell(place, found.pop() if len(found) == 1 else None))
             else:
                 cells.append(Cell(place, 0 if frame else None))
     return title, cells
@@ -111,5 +112,11 @@ def read(image, wanted=None):
 
 def number(api, image, x, y, side, scale):
     left, top, size = round(x * scale), round(y * scale), round(side * scale)
-    count = inventory.digits(image[top:top + size, left:left + size])
-    return inventory.number(api, count) if count else None
+    cell = image[top:top + size, left:left + size]
+    key = size, cell[:round(size * .4), :round(size * .8)].tobytes()  # tout ce que regarde inventory.digits()
+    if key not in counts:
+        count = inventory.digits(cell)
+        if len(counts) > 2000:  # quelques Mo
+            counts.clear()
+        counts[key] = inventory.number(api, count) if count else None
+    return counts[key]

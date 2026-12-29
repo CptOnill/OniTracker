@@ -3,7 +3,7 @@
 import re
 import urllib.request
 import zipfile
-from functools import cache
+from functools import cache, lru_cache
 from http.client import HTTPException
 from multiprocessing.pool import ThreadPool
 from pathlib import Path
@@ -92,13 +92,12 @@ def plain(name):
     return re.sub(r" \(Level \d+\)$", "", name)
 
 
-def identify(path, piles):
-    """Donner aux objets de l'inventaire le nom de leur icône. Une pile douteuse reste sans nom.
+@lru_cache(maxsize=1)
+def library(path, _):
+    """Icônes du PC, prêtes à comparer : ({adresse: ses noms}, [(taille, fonction qui trouve)]).
 
-    Sans quantité affichée, seuls les objets comptés à l'unité sont gardés : le reste est de l'équipement.
+    Gardées d'un relevé à l'autre tant que le fichier, daté par le second paramètre, ne change pas.
     """
-    if not path.exists():
-        return [pile for pile in piles if pile.count != 0]
     cv2, np, _ = load()
     shared, alone, sizes = {}, single(), {}
     with zipfile.ZipFile(path) as archive:
@@ -111,9 +110,22 @@ def identify(path, piles):
             icon = cv2.imdecode(np.frombuffer(archive.read(url), np.uint8), cv2.IMREAD_UNCHANGED)
             icon = cv2.resize(icon, (columns * SIDE, rows * SIDE), interpolation=cv2.INTER_AREA)
             sizes.setdefault(size, {})[url] = icon
+    # Un grand objet se cherche en entier, avant ses cases une par une.
+    return shared, [(size, matcher(sizes[size], alone)) for size in sorted(sizes, reverse=True)]
+
+
+def identify(path, piles):
+    """Donner aux objets de l'inventaire le nom de leur icône. Une pile douteuse reste sans nom.
+
+    Sans quantité affichée, seuls les objets comptés à l'unité sont gardés : le reste est de l'équipement.
+    """
+    if not path.exists():
+        return [pile for pile in piles if pile.count != 0]
+    _, np, _ = load()
+    alone = single()
+    shared, finders = library(path, path.stat().st_mtime_ns)
     left, named = {pile.slot: pile for pile in piles}, []
-    for size in sorted(sizes, reverse=True):  # un grand objet se cherche en entier, avant ses cases une par une
-        find = matcher(sizes[size], alone)
+    for size, find in finders:
         for slot in sorted(left):
             slots = [slot + 12 * row + column for row in range(size[1]) for column in range(size[0])]
             if slot % 12 + size[0] > 12 or any(s not in left or size != (1, 1) and left[s].count for s in slots):

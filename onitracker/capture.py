@@ -150,21 +150,27 @@ def attempt(read, *arguments):
         return ocr.ReadError(f"Lecture impossible ({type(error).__name__})")
 
 
+def low(work, *arguments):
+    """Travailler dans ce fil en laissant passer le jeu d'abord."""
+    kernel.SetThreadPriority(kernel.GetCurrentThread(), BELOW_NORMAL)
+    return work(*arguments)
+
+
 class Hotkeys(Thread):
     """Attendre les touches dans un fil à part, et lire une image à chaque appui.
 
-    Relevé : receive(heure, XP ou erreur, piles ou None, cases de l'onglet currency ou None, or ou None).
+    Relevé : taken(place du jeu) dès que l'image est prise, puis receive(heure, XP ou erreur, piles ou None, cases de l'onglet currency ou None, or ou None).
     Prix : appraise(onglet et cases, None ou erreur, place du jeu à l'écran ou None).
     """
 
-    def __init__(self, keys, library, known, receive, appraise):
+    def __init__(self, keys, library, known, taken, receive, appraise):
         super().__init__(daemon=True)
-        self.keys, self.library, self.known, self.receive, self.appraise = keys, library, known, receive, appraise
+        self.keys, self.library, self.known = keys, library, known
+        self.taken, self.receive, self.appraise = taken, receive, appraise
         self.start()
 
     def run(self):
         user.SetThreadDpiAwarenessContext(H(-4))  # coordonnées réelles, quel que soit le zoom de Windows
-        kernel.SetThreadPriority(kernel.GetCurrentThread(), BELOW_NORMAL)  # le jeu passe avant la lecture
         for number, key in enumerate(self.keys, 1):
             if not user.RegisterHotKey(None, number, key.modifiers | MOD_NOREPEAT, key.code):
                 self.receive(time.time(), ocr.ReadError(
@@ -172,7 +178,7 @@ class Hotkeys(Thread):
         message = wintypes.MSG()
         while user.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
             if message.message == WM_HOTKEY:
-                (self.take, self.price)[message.wParam - 1]()
+                low((self.take, self.price)[message.wParam - 1])
         for number in range(1, len(self.keys) + 1):
             user.UnregisterHotKey(None, number)
 
@@ -182,17 +188,23 @@ class Hotkeys(Thread):
         if isinstance(images, Exception):
             self.receive(at, images, None, None, None)
             return
-        window, tooltip, _ = images
-        total, piles = attempt(ocr.read, tooltip), attempt(inventory.read, window)
+        window, tooltip, place = images
+        self.taken(place)
+        read = {}
+        aside = Thread(target=lambda: read.update(total=low(attempt, ocr.read, tooltip)), daemon=True)  # le plus long
+        aside.start()
+        piles = attempt(inventory.read, window)
         if isinstance(piles, list):
             piles = attempt(self.recognize, piles)
-        if isinstance(total, Exception) and (piles is None or not isinstance(total, ocr.NoTooltip)):
-            ocr.keep_failure(tooltip)
-        elif isinstance(piles, list) and any(pile.count is None for pile in piles):
-            ocr.keep_failure(inventory.panel(window))
         opened = isinstance(piles, list)
         found = attempt(stash.read, window, "currency") if opened else None
         gold = attempt(inventory.gold, window) if opened else None
+        aside.join()
+        total = read["total"]
+        if isinstance(total, Exception) and (piles is None or not isinstance(total, ocr.NoTooltip)):
+            ocr.keep_failure(tooltip)
+        elif opened and any(pile.count is None for pile in piles):
+            ocr.keep_failure(inventory.panel(window))
         self.receive(at, total, piles, found[1] if isinstance(found, tuple) else found, gold)
 
     def price(self):

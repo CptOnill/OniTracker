@@ -5,7 +5,7 @@ import tkinter as tk
 
 from . import capture, stash
 
-BACK, ACCENT, TEXT, DIM, GOLD = "#17181a", "#e0605e", "#f2f3f5", "#c3c6cc", "#ffcb45"
+BACK, ACCENT, DONE, TEXT, DIM, GOLD = "#17181a", "#e0605e", "#22e06a", "#f2f3f5", "#c3c6cc", "#ffcb45"
 
 
 class Overlay:
@@ -19,8 +19,9 @@ class Overlay:
         self.title.pack()
         self.frame, self.ghost, self.shown = frame, False, False
 
-    def show(self, text, detail, place):
+    def show(self, text, detail, place, color=ACCENT):
         """En haut au centre du jeu, loin de la barre d'XP et de l'inventaire."""
+        self.window.configure(bg=color)
         x, y, width, height = place
         unit = height / 1440
         self.title.configure(text=text, font=("Segoe UI", -round(40 * unit), "bold"))
