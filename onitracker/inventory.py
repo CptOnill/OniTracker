@@ -60,6 +60,13 @@ def red(cell):
     return len(found) > 0 and (abs(found - np.median(found, axis=0)).max(axis=1) <= 4).sum() > .1 * r.size
 
 
+def blue(cell):
+    """Vrai si la case montre le fond bleu d'un objet. Une lueur peut en teinter le bas : le chercher dans toute la case."""
+    _, np, _ = load()
+    b, g, r = np.moveaxis(cell.astype(np.int16), 2, 0)
+    return ((b > 40) & (b < 110) & (b > 1.45 * np.maximum(g, r))).mean() > .23  # vu : .28 au moins sous une pile, .18 au plus sous une manche d'armure
+
+
 def cells(image):
     """Découper les 60 cases, ou None si l'inventaire n'est pas ouvert."""
     _, np, _ = load()
@@ -69,13 +76,13 @@ def cells(image):
         row, column = divmod(slot, COLUMNS)
         x, y = round(width - RIGHT * height + column * size), round(TOP * height + row * size)
         cell = image[y:y + round(size), x:x + round(size)]
-        # Bas de la case, presque jamais couvert par l'objet : bleu si occupée, gris foncé si vide.
-        # Un fond rouge montre que l'inventaire est ouvert, mais son objet, un équipement, n'est pas compté.
+        # Bas de la case : gris foncé si elle est vide.
         edge = np.median(cell[-round(size * .12):-round(size * .05), round(size * .06):-round(size * .06)]
                          .reshape(-1, 3), axis=0)
-        blue = edge[0] > 1.45 * max(edge[1], edge[2], 1)
-        familiar += blue or edge.max() < 60 and edge.max() - edge.min() < 20 or red(cell)
-        result.append((slot, cell, blue))
+        occupied = blue(cell)
+        # Un fond rouge montre que l'inventaire est ouvert, mais son objet, un équipement, n'est pas compté.
+        familiar += occupied or edge.max() < 60 and edge.max() - edge.min() < 20 or red(cell)
+        result.append((slot, cell, occupied))
     return result if familiar >= 0.7 * len(result) else None
 
 
@@ -118,7 +125,7 @@ def digits(cell):
                                     for x, y, h in stuck) > 1
             return result + [[]] if result and near or alone or joined else result
         # Un « 0 » coupé en deux par un seuil trop haut ressemble à deux « 1 » : ne garder que les formes entières.
-        whole = [digit for digit in sure if digit[1] > .55 * max(other[1] for other in sure)]
+        whole = [digit for digit in sure if digit[1] > .5 * max(other[1] for other in sure)]
         # Un reflet collé à gauche d'un « 1 » le fait ressembler à un « 4 » : ne garder que les formes sans lui.
         end = max(digit[0] + digit[1] for digit in whole)
         whole = [digit for digit in whole if digit[1] <= ONE and digit[0] + digit[1] > end - .02] or whole
