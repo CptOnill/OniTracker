@@ -4,7 +4,7 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import messagebox, ttk
 
-from .. import game, history, prices, stats
+from .. import currency, game, history, prices, stats
 from .form import Form
 from .tab import Tab
 from .texts import SCANNING, TEAMMATES, clock, day_name, duration, plural
@@ -170,6 +170,7 @@ class CharacterForm(Form):
             with self.store.db:
                 if who:
                     self.store.db.execute("UPDATE characters SET name=?, league=? WHERE id=?", (name, league, who))
+                    currency.follow(self.store, self.character["league"], league)
                 else:
                     who = self.store.db.execute("INSERT INTO characters(name,league) VALUES(?,?)",
                                                 (name, league)).lastrowid

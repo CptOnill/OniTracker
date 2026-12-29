@@ -32,6 +32,10 @@
 
 F2 prend une seule image, puis un clic te dit que tu peux bouger : la lecture se fait sur cette image, même si le jeu change. Dans **Paramètres**, **Overlay**, tu peux choisir ce signal (un son, un texte par-dessus le jeu, les deux ou rien), le son et son volume. Les cases du stash qui n'ont pas changé depuis le relevé précédent ne sont pas relues.
 
+## Onglet Loot
+
+Il contient deux parties, **Currency** et **Tablets**, chacune pour la session, la journée ou depuis le début. **Tablets** montre le nombre de tablettes trouvées, par type et par map. Une tablette unique s'ajoute à la liste une fois trouvée. Le compte vient de l'inventaire relevé en sortie de map, pour le personnage joué.
+
 ## Currency
 
 - La touche de relevé (**F2**) lit aussi l'onglet currency du stash s'il est ouvert avec l'inventaire. Si un autre onglet est ouvert, les currency gardent leur dernier relevé.
@@ -68,6 +72,8 @@ Une bêta reçoit les bêtas suivantes puis la version finale ; une version fina
 À l'ajout d'un personnage, son passé est repris depuis `Client.txt` : temps, maps, morts et niveaux. Le journal ne dit pas qui se connecte ; il nomme seulement les personnages qui montent de niveau ou meurent. Une connexion sans nom va au seul personnage d'un niveau suffisant pour les zones visitées, ou à celui des connexions voisines si elles s'accordent. Sinon elle reste à part, et l'onglet Personnage indique la durée concernée, sans l'écran de connexion ni le choix du personnage.
 
 Dans l'onglet Personnage, **Jouer** change le personnage suivi ; cliquer ailleurs sur sa ligne ouvre seulement sa fiche. Si tu es en jeu, tout ce qui suit ta dernière connexion passe au personnage choisi, currency et or compris s'il est dans une autre ligue.
+
+Si tu corriges la ligue d'un personnage avec **Modifier**, les relevés de currency et d'or de l'ancienne ligue suivent dès que plus aucun de tes personnages n'y est.
 
 L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. Supprimer un personnage efface son suivi et ses relevés dans OniTracker, jamais dans le jeu. Un personnage supprimé, ou retiré par **×** des noms vus dans ton journal, n'est plus proposé ; **+ Ajouter** permet de le recréer.
 
@@ -121,7 +127,8 @@ Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règl
 | `updates.py` | Mise à jour de l'application installée |
 | `store.py` | Base SQLite |
 | `ui/app.py` | La fenêtre : lancement, suivi, relevés et affichage de l'onglet ouvert |
-| `ui/mapping.py`, `currency.py`, `history.py`, `character.py`, `settings.py` | Un fichier par onglet |
+| `ui/mapping.py`, `loot.py`, `history.py`, `character.py`, `settings.py` | Un fichier par onglet |
+| `ui/currency.py` | Partie Currency de l'onglet Loot |
 | `ui/summary.py` | Bilan d'une période, commun à Mapping et Historique |
 | `ui/launch.py` | Choix du jeu, page « Qui joues-tu ? » et rattrapage du journal |
 | `ui/alerts.py` | Sons et textes qui préviennent en jeu |

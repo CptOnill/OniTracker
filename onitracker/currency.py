@@ -81,6 +81,13 @@ def move(store, league, target, start):
     store.db.execute("UPDATE golds SET league=? WHERE league=? AND at>=?", (target, league, start))
 
 
+def follow(store, league, target):
+    """La ligue d'un personnage vient d'être corrigée : si plus personne n'est dans l'ancienne, ses relevés suivent."""
+    if not store.row("SELECT 1 FROM characters WHERE league=?", league):
+        for table in ("stocks", "golds"):
+            store.db.execute(f"UPDATE {table} SET league=? WHERE league=?", (target, league))
+
+
 def delete(store, stock):
     store.db.execute("DELETE FROM holdings WHERE stock=?", (stock,))
     store.db.execute("DELETE FROM stocks WHERE id=?", (stock,))

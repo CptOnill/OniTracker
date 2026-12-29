@@ -1,5 +1,6 @@
 """Tous les calculs affichés, à partir des moments de jeu et des relevés d'XP."""
 
+import time
 from bisect import bisect_left, bisect_right
 from collections import Counter
 from datetime import datetime, timedelta
@@ -70,6 +71,14 @@ def last_session(store, character, now):
     """Bornes de la dernière session, ou None."""
     last = store.row("SELECT max(started) AS at FROM stays WHERE character=? AND kind!='afk'", character)["at"]
     return last and sessions(store, character, now, last - 2 * 86400)[-1]
+
+
+def span_start(store, character, span, now):
+    """Début de la période choisie : la session en cours ou la dernière, aujourd'hui, ou tout."""
+    if span == "session":
+        period = last_session(store, character, now)
+        return period[0] if period else now
+    return day_bounds(time.time())[0] if span == "today" else 0
 
 
 def session(periods, at):

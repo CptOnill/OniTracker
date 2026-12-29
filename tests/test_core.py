@@ -799,6 +799,18 @@ class Currency(unittest.TestCase):
         self.take(3, 5, 50)
         self.assertEqual(self.profit(), 6)
 
+    def test_readings_follow_the_last_character_whose_league_is_corrected(self):
+        for name in ("Oni", "Alt"):
+            self.store.db.execute("INSERT INTO characters(name,league) VALUES(?,'1.0')", (name,))
+        self.take(1, 5, 40, league="1.0")
+        self.store.db.execute("INSERT INTO golds(league,at,count) VALUES('1.0',1,700)")
+        for name, seen in (("Oni", 0), ("Alt", 1)):
+            self.store.db.execute("UPDATE characters SET league='Ligue' WHERE name=?", (name,))
+            currency.follow(self.store, "1.0", "Ligue")
+            self.assertEqual((len(currency.history(self.store, "Ligue")), len(currency.gold(self.store, "Ligue"))), (seen, seen))
+        self.take(2, 6, 40)
+        self.assertEqual(self.profit(), 1)
+
     def test_readings_follow_the_character_to_their_league(self):
         with self.store.db:
             for name, league in (("Oni", "Ligue"), ("Alt", "HC Ligue")):

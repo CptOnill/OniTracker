@@ -13,9 +13,9 @@ from ..store import SHARED, Store
 from ..tracker import Tracker
 from .alerts import Alerts
 from .character import Character, CharacterForm
-from .currency import Currency
 from .history import History
 from .launch import Launch, Opening, resumed
+from .loot import Loot
 from .mapping import Mapping
 from .news import News
 from .overlay import PriceTags
@@ -24,7 +24,7 @@ from .summary import Summary
 from .texts import plural
 from .widgets import ASSETS, BG, CARD, DIM, FONT, GOLD, GREEN, LINE, RED, TEXT, Page
 
-TABS = {"mapping": ("Mapping", Mapping), "currency": ("Currency", Currency), "history": ("Historique", History),
+TABS = {"mapping": ("Mapping", Mapping), "loot": ("Loot", Loot), "history": ("Historique", History),
         "character": ("Personnage", Character), "settings": ("Paramètres", Settings)}
 # Lignes de la planche assets/classes-*.png, de haut en bas. None : classe inconnue.
 EMBLEMS = ("Witch", "Sorceress", "Warrior", "Duelist", "Shadow", "Ranger", "Huntress", "Monk", "Mercenary", "Druid", None,

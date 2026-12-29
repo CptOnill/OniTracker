@@ -8,10 +8,11 @@ Compagnon Windows pour Path of Exile 1 et 2, à garder sur le deuxième écran.
 - **Maps** : temps par map, temps en hideout, morts, sessions et historique jour par jour.
 - **XP** : gain par map, XP par heure et estimation du niveau suivant.
 - **Loot** : piles de l'inventaire reconnues et nommées, avec leur valeur estimée en chaos et en divines, par heure et par map.
+- **Tablettes et waystones** : combien tu en trouves, et combien par map ; le détail des tablettes par type est dans l'onglet **Loot** (Path of Exile 2).
 - **Currency** : ce que contiennent l'onglet currency du stash et ton inventaire, ton PnL et un graphe par currency (Path of Exile 2).
 - **Prix du stash** : sur les onglets spéciaux (essences, runes, fragments...), le prix de chaque objet s'affiche par-dessus le jeu avec **F3** (Path of Exile 2).
 
-OniTracker suit le jeu que tu lances. Si aucun n'est ouvert, il te demande qui tu joues. Dans Path of Exile 1, seul ton or est suivi dans **Currency** : le stash attend que GGG rouvre l'accès à son API.
+OniTracker suit le jeu que tu lances. Si aucun n'est ouvert, il te demande qui tu joues. Dans Path of Exile 1, seul ton or est suivi dans l'onglet **Loot** : le stash attend que GGG rouvre l'accès à son API.
 
 Tes données restent sur ton PC. OniTracker est en bêta et son interface est en français.
 

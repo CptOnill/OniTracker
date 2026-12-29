@@ -1,6 +1,5 @@
-"""Onglet Currency : ce que possède le joueur, son PnL, un graphe par currency et les mouvements."""
+"""Partie Currency de l'onglet Loot : ce que possède le joueur, son PnL, un graphe par currency et les mouvements."""
 
-import time
 import tkinter as tk
 from datetime import datetime
 from tkinter import ttk
@@ -11,6 +10,7 @@ from .texts import amount
 from .widgets import BG, CARD, DIM, EDGE, FONT, GOLD, GREEN, LINE, RED, TEXT, Page
 
 ROWS = 10   # mouvements affichés d'abord
+SPANS = {"session": "Session", "today": "Aujourd'hui", "all": "Depuis le début"}
 LISTED = 8  # currency visibles sans faire défiler leur liste
 
 
@@ -54,11 +54,11 @@ class Currency(Tab):
         self.windows = [self.page.create_window(0, 0, window=widget, anchor="nw", state="hidden", tags="kept")
                         for widget in (self.listed, self.slide, self.search)]
 
-    def draw(self):
+    def draw(self, y):
         page, character, now, right = self.page, self.app.character(), self.app.now(), 20 + self.page.width
         stocks, gold = currency.history(self.store, character["league"]), currency.gold(self.store, character["league"])
         if not stocks:
-            y = self.draw_gold(page, gold, 98) if gold else 98
+            y = self.draw_gold(page, gold, y) if gold else y
             key = self.app.key("hotkey").name
             item = page.text(20, y + 2, f"Ouvre l'onglet currency de ton stash avec ton inventaire, puis appuie sur {key} : tes "
                              "currency s'afficheront ici. En survolant la barre d'XP, le même appui relève aussi l'XP."
@@ -66,12 +66,10 @@ class Currency(Tab):
                              f"Ouvre ton inventaire puis appuie sur {key} pour relever ton or. Le stash et le PnL de "
                              f"{game.played.TITLE} viendront quand GGG rouvrira l'accès à son API.", 11, DIM, width=page.width)
             return page.under(item)
-        page.choices(98, self.span, lambda span: self.change(span=span), session="Session", today="Aujourd'hui",
-                     all="Depuis le début")
-        period = stats.last_session(self.store, character["id"], now)
-        start = {"session": period[0] if period else now, "today": stats.day_bounds(time.time())[0], "all": 0}[self.span]
+        page.choices(y, self.span, lambda span: self.change(span=span), **SPANS)
+        start = stats.span_start(self.store, character["id"], self.span, now)
         rows, profit = currency.rows(stocks, start), currency.profit(stocks, start)
-        y, half = 138, (page.width - 8) / 2
+        y, half = y + 40, (page.width - 8) / 2
         page.box(20, y, half, 74, outline=GREEN if self.chart == "" else LINE, click=lambda: self.open_chart(""))
         for x, label, chaos, color, signed in (
                 (32, "Stash + inventaire", sum(row[5] or 0 for row in rows), GOLD, False),

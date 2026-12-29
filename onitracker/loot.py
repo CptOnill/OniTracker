@@ -151,7 +151,11 @@ def total(gains):
     return missing + sorted(known, key=lambda pile: (pile.name is not None, -pile.count, pile.name or ""))
 
 
+def of(kind, piles):
+    """Celles de ces piles qui sont de cette sorte, l'une de COUNTED."""
+    return [pile for pile in piles if (pile.name or "").endswith(game.played.COUNTED[kind])]
+
+
 def counted(piles):
     """{sorte: quantité} des objets dont le prix dépend des mods ou n'est pas publié."""
-    return {kind: sum(pile.count or 0 for pile in piles if (pile.name or "").endswith(ends))
-            for kind, ends in game.played.COUNTED.items()}
+    return {kind: sum(pile.count or 0 for pile in of(kind, piles)) for kind in game.played.COUNTED}
