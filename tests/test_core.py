@@ -364,6 +364,37 @@ class Calculations(Case):
         self.import_history()
         self.assertEqual(len(self.store.rows("SELECT * FROM closes")), 1)
 
+    def back_and_forth(self, other=None):
+        """Une map quittée puis reprise, avec une autre entre les deux si elle est donnée."""
+        self.log.open(0)
+        self.log.home(0)
+        self.log.zone(100, 100, "MapA")
+        self.log.home(200)
+        if other:
+            self.log.zone(220, 101, other)
+            self.log.home(280)
+        self.log.zone(300, 100, "MapA")
+        self.log.home(400)
+        self.poll()
+
+    def test_xp_of_each_return_from_the_same_map_adds_up(self):
+        self.back_and_forth()
+        for at, total in ((10, 500), (210, 700), (230, 700), (410, 1000)):
+            self.read_xp(at, total)
+        self.assertEqual([run.xp for run in self.summary(500).runs], [500])
+
+    def test_xp_of_a_map_begun_before_the_first_reading_is_unknown(self):
+        self.back_and_forth()
+        for at, total in ((210, 700), (410, 1000)):
+            self.read_xp(at, total)
+        self.assertEqual([run.xp for run in self.summary(500).runs], [None])
+
+    def test_xp_of_a_map_interrupted_by_another_is_unknown(self):
+        self.back_and_forth("MapB")
+        for at, total in ((10, 500), (210, 700), (410, 1000)):
+            self.read_xp(at, total)
+        self.assertEqual([run.xp for run in self.summary(500).runs], [None, None])
+
     def test_xp_read_before_closing_starts_the_next_session(self):
         self.log.open(0)
         self.log.zone(0, 100, "MapA")

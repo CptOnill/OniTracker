@@ -142,12 +142,16 @@ def loot_rates(data, value):
 
 
 def alone(rows, pairs):
-    """XP de chaque map seule entre deux relevés : les autres gains ne sont à personne."""
+    """XP de chaque map seule entre ses relevés, qui peuvent être plusieurs si le joueur y est retourné.
+
+    Les autres gains ne sont à personne, ni ceux d'une map dont une partie s'est jouée sans relevé.
+    """
     starts, ends = [a for a, _, _ in pairs], [b for _, b, _ in pairs]
     crossed = {row["id"]: range(bisect_right(ends, row["first"]), bisect_left(starts, row["last"])) for row in rows}
     maps = Counter(i for span in crossed.values() for i in span)
-    return {row["id"]: pairs[span[0]][2] for row in rows if len(span := crossed[row["id"]]) == 1
-            and maps[span[0]] == 1 and starts[span[0]] <= row["first"] and row["last"] <= ends[span[0]]}
+    return {row["id"]: sum(pairs[i][2] for i in span) for row in rows if (span := crossed[row["id"]])
+            and all(maps[i] == 1 for i in span) and all(ends[i] == starts[i + 1] for i in span[:-1])
+            and starts[span[0]] <= row["first"] and row["last"] <= ends[span[-1]]}
 
 
 def summarize(store, character, start, end, now, looted=True):
