@@ -43,16 +43,16 @@ def record(store, character, reading):
         if isinstance(total, int):
             undo.append(insert(store, "readings(character,at,total)", character, when, total))
             read.append(f"XP {total:,}".replace(",", " "))
-        if kept:
+        if isinstance(piles, list):  # un sac vide compte aussi : ce qui y arrive ensuite n'est plus du loot
             haul = loot.record(store, character, when, stored(store, kept))
-            if haul:
-                undo.append(lambda: loot.delete(store, haul))
+            undo.append(lambda: loot.delete(store, haul))
+            if not kept:
+                read.append("inventaire vide")
+            elif loot.counts(store, character, haul):
                 read.append(f"loot : {plural(len(kept), 'pile')}")
             else:
                 kept = []
-                read.append("inventaire ignoré, aucune map jouée juste avant")
-        elif isinstance(piles, list):
-            read.append("inventaire vide")
+                read.append("inventaire noté, sans compter de loot")
         if isinstance(stash, dict):
             # Les cases ignorées pour le loot comptent aussi : ce sont des currency que le joueur possède.
             names = {row["id"]: row["name"] for row in store.rows("SELECT id,name FROM items")}

@@ -28,7 +28,7 @@ class Tablets(Tab):
         page, who = self.page, self.app.character()["id"]
         page.choices(y, self.span, lambda span: self.change(span=span), **SPANS)
         hauls = loot.between(self.store, who, stats.span_start(self.store, who, self.span, self.app.now()), float("inf"))
-        maps = len({haul.run for haul in hauls})
+        maps = len({haul.run for haul in hauls if haul.counted})
         # Les types ordinaires sont toujours montrés ; une tablette unique, une fois trouvée.
         counts = dict.fromkeys((name for name, _ in names.catalog() if name.endswith(" Tablet")), 0)
         counts |= {pile.name: pile.count for pile in loot.of("Tablets", loot.total(loot.gains(self.store, who, hauls))) if pile.count}

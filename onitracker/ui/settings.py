@@ -82,7 +82,8 @@ class Panel(Form):
             self.label(row, str(number), TEXT, 9, "bold", image=rounded(side, side, side / 2, LINE, CARD),
                        compound="center").pack(side="left")
             self.label(row, step, TEXT).pack(side="left", padx=self.px(8))
-        self.note("Une fois avant la première map, puis au retour de chaque map, avant de ranger ton loot.", card)
+        self.note("Une fois avant la première map, puis au retour de chaque map, avant de ranger ton loot ou de vendre : seul "
+                  "le premier relevé après la map compte comme loot.", card)
         self.fold(card, "Si l'XP ou le loot manque", ("OniTracker te le signale. Ce qui est lu est déjà noté : refais juste "
                                                      "l'appui pour le reste.",))
 

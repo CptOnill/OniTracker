@@ -26,33 +26,34 @@ def capped(store, character):
     return store.row("SELECT level FROM people WHERE id=?", character)["level"] == 100
 
 
-def entry(store, run):
-    return store.row("SELECT min(started) AS at FROM stays WHERE run=?", run)["at"]
+def entry(store, character, run, at):
+    """Début du passage en cours dans cette map : le premier depuis le dernier hideout ou la dernière ville."""
+    return store.row("SELECT min(started) AS at FROM stays WHERE run=? AND started<=? AND started>coalesce((SELECT max(started) "
+                     "FROM stays WHERE character=? AND kind IN ('hideout','town') AND started<=?),0)", run, at, character, at)["at"]
 
 
 def moment(store, character, at):
-    """Heure à donner à un relevé : juste avant l'entrée si une nouvelle map vient de commencer."""
+    """Heure à donner à un relevé : juste avant l'entrée si le joueur vient d'entrer dans une map."""
     stay = store.row("SELECT run FROM stays WHERE character=? AND started<=? ORDER BY started DESC, id DESC LIMIT 1",
                      character, at)
-    if stay and stay["run"] and at - entry(store, stay["run"]) < GRACE:
-        return entry(store, stay["run"]) - .5  # le journal ne compte qu'en secondes entières
-    return at
+    entered = entry(store, character, stay["run"], at) if stay and stay["run"] else None
+    return entered - .5 if entered and at - entered < GRACE else at  # le journal ne compte qu'en secondes entières
 
 
 def pending(store, state, now):
     """Dernière map quittée, tant qu'un appui peut encore lui être attribué."""
-    zone, left = state["zone"], None
+    zone, character, entered = state["zone"], state["character"], None
     if not zone or state["paused"] or zone["kind"] not in ("map", "hideout", "town"):
         return None
     if state["run"]:
-        left = entry(store, state["run"]) + GRACE - now
-        if left <= 0:
+        entered = entry(store, character, state["run"], now)
+        if not entered or now - entered >= GRACE:
             return None
-    done = store.row("SELECT ended FROM stays WHERE character=? AND run IS NOT NULL AND run IS NOT ? "
-                     "ORDER BY started DESC, id DESC LIMIT 1", state["character"], state["run"])
-    if not done or now - done["ended"] > RECENT:
+    done = store.row("SELECT run, ended FROM stays WHERE character=? AND run IS NOT NULL AND started<? "
+                     "ORDER BY started DESC, id DESC LIMIT 1", character, entered or float("inf"))
+    if not done or done["run"] == state["run"] or now - done["ended"] > RECENT:
         return None
-    return Left(done["ended"], entry(store, state["run"]) if state["run"] else done["ended"], left)
+    return Left(done["ended"], entered or done["ended"], entered and entered + GRACE - now)
 
 
 def forgotten(store, character, left):

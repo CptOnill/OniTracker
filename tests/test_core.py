@@ -469,10 +469,63 @@ class Loot(Case):
         self.assertEqual([self.counts(run.loot) for run in data.runs],
                          [{self.exalted: 1, self.chaos: 4}, {self.exalted: 5}])
 
-    def test_reading_again_without_playing_neither_doubles_nor_loses(self):
+    def test_only_the_first_reading_after_a_map_is_loot(self):
         self.haul(110, (self.exalted, 3), (self.chaos, 2))
-        self.haul(120, (self.exalted, 4))
-        self.assertEqual(self.counts(self.summary(400).loot), {self.exalted: 4, self.chaos: 2})
+        self.haul(120, (self.exalted, 40))  # vente
+        data = self.summary(400)
+        self.assertEqual(self.counts(data.loot), {self.exalted: 3, self.chaos: 2})
+        self.assertEqual(data.loot_seconds, 110)
+
+    def test_what_was_sold_is_not_loot_of_the_next_map(self):
+        self.bag(110, 3)
+        self.bag(120, 0, 40)
+        self.bag(310, 0, 40, 2)
+        self.assertEqual([[pile.count for pile in run.loot] for run in self.summary(400).runs], [[2], [3]])
+
+    def test_what_was_sold_long_after_the_map_is_not_loot_of_the_next_one(self):
+        self.bag(310, 3)
+        self.bag(300 + 3600, 0, 40)
+        self.log.zone(4000, 110, "MapB", "Map 2")
+        self.log.home(4100)
+        self.poll()
+        self.bag(4110, 0, 40, 2)
+        self.assertEqual([[pile.count for pile in run.loot] for run in self.summary(4200).runs], [[2], [3], []])
+
+    def test_each_return_from_the_same_map_adds_up(self):
+        self.bag(310, 3)
+        self.bag(320, 0, 40)  # sac vidé, puis vente
+        self.back_to_the_map()
+        self.bag(460, 0, 40, 5)
+        self.bag(470, 0, 90, 5)
+        after, before = self.summary(500).runs
+        self.assertEqual(([pile.count for pile in after.loot], before.loot), ([5, 3], []))
+
+    def test_a_sale_after_an_empty_bag_is_not_loot(self):
+        self.bag(110)
+        self.bag(120, 40)
+        data = self.summary(400)
+        self.assertEqual((data.loot, data.loot_seconds), ([], 110))
+
+    def test_a_reading_in_the_map_does_not_replace_the_one_after_it(self):
+        self.bag(50, 3)
+        self.bag(110, 3, 2)
+        self.bag(120, 3, 2, 40)
+        self.assertEqual([pile.count for pile in self.summary(400).loot], [3, 2])
+
+    def test_a_reading_just_after_going_back_belongs_to_the_last_exit(self):
+        self.log.zone(400, 101, "MapA", "Map 1")
+        self.log.home(500)
+        self.poll()
+        at = reminder.moment(self.store, 1, START + 420) - START
+        self.assertEqual(at, 399.5)
+        self.bag(at, 3)
+        self.bag(510, 3, 2)
+        self.assertEqual([pile.count for pile in self.summary(600).loot], [3, 2])
+
+    def test_a_second_reading_completes_only_what_was_unreadable(self):
+        self.bag(110, None, 2)
+        self.bag(120, 7, 2, 40)
+        self.assertEqual([pile.count for pile in self.summary(400).loot], [7, 2])
 
     def test_loot_time_runs_between_readings(self):
         self.haul(110, (self.exalted, 3))
@@ -659,7 +712,10 @@ class Loot(Case):
         self.assertEqual(self.counts(self.summary(400).loot), {self.exalted: 3, self.chaos: 7})
 
     def test_inventory_before_the_first_map_is_not_loot(self):
-        self.assertIsNone(self.haul(310 + 3600, (self.exalted, 3)))
+        with self.store.db:
+            self.store.db.execute("DELETE FROM stays")
+        self.haul(310, (self.exalted, 3))
+        self.assertEqual(self.summary(400).loot, [])
 
     def test_two_icons_with_one_name_are_one_item(self):
         self.haul(110, (self.exalted, 3), (self.chaos, 2))
@@ -750,10 +806,12 @@ class Loot(Case):
         self.log.home(1015)
         self.poll()
         for at, seconds in ((1040, 30), (1400, 390)):
-            self.haul(at, (self.exalted, 1))
+            haul = self.haul(at, (self.exalted, 1))
             data = self.summary(at, start=1000)
             self.assertEqual((data.runs, self.counts(data.loot), data.loot_seconds), ([], {self.exalted: 1}, seconds))
             self.assertEqual(stats.loot_rates(data, 2), (None, None))
+            with self.store.db:
+                loot.delete(self.store, haul)
 
     def test_deleted_loot_leaves_the_map(self):
         self.haul(110, (self.exalted, 3))
@@ -1001,6 +1059,17 @@ class Noting(Case):
             for action in noted.undo:
                 action()
         self.assertEqual(self.kept(), before)
+
+    def test_the_player_is_told_what_is_loot(self):
+        sold = "inventaire noté, sans compter de loot"
+        self.assertEqual(self.record(5, piles=[self.pile(0, 3, "Chaos Orb")]).read, [sold])
+        self.assertEqual(self.record(205, piles=ocr.ReadError("illisible")).read, [])
+        noted = self.record(210, piles=[self.pile(0, 3, "Chaos Orb")])
+        self.assertEqual(noted.read, ["loot : 1 pile"])
+        self.assertEqual(self.record(220, piles=[self.pile(0, None, "Chaos Orb")]), ([sold], [], mock.ANY))
+        with self.store.db:
+            self.store.db.execute("DELETE FROM hauls")
+        self.assertEqual(self.record(230, piles=[self.pile(0, 3, "Chaos Orb")]).read, ["loot : 1 pile"])
 
     def test_what_was_not_read_is_said_and_the_rest_is_kept(self):
         noted = self.record(210, total=ocr.NoTooltip("rien"), piles=[self.pile(0, None, item=-1), self.pile(4, 2, item=-1)],

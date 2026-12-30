@@ -40,7 +40,7 @@ class Summary(NamedTuple):
     xp_hour: float | None
     remaining: float | None  # secondes estimées avant le niveau suivant
     loot: list
-    hauls: list         # relevés d'où vient ce loot
+    hauls: list         # tous ses relevés, même ceux qui ne comptent pas
     loot_seconds: float  # temps qu'il a demandé
 
 
@@ -116,6 +116,8 @@ def looting(store, character, hauls, periods):
     """
     seconds, before = 0, None
     for haul in hauls:
+        if not haul.counted:
+            continue
         period = session(periods, haul.entered)
         follows = before and session(periods, before.entered) == period
         entered = store.rows("SELECT run, started FROM stays WHERE character=? AND run IS NOT NULL AND started>=? "
@@ -133,7 +135,7 @@ def loot_rates(data, value):
 
     Repasser dans une map d'avant la période peut donner du loot sans aucune map relevée, en quelques secondes.
     """
-    maps = {haul.run for haul in data.hauls}
+    maps = {haul.run for haul in data.hauls if haul.counted}
     if maps.isdisjoint(run.id for run in data.runs):
         return None, None
     return value * 3600 / data.loot_seconds if data.loot_seconds >= LOOT_TIME else None, value / len(maps)
