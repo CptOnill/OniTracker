@@ -12,8 +12,7 @@ SMALLEST = 900     # hauteur du jeu sous laquelle les quantités sont trop fines
 # Place de la grille, en part de la hauteur du jeu. Le panneau est collé au bord droit.
 RIGHT, TOP, CELL = 0.6014, 0.5465, 0.04883
 LARGE = 280        # taille commune où chercher les chiffres, quelle que soit la définition
-WHITES = .4, .5, .6, .7, .8
-WHITEST = .9       # seulement pour détacher un « 1 » d'un reflet de l'icône
+WHITES = .4, .5, .6, .7, .8, .9
 ONE = .09          # largeur maximale d'un « 1 », en part de la case : les autres chiffres sont plus larges
 SIDE = 64          # taille d'une icône apprise
 SHIFT = 2          # décalage toléré, en points d'icône
@@ -86,6 +85,18 @@ def cells(image):
     return result if familiar >= 0.7 * len(result) else None
 
 
+class Shape(NamedTuple):
+    """Forme claire vue dans le coin d'une case. Places et tailles en part de la case."""
+    left: float
+    right: float
+    top: float
+    height: float
+    tone: float     # lumière typique : un chiffre est blanc partout, un reflet se dégrade
+    bright: float   # lumière de ses points les plus clairs
+    outlined: bool  # entourée de noir de tous côtés
+    mask: object
+
+
 def digits(cell):
     """Chiffres de la quantité, en haut à gauche : blancs, entourés de noir.
 
@@ -97,41 +108,80 @@ def digits(cell):
     corner = cell[:round(len(cell) * .4), :round(len(cell) * .8)]
     light = cv2.resize(corner, None, fx=LARGE / len(cell), fy=LARGE / len(cell),
                        interpolation=cv2.INTER_CUBIC).min(axis=2)
-    dark, found, stuck = cv2.erode(light, np.ones((9, 9), np.uint8)), [], []
-    for white in (*WHITES, WHITEST):
+    dark, shapes = cv2.erode(light, np.ones((9, 9), np.uint8)), []
+    for white in WHITES:
         _, labels, boxes, _ = cv2.connectedComponentsWithStats((light > white * light.max()).astype(np.uint8),
                                                                connectivity=4)
         for label, (x, y, w, h, _) in enumerate(boxes / LARGE):
-            if label and .15 <= h <= .26 and .02 <= w <= .5 and .05 <= y <= .14:
+            if label and .15 <= h <= .26 and .02 <= w <= .5 and .05 <= y <= .18:
                 shape = (labels == label).astype(np.uint8)
                 around = cv2.dilate(shape, np.ones((3, 3), np.uint8)) > shape
-                tone = np.percentile(light[shape > 0], 80)
+                typical, tone = np.percentile(light[shape > 0], (50, 80))
                 outlined = (dark[around] < .45 * tone).mean()
-                if tone > .72 * light.max() and outlined > .7 and (white < WHITEST or w <= ONE):
-                    if w > .22:
-                        stuck.append((x, y, h))
-                    else:
-                        found.append((x, w, light * shape, outlined > .88 and w <= .2, y, h))
-    result, right = [], 0
-    while True:
-        # Aucun chiffre ne commence plus bas qu'un « 1 » : ce qui le suit plus bas est un reflet de l'icône.
-        near = [digit for digit in found if (-.02 <= digit[0] - right <= .06 and digit[4] < lowest if right
-                                             else .08 <= digit[0] <= .2)]
-        sure = [digit for digit in near if digit[3]]
-        if not sure:
-            # Un premier chiffre manqué laisse le second seul à sa place habituelle.
-            alone = not result and any(.2 < digit[0] < .32 and digit[3] for digit in found)
-            joined = result and sum(-.02 <= x - right <= .06 and abs(y - top) <= .02 and abs(h - high) <= .03
-                                    for x, y, h in stuck) > 1
-            return result + [[]] if result and near or alone or joined else result
-        # Un « 0 » coupé en deux par un seuil trop haut ressemble à deux « 1 » : ne garder que les formes entières.
-        whole = [digit for digit in sure if digit[1] > .5 * max(other[1] for other in sure)]
-        # Un reflet collé à gauche d'un « 1 » le fait ressembler à un « 4 » : ne garder que les formes sans lui.
-        end = max(digit[0] + digit[1] for digit in whole)
-        whole = [digit for digit in whole if digit[1] <= ONE and digit[0] + digit[1] > end - .02] or whole
-        result.append([digit[2] for digit in whole])
-        right, top, high = (float(np.median(sizes)) for sizes in zip(*((d[0] + d[1], d[4], d[5]) for d in whole)))
-        lowest = top + .015 if whole[0][1] <= ONE else 1
+                if tone > .72 * light.max() and outlined > .7:
+                    shapes.append(Shape(x, x + w, y, h, typical, tone, outlined > .88 and w <= .2, light * shape))
+    chain = best(alike([shape for shape in shapes if shape.outlined]))
+    if not chain:
+        return [[]] if any(.2 < shape.left < .32 and shape.outlined for shape in shapes) else []
+    # Une autre forme claire dépasse à droite du dernier chiffre : il en manque peut-être un, pâle ou collé.
+    end = middle(chain[-1], "right")
+    after = [shape for shape in shapes if middle(chain[-1], "left") - .03 < shape.left <= end + .06 < shape.right
+             and digit(chain[0], [shape]) and shape.bright > .9 * middle(chain[0], "bright")]
+    return [[shape.mask for shape in group] for group in chain] + [[]] * bool(after)
+
+
+def alike(shapes):
+    """Réunir les vues d'une même forme : ses bords bougent peu d'un seuil de blanc au suivant."""
+    # Un reflet collé à gauche d'un « 1 » le fait ressembler à un « 4 », et s'amincit d'un seuil à l'autre jusqu'à
+    # disparaître : ne garder que les vues sans lui. Le bord droit d'un « 3 », lui, s'en détache d'un coup.
+    hidden = []
+    for one in (shape for shape in shapes if shape.right - shape.left <= ONE):
+        wide = [shape for shape in shapes if shape.right - shape.left > ONE and abs(shape.right - one.right) <= .02]
+        if wide and one.right - one.left > .57 * min(shape.right - shape.left for shape in wide):
+            hidden += wide
+    groups = []
+    for shape in shapes:
+        if any(shape is other for other in hidden):
+            continue
+        near = [group for group in groups if abs(group[-1].left - shape.left) <= .02 and abs(group[-1].right - shape.right) <= .02]
+        if near:
+            near[0].append(shape)
+        else:
+            groups.append([shape])
+    return groups
+
+
+def middle(group, value):
+    return float(load()[1].median([getattr(shape, value) for shape in group]))
+
+
+def follows(group, other):
+    """Vrai si other est à la place du chiffre qui suit group."""
+    return -.02 <= middle(other, "left") - middle(group, "right") <= .06
+
+
+def digit(first, group):
+    """Vrai si group peut suivre le chiffre first dans une quantité : aussi blanc, et à la même hauteur."""
+    narrow = first[0].right - first[0].left <= ONE  # un « 1 » : aucun chiffre ne commence plus bas
+    return (middle(group, "tone") > .83 * middle(first, "tone")
+            and middle(group, "top") - middle(first, "top") < (.015 if narrow else .035))
+
+
+def best(groups):
+    """Suite de chiffres vue aux seuils les plus nombreux.
+
+    Un « 0 » coupé en deux par un seuil trop haut, ou deux chiffres collés par un seuil trop bas, se voient moins souvent.
+    """
+    groups = sorted(groups, key=lambda group: middle(group, "left"))
+
+    def extend(chain):
+        longer = [extend(chain + [group]) for group in groups if follows(chain[-1], group) and digit(chain[0], group)
+                  and middle(group, "left") > middle(chain[-1], "left")]
+        return max([chain, *longer], key=weight)
+
+    def weight(chain):
+        return sum(map(len, chain)) - len(chain), len(chain)  # à égalité, le nombre le plus long
+    return max((extend([group]) for group in groups if .08 <= middle(group, "left") <= .2), key=weight, default=[])
 
 
 def read(image):

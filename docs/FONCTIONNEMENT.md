@@ -52,7 +52,7 @@ Il contient deux parties, **Currency** et **Tablets**, chacune pour la session, 
 - **F3** (à changer dans **Paramètres**, **Overlay**) lit une fois l'onglet ouvert et pose le prix sur chaque objet : la valeur de la pile avec le total de l'onglet, ou le prix d'un seul exemplaire, au choix.
 - Les prix s'effacent au premier clic, avec Échap, Ctrl ou une flèche, si tu quittes le jeu, ou après 10 secondes. OniTracker ne surveille pas l'écran : il ne peut pas voir autrement que tu changes d'onglet.
 - Onglets reconnus : currency, essences, runes et leurs sous-onglets, delirium, abyss, expedition, ritual, fragments, catalysts. Tablets, Trials et Wombgifts n'ont pas de prix, car il dépend de leurs mods ou n'est pas publié.
-- Vérifié sur de vraies captures en 2560 × 1440 : aucune quantité fausse sur 545, mais quelques essences, très lumineuses, restent « ? ». Aux autres définitions (captures agrandies ou réduites), l'onglet currency n'a aucune erreur, mais quelques quantités d'essences peuvent être fausses.
+- Vérifié sur de vraies captures en 2560 × 1440 : aucune quantité fausse ni illisible sur 269 cases occupées. Au-dessus de 1440, les essences se lisent aussi bien (images simulées). En 1080, environ 5 % de leurs quantités restent « ? », et plus rarement une peut être fausse ; en 900, ces erreurs sont plus fréquentes.
 
 ## Lancement
 

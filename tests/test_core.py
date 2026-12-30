@@ -1300,6 +1300,30 @@ class ReadingImage(unittest.TestCase):
             self.assertEqual([bool(shapes) for shapes in low], [True], height)
             self.assertEqual(len(level), 2, height)  # à la hauteur du « 1 », c'est peut-être un chiffre
 
+    def test_a_dull_shape_after_a_digit_is_the_icon(self):
+        cv2, np = reader()
+        def draw(tone):
+            cell = np.full((560, 560, 3), (60, 20, 15), np.uint8)
+            for digit, x, shade in (("2", 75, 255), ("4", 160, tone)):
+                for color, thickness in ((0, 36), (shade, 14)):
+                    cv2.putText(cell, digit, (x, 155), cv2.FONT_HERSHEY_SIMPLEX, 4, (color,) * 3, thickness, cv2.LINE_AA)
+            return cv2.resize(cell, (70, 70), interpolation=cv2.INTER_AREA)
+        self.assertEqual([bool(shapes) for shapes in inventory.digits(draw(190))], [True])
+        self.assertEqual([bool(shapes) for shapes in inventory.digits(draw(255))], [True, True])
+
+    def test_a_one_is_not_lost_before_a_digit_touched_by_a_glint(self):
+        cv2, np = reader()
+        cell = np.full((560, 560, 3), (60, 20, 15), np.uint8)
+        for color, edge in ((0, 12), (255, 0)):
+            cv2.rectangle(cell, (75 - edge, 65 - edge), (110 + edge, 80 + edge), (color,) * 3, -1)
+            cv2.rectangle(cell, (92 - edge, 65 - edge), (110 + edge, 165 + edge), (color,) * 3, -1)
+        cv2.putText(cell, "3", (126, 163), cv2.FONT_HERSHEY_SIMPLEX, 4.6, (0, 0, 0), 30, cv2.LINE_AA)
+        cv2.putText(cell, "3", (126, 163), cv2.FONT_HERSHEY_SIMPLEX, 4.6, (255, 255, 255), 14, cv2.LINE_AA)
+        cv2.rectangle(cell, (98, 180), (170, 188), (170, 170, 170), -1)  # reflet collé au bas du « 3 », jusque sous le « 1 »
+        cv2.rectangle(cell, (150, 166), (170, 188), (170, 170, 170), -1)
+        shapes = inventory.digits(cv2.resize(cell, (70, 70), interpolation=cv2.INTER_AREA))
+        self.assertEqual([bool(views) for views in shapes], [True, True])
+
     def test_gold_is_whole_or_unknown(self):
         cv2, np = reader()
         def draw(text, x):
