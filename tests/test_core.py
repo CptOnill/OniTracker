@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from onitracker import (currency, game, gamelog, history, inventory, loot, names, ocr, prices, reading, reminder, sound, stash,
+from onitracker import (currency, game, gamelog, history, inventory, loot, names, numerals, ocr, prices, reading, reminder, sound, stash,
                         stats, updates)
 from onitracker.store import Store
 from onitracker.tracker import Tracker
@@ -1245,6 +1245,35 @@ class ReadingImage(unittest.TestCase):
         cell[:] = (70, 20, 20)
         cell[10:, 12:] = (60, 13, 57)  # la lueur d'une essence rouge couvre tout le bas de la case
         self.assertEqual([slot for slot, _, back in inventory.cells(image) if back], [15])
+
+    def test_the_level_of_an_uncut_gem_is_read_on_its_icon(self):
+        cv2, np = reader()
+        side = inventory.SIDE
+        art = cv2.resize(np.random.default_rng(8).integers(0, 200, (8, 8, 3), np.uint8), (side, side), interpolation=cv2.INTER_CUBIC)
+
+        def seen(text):
+            """L'icône telle que le jeu la montre, avec ce niveau en bas à droite."""
+            large, right = cv2.resize(art, None, fx=numerals.ZOOM, fy=numerals.ZOOM).astype(np.float32), numerals.RIGHT
+            for letter in reversed(text):
+                stroke, place = (layer[..., None] for layer in numerals.letters()[letter])
+                x, y = round((right - numerals.WIDTHS[letter] - numerals.OUTLINE) * numerals.ZOOM), (numerals.TOP - 1) * numerals.ZOOM
+                spot = large[y:y + len(place), x:x + place.shape[1]]
+                spot[:] = spot * (1 - place) + 240 * stroke
+                right -= numerals.WIDTHS[letter] + numerals.GAP
+            return cv2.resize(large, (side, side), interpolation=cv2.INTER_AREA).astype(np.uint8)
+
+        self.assertEqual([numerals.level(seen(text)) for text in numerals.LEVELS], list(range(1, 21)))
+        self.assertIsNone(numerals.level(art))
+        library = Path(self.enterContext(tempfile.TemporaryDirectory())) / "icones.zip"
+        with zipfile.ZipFile(library, "w") as archive:
+            archive.writestr("gem", inventory.encode(cv2.cvtColor(art, cv2.COLOR_BGR2BGRA)))
+        entries = [[f"Uncut Skill Gem (Level {level})", "gem", "1x1"] for level in range(1, 20)]
+        with mock.patch.object(names, "entries", lambda: entries):
+            found = names.identify(library, [inventory.Pile(slot, seen(text), 0) for slot, text in enumerate(("XIX", "IV", "", "XX"))])
+        # Sans niveau lisible, ou connu, la gemme est comptée, mais sans prix.
+        self.assertEqual([(pile.name, pile.count) for pile in found],
+                         [("Uncut Skill Gem (Level 19)", 1), ("Uncut Skill Gem (Level 4)", 1), ("Uncut Skill Gem", 1), ("Uncut Skill Gem", 1)])
+        self.assertEqual([names.numeral(name) for name in ("Uncut Skill Gem (Level 19)", "Uncut Skill Gem")], ["XIX", ""])
 
     def test_same_shapes_are_told_apart_by_their_color(self):
         cv2, np = reader()

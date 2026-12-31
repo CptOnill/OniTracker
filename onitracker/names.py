@@ -8,7 +8,7 @@ from http.client import HTTPException
 from multiprocessing.pool import ThreadPool
 from threading import Lock
 
-from . import game
+from . import game, numerals
 from .inventory import SIDE
 from .ocr import load
 
@@ -90,7 +90,10 @@ def art(path, name):
 
 
 def numeral(name):
-    """Chiffre que le jeu ajoute sur l'icône quand plusieurs versions d'un objet la partagent, sinon rien."""
+    """Chiffre que le jeu ajoute sur l'icône quand plusieurs versions ou niveaux d'un objet la partagent, sinon rien."""
+    level = re.search(r" \(Level (\d+)\)$", name)
+    if level:
+        return next((text for text, value in numerals.LEVELS.items() if value == int(level[1])), "")
     urls = dict(catalog())
     for bars, prefix in game.played.TIERS.items():
         if prefix and name.startswith(prefix) and name in urls and urls[name] == urls.get(name.removeprefix(prefix)):
@@ -99,7 +102,7 @@ def numeral(name):
 
 
 def plain(name):
-    """Nom sans son niveau, que l'icône ne montre pas."""
+    """Nom sans son niveau, que l'icône téléchargée ne montre pas."""
     return re.sub(r" \(Level \d+\)$", "", name)
 
 
@@ -133,7 +136,7 @@ def identify(path, piles):
     if not path.exists():
         return [pile for pile in piles if pile.count != 0]
     _, np, _ = load()
-    alone = single()
+    alone, known = single(), {name for name, _ in catalog()}
     shared, finders = library(path, path.stat().st_mtime_ns)
     left, named = {pile.slot: pile for pile in piles}, []
     for size, find in finders:
@@ -145,8 +148,12 @@ def identify(path, piles):
             icon = np.vstack([np.hstack([left[s].icon for s in slots[start:start + size[0]]])
                               for start in range(0, len(slots), size[0])])
             url, likeness, clear = find(icon)
-            if likeness > ALONE if url in alone else clear and pile.count != 0:
-                name = choose(shared[url], tier(icon)) if clear else None
+            name = choose(shared[url], tier(icon)) if clear else None
+            numbered = f"{name} (Level {numerals.level(icon)})" if name and name not in known else ""
+            if numbered in known:
+                name = numbered
+            # Un long niveau cache une bonne part de la gemme, mais le lire suffit : l'équipement n'en a pas.
+            if likeness > ALONE or name == numbered if url in alone else clear and pile.count != 0:
                 named.append(pile._replace(name=name, count=pile.count or 1 if url in alone else pile.count))
                 for s in slots:
                     del left[s]

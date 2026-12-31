@@ -18,7 +18,7 @@
 
 - Les objets qui affichent une quantité sont comptés (currency et autres piles). Ceux qui n'en affichent pas sont comptés à l'unité s'ils s'échangent sur poe.ninja (gemmes Lineage, Uncut Gems, Reliquary Keys, fragments...), comme les tablettes, les waystones, les Wombgifts, les Inscribed Ultimatum et les Djinn Barya. Les équipements, joyaux et autres gemmes ne le sont pas.
 - Les Tablets (uniques comprises), Trials (Djinn Barya et Inscribed Ultimatum), Wombgifts et Waystones n'ont pas de prix fiable : **Mapping** et **Historique** montrent combien tu en as trouvé, et combien par map. La case **T15+** compte à part les waystones de tier 15 et 16. Leur tier vient de leur icône. Le compte vient de l'inventaire relevé en sortie de map : vendre ou utiliser ceux du stash ne le change pas.
-- Un objet est reconnu et nommé seul, en comparant ton inventaire aux icônes du jeu, téléchargées une fois au premier lancement. En cas de doute, l'objet reste « À nommer » : clique dessus et choisis dans la liste. C'est parfois le cas d'essences dont les icônes ne diffèrent que par une nuance : elles peuvent même être réunies sur une seule ligne. Le niveau d'une Uncut Gem ne se voit pas sur son icône : elle est comptée sans prix.
+- Un objet est reconnu et nommé seul, en comparant ton inventaire aux icônes du jeu, téléchargées une fois au premier lancement. En cas de doute, l'objet reste « À nommer » : clique dessus et choisis dans la liste. C'est parfois le cas d'essences dont les icônes ne diffèrent que par une nuance : elles peuvent même être réunies sur une seule ligne. Le niveau d'une Uncut Gem (Skill, Support ou Spirit) se lit dans le chiffre romain en bas à droite de sa case, et chaque niveau a son prix. S'il est illisible, elle est comptée sans prix.
 - La liste des objets suit les versions d'OniTracker : après une mise à jour, seules les nouvelles icônes sont téléchargées. D'ici là, un objet ajouté par le jeu peut prendre le nom d'un objet très ressemblant. Toutes les heures, la tâche des prix compare la liste aux objets échangés sur poe.ninja et ouvre un signalement sur GitHub s'il en manque ; `python outils/objets.py`, suivi de `poe1` ou `poe2`, refait alors la liste.
 - La partie Loot est réduite à sa valeur estimée. **Tout afficher** montre chaque objet. Dans **Paramètres**, le sous-onglet **Loot** permet d'y ajouter les piles qui valent au moins un certain prix, avec un exemple.
 - La valeur est une estimation aux derniers prix de poe.ninja, dans la ligue choisie dans **Paramètres**, **Loot** (au départ, la ligue softcore en cours), avec leur date affichée. Un objet sans prix n'est pas compté, et leur nombre est indiqué.
@@ -124,6 +124,7 @@ Les prix viennent de l'API publique de [poe.ninja](https://poe.ninja). Ses règl
 | `currency.py` | Relevés de currency et PnL |
 | `inventory.py` | Lecture des piles de l'inventaire et reconnaissance des icônes |
 | `names.py` | Icônes du jeu et noms des objets |
+| `numerals.py` | Niveau des Uncut Gems, en chiffres romains |
 | `loot.py` | Relevés de loot |
 | `prices.py` | Valeur du loot |
 | `updates.py` | Mise à jour de l'application installée |
