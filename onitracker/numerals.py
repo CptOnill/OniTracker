@@ -9,7 +9,8 @@ WIDTHS = {"I": 4.5, "V": 11.1, "X": 9.3}
 HEIGHT, STROKE, OUTLINE, GAP = 13.4, 2.2, 1, 1  # le trait est blanc, bordé de noir
 RIGHT, TOP = 57, 42                             # bord droit et haut du nombre
 ZOOM = 2     # les lettres se cherchent au demi-point
-SURE = .6    # ressemblance minimale ; vu : .83 au moins pour une vraie lettre, .5 au plus pour le reste
+SURE = .6    # ressemblance minimale ; vu : .81 au moins pour une vraie lettre, .4 au plus après la dernière
+DOUBT = .45  # au-delà, c'est peut-être une lettre mal vue : un niveau tronqué serait faux
 LEVELS = {"X" * (level // 10) + ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")[level % 10]: level for level in range(1, 21)}
 
 
@@ -51,5 +52,5 @@ def level(icon):
                 found.append((near[row, column], letter, y + row, (x - slack + column) / ZOOM + OUTLINE))
         score, letter, row, left = max(found, default=(0, "", 0, 0))
         if score < SURE:
-            return LEVELS.get(text)
+            return LEVELS.get(text) if score < DOUBT else None
         text, top, right, slack = letter + text, int(row), left - GAP, 2

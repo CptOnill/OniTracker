@@ -1,13 +1,14 @@
 """Lire l'onglet du stash ouvert dans une image de la fenêtre du jeu.
 
-Dans ces onglets, chaque objet a toujours la même place : le fichier stash.txt du jeu les donne toutes, en points d'un jeu haut de 1440.
+Dans presque tous, chaque objet a toujours la même place : le fichier stash.txt du jeu les donne toutes, en points d'un jeu haut de 1440.
+L'onglet des gemmes est une liste : voir gems().
 Les 14 cases libres du bas de l'onglet currency n'y sont pas, ni les onglets sans prix.
 """
 
 from functools import cache
 from typing import NamedTuple
 
-from . import game, inventory
+from . import game, inventory, names, numerals
 from .ocr import ReadError, engine, load
 
 HEIGHT = 1440
@@ -15,6 +16,10 @@ PANEL = 900, 1100  # largeur et hauteur où se trouvent toutes les cases, le sta
 FRAME = 3          # écart de lumière entre le cadre d'une case et son bord intérieur
 SEEN = .7          # part des cadres à retrouver pour reconnaître un onglet
 SHIFT = 2          # décalage toléré, en points
+GEM = 64                   # onglet des gemmes : d'une case à la suivante, au point près,
+GEM_STEP = 63.95           # et en moyenne sur toute une rangée,
+GEMS_LEFT = 39             # bord gauche de la première,
+GEMS_LIST = 245, 1001      # haut et bas de la liste, qui coupe ses première et dernière rangées
 BLUE = 1.16        # bleu du fond d'une case occupée, rapporté aux autres couleurs
 counts = {}         # {coin de case déjà lu: quantité} : d'un relevé à l'autre, presque toutes les cases sont identiques
 VIEWS = (-1, 0), (-1, -2)  # places où lire une quantité : les deux lectures ne doivent pas se contredire
@@ -120,3 +125,78 @@ def number(api, image, x, y, side, scale):
             counts.clear()
         counts[key] = inventory.number(api, count) if count else None
     return counts[key]
+
+
+def gems(image, library):
+    """(onglet, cases) des gemmes visibles dans l'onglet des gemmes, ou None s'il n'est pas ouvert.
+
+    Cet onglet est une liste à faire défiler : ses rangées se trouvent par leurs cadres, et ses gemmes par leur icône.
+    library : icônes du jeu gardées sur le PC.
+    """
+    view = panel(image)
+    left, rows = shelves(view)
+    if not rows:
+        return None
+    side, seen = GEM - 2, {}
+    for top in rows:
+        for x in edges(left)[:-1] + 2:
+            cell = view[top + 1:top + 1 + side, x:x + side]
+            # Le prix se pose en haut de la case, pour laisser voir le niveau.
+            seen.setdefault(cell.tobytes(), (cell, []))[1].append(Place(int(x), top + 1, side, 24, ""))
+    # Beaucoup de gemmes sont identiques au point près : une lecture suffit. Une ligne sur deux : aucune n'a de voisine.
+    seen = {24 * rank: found for rank, found in enumerate(seen.values())}
+    piles = [inventory.Pile(slot, inventory.clean(cell, []), 0) for slot, (cell, _) in seen.items()]
+    cells = []
+    for pile in names.identify(library, piles, level):
+        if pile.name:
+            count = None if numbered(pile.name) else 1
+            cells += [Cell(place._replace(name=pile.name), count) for place in seen[pile.slot][1]]
+    return "gems", cells
+
+
+def level(icon):
+    """Niveau d'une gemme : les cases y sont plus petites que dans l'inventaire, mais pas les chiffres."""
+    cv2, np, _ = load()
+    side = inventory.SIDE
+    small, size = np.zeros_like(icon), round(side * (GEM - 2) / (inventory.CELL * HEIGHT))
+    small[side - size:, side - size - 2:-2] = cv2.resize(icon, (size, size), interpolation=cv2.INTER_AREA)
+    return numerals.level(small)
+
+
+def numbered(name):
+    """Vrai si le prix de cet objet dépend d'un niveau qui n'a pas pu être lu."""
+    return any(known != name and names.plain(known) == name for known, _ in names.catalog())
+
+
+def edges(left):
+    """Bords des cases d'une rangée de gemmes."""
+    _, np, _ = load()
+    return np.round(left + GEM_STEP * np.arange(inventory.COLUMNS + 1)).astype(int)
+
+
+def shelves(view):
+    """Rangées de gemmes entières : (leur bord gauche, le haut de chacune). Un trait clair entoure chaque case."""
+    _, np, _ = load()
+    first, last = GEMS_LIST
+    light = view[first:last, :, 1].astype(np.float32)
+    found, best = (GEMS_LEFT, []), 0
+    for left in range(GEMS_LEFT - SHIFT, GEMS_LEFT + SHIFT + 1):
+        columns = edges(left)
+        lines = columns[1:-1]
+        upright = np.median(light[:, lines] - np.maximum(light[:, lines - 2], light[:, lines + 2]), axis=1)
+        inside = np.concatenate([np.arange(x + 8, x + GEM - 8) for x in columns[:-1]])
+        steps = np.median(light[2:, inside] - light[:-2, inside], axis=1)
+        # Le bord du haut est plus clair que l'intérieur, dessous ; celui du bas, que l'intérieur, dessus.
+        above, below = -steps[:-GEM + 2], steps[GEM - 2:]
+        below = np.max([below[:-2], below[1:-1], below[2:]], axis=0)  # les rangées ne sont pas toutes au point près
+        scores = [min(a, b, np.median(upright[top + 5:top + GEM - 4])) for top, (a, b) in enumerate(zip(above[1:], below))]
+        rows = []
+        for top in np.argsort(scores, kind="stable")[::-1]:  # à égalité, le plus bas : au-dessus du trait, le fond est clair aussi
+            if scores[top] <= FRAME:
+                break
+            if all(abs(top - other) >= GEM - 2 for other in rows):
+                rows.append(int(top))
+        total = sum(scores[top] for top in rows)
+        if total > best:
+            best, found = total, (left, sorted(first + top + 1 for top in rows))
+    return found

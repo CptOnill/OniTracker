@@ -259,13 +259,16 @@ class App:
             self.tags.show(place, "Aucun prix connu pour cet onglet", [])
         else:
             chaos, unit = prices.current().chaos, self.store.get("pricing", "pile") == "unit"
-            cells = [cell for cell in found[1] if cell.count != 0 and cell.place.name in chaos]
-            tags = [(cell.place, "?" if not unit and cell.count is None else
+            gems = found[0] == "gems"  # sans son niveau, une gemme n'a pas de prix : elle porte un « ? »
+            cells = [cell for cell in found[1] if cell.count != 0 and (cell.place.name in chaos or gems and cell.count is None)]
+            tags = [(cell.place, "?" if cell.place.name not in chaos or not unit and cell.count is None else
                      prices.short(chaos[cell.place.name] * (1 if unit else cell.count))) for cell in cells]
-            total = prices.show(sum(chaos[cell.place.name] * (cell.count or 0) for cell in cells))
+            total = prices.show(sum(chaos.get(cell.place.name, 0) * (cell.count or 0) for cell in cells))
             unread = sum(cell.count is None for cell in cells)
-            self.tags.show(place, "Prix à l'unité" if unit else f"Onglet : {total}" + (
-                f" · {plural(unread, 'pile')} non lue{'s' if unread > 1 else ''}" if unread else ""), tags)
+            title = "Prix à l'unité" if unit and not gems else f"{'Gemmes visibles' if gems else 'Onglet'} : {total}"
+            if unread and (gems or not unit):
+                title += f" · {plural(unread, 'gemme' if gems else 'pile')} non lue{'s' if unread > 1 else ''}"
+            self.tags.show(place, title, tags)
 
     def receive(self, taken):
         """Enregistrer un relevé, et dire au joueur ce qui a été lu."""

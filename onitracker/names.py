@@ -128,8 +128,10 @@ def library(path, _):
     return shared, [(size, matcher(sizes[size], alone)) for size in sorted(sizes, reverse=True)]
 
 
-def identify(path, piles):
+def identify(path, piles, level=numerals.level):
     """Donner aux objets de l'inventaire le nom de leur icône. Une pile douteuse reste sans nom.
+
+    level : fonction qui lit le niveau écrit sur une icône.
 
     Sans quantité affichée, seuls les objets comptés à l'unité sont gardés : le reste est de l'équipement.
     """
@@ -149,7 +151,7 @@ def identify(path, piles):
                               for start in range(0, len(slots), size[0])])
             url, likeness, clear = find(icon)
             name = choose(shared[url], tier(icon)) if clear else None
-            numbered = f"{name} (Level {numerals.level(icon)})" if name and name not in known else ""
+            numbered = f"{name} (Level {level(icon)})" if name and name not in known else ""
             if numbered in known:
                 name = numbered
             # Un long niveau cache une bonne part de la gemme, mais le lire suffit : l'équipement n'en a pas.

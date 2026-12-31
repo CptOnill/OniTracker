@@ -138,7 +138,8 @@ class Panel(Form):
         self.pricing = self.choice(card, [*PRICING.values()], self.change_pricing)
         self.pricing.set(PRICING[self.store.get("pricing", "pile")])
         self.fold(card, "Onglets sans prix", ("Tablets, Trials et Wombgifts : leur prix dépend de leurs mods, ou n'est pas "
-                                              "publié sur poe.ninja. Les onglets normaux ne sont pas lus.",))
+                                              "publié sur poe.ninja. Les onglets normaux ne sont pas lus.",
+                                              "Dans l'onglet des gemmes, seules les Uncut et les Lineage visibles ont un prix.",))
 
     def valuing(self):
         card = self.card("Affichage du loot")

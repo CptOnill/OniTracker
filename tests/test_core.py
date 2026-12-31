@@ -1420,6 +1420,35 @@ class ReadingStash(unittest.TestCase):
             self.assertIsNone(stash.read(self.draw("runes"), "currency"))
             self.assertIsNone(stash.read(self.draw("currency")[:, 1200:]))
 
+    def test_whole_rows_of_gems_are_found_in_a_list(self):
+        cv2, np = reader()
+        image, left = np.full((1440, 2560, 3), 76, np.uint8), stash.GEMS_LEFT + 1
+        first, last = stash.GEMS_LIST
+        tops = [300, 364, 471, last - 30]  # la dernière rangée dépasse de la liste
+        for top in tops:
+            edges = stash.edges(left)
+            image[top:top + stash.GEM + 1, edges[0]:edges[-1] + 1] = (30, 25, 25)
+            for x in edges:
+                image[top:top + stash.GEM + 1, x] = (60, 76, 91)
+            for y in (top, top + stash.GEM):
+                image[y, edges[0]:edges[-1] + 1] = (60, 76, 91)
+        image[last:] = 20
+        self.assertEqual(stash.shelves(stash.panel(image)), (left, tops[:3]))
+        self.assertEqual(stash.shelves(stash.panel(self.draw("runes")))[1], [])
+        self.assertIsNone(stash.gems(self.draw("runes"), None))
+
+        def identify(library, piles, level):
+            self.assertLess(len(piles), 5)  # les cases vides se ressemblent : elles ne sont pas toutes relues
+            return [pile._replace(name="Uncut Skill Gem" + " (Level 20)" * bool(pile.icon.max() > 150)) for pile in piles]
+
+        image[310:340, stash.edges(left)[2] + 10:stash.edges(left)[2] + 40] = 200
+        with mock.patch.object(names, "identify", identify):
+            title, cells = stash.gems(image, None)
+        self.assertEqual((title, len(cells)), ("gems", 36))
+        self.assertEqual([(cell.place.x, cell.place.y, cell.count) for cell in cells if cell.place.name.endswith("20)")],
+                         [(int(stash.edges(left)[2]) + 2, 301, 1)])
+        self.assertEqual({cell.count for cell in cells if cell.place.name == "Uncut Skill Gem"}, {None})  # sans niveau lu
+
     def test_an_unchanged_cell_is_not_read_again(self):
         reader()
         image, changed = self.draw("currency", full={3}), self.draw("currency", full={3})
