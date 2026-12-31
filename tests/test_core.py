@@ -1191,12 +1191,14 @@ class ReadingImage(unittest.TestCase):
                 art[name] = cv2.resize(small, (inventory.SIDE, inventory.SIDE), interpolation=cv2.INTER_CUBIC)
                 archive.writestr(name, inventory.encode(cv2.cvtColor(art[name], cv2.COLOR_BGR2BGRA)))
         gift, orb = art["Lavish Wombgift"], art["Chaos Orb"]
-        piles = [inventory.Pile(0, gift, 0), inventory.Pile(1, gift, None), inventory.Pile(2, orb, 0), inventory.Pile(3, orb, 7)]
+        boot, new = (cv2.resize(random.integers(0, 255, (8, 8, 3), np.uint8), gift.shape[:2], interpolation=cv2.INTER_CUBIC) for _ in range(2))
+        piles = [inventory.Pile(0, gift, 0), inventory.Pile(1, gift, None), inventory.Pile(2, orb, 0), inventory.Pile(3, orb, 7),
+                 inventory.Pile(4, boot, None), inventory.Pile(5, new, 2), inventory.Pile(6, orb, None)]  # le reflet d'une botte n'est pas une quantité
         entries = [[name, name] + ["1x1"] * name.endswith("Wombgift") for name in art]
         with mock.patch.object(names, "entries", lambda: entries):
             found = names.identify(library, piles)
         self.assertEqual([(pile.slot, pile.name, pile.count) for pile in found],
-                         [(0, "Lavish Wombgift", 1), (1, "Lavish Wombgift", 1), (3, "Chaos Orb", 7)])
+                         [(0, "Lavish Wombgift", 1), (1, "Lavish Wombgift", 1), (3, "Chaos Orb", 7), (5, None, 2), (6, "Chaos Orb", None)])
 
     def test_the_blank_edge_of_a_downloaded_icon_does_not_shift_it(self):
         cv2, np = reader()

@@ -133,7 +133,8 @@ def identify(path, piles, level=numerals.level):
 
     level : fonction qui lit le niveau écrit sur une icône.
 
-    Sans quantité affichée, seuls les objets comptés à l'unité sont gardés : le reste est de l'équipement.
+    Sans quantité affichée, ou avec une quantité illisible sur une image qui ne ressemble à aucune icône, seuls les objets
+    comptés à l'unité sont gardés : le reste est de l'équipement.
     """
     if not path.exists():
         return [pile for pile in piles if pile.count != 0]
@@ -159,6 +160,8 @@ def identify(path, piles, level=numerals.level):
                 named.append(pile._replace(name=name, count=pile.count or 1 if url in alone else pile.count))
                 for s in slots:
                     del left[s]
+            elif size == (1, 1) and pile.count is None and likeness <= LIKE:
+                del left[slot]  # un reflet pris pour un chiffre, sur un morceau d'équipement
     return sorted((pile for pile in [*named, *left.values()] if pile.count != 0), key=lambda pile: pile.slot)
 
 
@@ -188,7 +191,7 @@ def matcher(icons, alone):
         if close.sum() > 1:
             counted = {url not in alone for url, near in zip(icons, close) if near}
             if len(counted) > 1:
-                return None, 0, False
+                return None, best, False
             if counted.pop():  # des essences ou des liquides de même forme
                 detail, limit = 1 - (1 - likeness) * (1 - shades(library, close, icon, seen)), SHADE
             else:
