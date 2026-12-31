@@ -23,7 +23,7 @@ from .overlay import PriceTags
 from .settings import KEYS, Settings
 from .summary import Summary
 from .texts import plural
-from .widgets import ASSETS, BG, CARD, DIM, FONT, GOLD, GREEN, LINE, RED, TEXT, Page
+from .widgets import ASSETS, BG, CARD, DIM, FONT, GOLD, GREEN, LINE, RED, TEXT, Page, rounded
 
 TABS = {"mapping": ("Mapping", Mapping), "loot": ("Loot", Loot), "history": ("Historique", History),
         "character": ("Personnage", Character), "settings": ("Paramètres", Settings)}
@@ -64,6 +64,10 @@ class App:
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.page = Page(root, self.scale, 20)
         self.page.pack(fill="both", expand=True)
+        self.lift = tk.Label(root, image=rounded(self.px(36), self.px(36), self.px(7), CARD, BG, GREEN), text="↑", fg=GREEN, bg=BG,
+                             font=(FONT, -self.px(18), "bold"), compound="center", bd=0, cursor="hand2")
+        self.lift.bind("<Button-1>", lambda _: self.page.yview_moveto(0))
+        self.page.configure(yscrollcommand=self.offer_top)
         self.dress()
 
         if not self.store.get("log"):
@@ -362,8 +366,16 @@ class App:
         self.reach(bottom)
 
     def reach(self, bottom):
-        """Laisser défiler la page jusqu'ici."""
-        self.page.configure(scrollregion=(0, 0, 1, max(self.px(bottom + 16), self.page.winfo_height())))
+        """Laisser défiler la page jusqu'ici, et un peu plus si elle dépasse, pour que le bouton ↑ ne cache pas la fin."""
+        end, high = self.px(bottom + 16), self.page.winfo_height()
+        self.page.configure(scrollregion=(0, 0, 1, end + self.px(40) if end > high else high))
+
+    def offer_top(self, *_):
+        """Montrer le bouton ↑ dès que le haut de la page est loin."""
+        if self.page.canvasy(0) > self.px(200):
+            self.lift.place(relx=1, rely=1, x=-self.px(12), y=-self.px(12), anchor="se")
+        else:
+            self.lift.place_forget()
 
     def scroll(self, event):
         way, inner = -1 if event.delta > 0 else 1, event.widget
