@@ -31,6 +31,8 @@ PRIVACY = {
         "Rien de tes données n'est envoyé."),
 }
 TEAMMATES = "Ajoute seulement tes personnages : un coéquipier régulier peut apparaître ici. × retire la ligne."
+MUTED = ("Ton mode « Ne pas déranger » est activé : le jeu n'écrit plus tes niveaux ni tes morts dans son journal. "
+         "Tape /dnd dans le jeu pour le couper.")
 SCANNING = "Lecture de l'historique dans Client.txt…"
 NOTICE = "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
 

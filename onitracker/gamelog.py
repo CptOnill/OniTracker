@@ -21,6 +21,8 @@ EVENT = re.compile("|".join(f"(?P<{kind}>{pattern})" for kind, pattern in (  # u
     # Ces quatre-là suivent la langue du jeu, anglais ou français ; les autres sont en anglais partout.
     ("afk_on", r": (?:AFK mode is now ON|Le mode Absent \(AFK\) est désormais activé)\..*"),
     ("afk_off", r": (?:AFK mode is now OFF|Le mode Absent \(AFK\) est désactivé)\..*"),
+    ("dnd_on", r": DND mode is now ON\..*"),  # réécrit par le jeu à chaque zone ; phrase française inconnue
+    ("dnd_off", r": DND mode is now OFF\..*"),
     ("level", r": (\S+) \(([^)]+)\) (?:is now level|a atteint le niveau) (\d+)\.?"),
     ("death", r": (\S+) (?:has been slain|vient de mourir)\."),
 )), re.I)

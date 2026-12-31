@@ -7,7 +7,7 @@ from tkinter import messagebox, ttk
 from .. import currency, game, history, prices, stats
 from .form import Form
 from .tab import Tab
-from .texts import SCANNING, TEAMMATES, clock, day_name, duration, plural
+from .texts import MUTED, SCANNING, TEAMMATES, clock, day_name, duration, plural
 from .widgets import BG, CARD, COLORS, DIM, GOLD, GREEN, LINE, RED, TEXT
 
 
@@ -82,6 +82,8 @@ class Character(Tab):
                            ("Morts", str(data.deaths), TEXT), ("Temps en map", duration(data.kinds["map"]), GREEN),
                            ("Moyenne par map", clock(data.average), TEXT),
                            ("Temps AFK", duration(data.afk), COLORS["afk"]))) + 10
+        if played and self.tracker.state["dnd"]:
+            y = page.under(page.text(20, y, MUTED, 9, GOLD, width=page.width)) + 12
         levels = stats.levels(self.store, who, now)[:5]
         if levels:
             page.text(20, y, "Derniers niveaux", 11, TEXT, True)

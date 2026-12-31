@@ -200,6 +200,14 @@ class Tracking(Case):
         self.assertEqual(self.summary(10).deaths, 1)
         self.assertEqual(self.level(1), 92)
 
+    def test_do_not_disturb_is_noticed(self):
+        muted, on = [], ': DND mode is now ON. Autoreply "This player has DND mode enabled."'
+        for at, line in ((5, on), (15, None), (16, on), (20, ": DND mode is now OFF.")):
+            self.log.line(at, line) if line else self.log.zone(at, 100, "MapA")
+            self.poll()
+            muted.append(self.tracker.state["dnd"])
+        self.assertEqual(muted, [True, False, True, False])
+
     def test_game_in_french(self):
         self.log.open(0)
         self.log.zone(0, 100, "MapA")

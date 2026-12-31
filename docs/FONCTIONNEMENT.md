@@ -87,6 +87,7 @@ L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. S
 | Map | Une instance de map. Les retours par portail et les zones annexes visitées depuis la map en font partie. Dans Path of Exile 2, une bataille ou un château de Conquerors of Wraeclast sur l'Atlas en est une aussi, mais pas les batailles des actes. |
 | Temps de jeu | Temps passé dans les zones, sans les moments AFK ni les pauses. |
 | Temps AFK | Entre les messages « AFK mode is now ON » et « OFF » du journal, ou leur équivalent français. Il commence quand le jeu te déclare AFK, pas dès que tu lâches la souris. |
+| Morts et niveaux | Lus dans `Client.txt`. En mode « Ne pas déranger » (`/dnd`), le jeu ne les y écrit pas : ils sont perdus, et l'onglet Personnage le signale (jeu en anglais). Le niveau affiché se corrige au prochain relevé d'XP. |
 | Session | Elle se termine si tu fermes le jeu plus de 5 minutes. Après un plantage, un AFK ou une pause, elle continue si tu reviens en moins de 30 minutes. |
 | Moyenne par map | Maps quittées uniquement. |
 | XP gagnée | Différence entre les relevés d'une même session, pertes à la mort comprises. Si tu n'as rien joué depuis ton dernier relevé, il sert aussi de départ à la session suivante. |

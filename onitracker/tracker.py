@@ -4,7 +4,7 @@ from . import currency, game, gamelog
 
 REOPEN = 12 * 3600  # au-delà, un même numéro d'instance désigne une autre map
 IDLE = dict(offset=0, path="", since=0, seen=0, login=0, instance="", zone=None, run=None, stay=None,
-            afk=False, paused=False, character=None)
+            afk=False, paused=False, dnd=False, character=None)
 
 
 class Tracker:
@@ -54,6 +54,8 @@ class Tracker:
                 self.rename(event.values[0])
             case "afk_on" | "afk_off":
                 self.interrupt(at, afk=event.kind == "afk_on")
+            case "dnd_on" | "dnd_off":  # Ne pas déranger : le jeu n'écrit plus ni les niveaux ni les morts
+                state["dnd"] = event.kind == "dnd_on"
             case "level" | "death":
                 self.signal(event)
         state["seen"] = max(state["seen"], at)
@@ -64,7 +66,7 @@ class Tracker:
         kind = game.played.kind_of(area)
         state["zone"] = dict(kind=kind, name=game.played.title_of(area), level=level)
         state["run"] = self.find_run(at, area) if kind == "map" else None
-        state["afk"] = False
+        state["afk"] = state["dnd"] = False
         self.begin_stay(at)
 
     def find_run(self, at, area):
@@ -131,7 +133,7 @@ class Tracker:
 
     def leave(self, at):
         self.end_stay(at)
-        self.state.update(zone=None, run=None, afk=False, paused=False)
+        self.state.update(zone=None, run=None, afk=False, paused=False, dnd=False)
 
     def interrupt(self, at, **change):
         self.end_stay(at)
