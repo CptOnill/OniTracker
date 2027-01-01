@@ -24,13 +24,13 @@ jobs:
       - name: Relever les prix de Path of Exile 1
         if: ${{ !cancelled() }}  # la panne d'un jeu ne prive pas l'autre de ses prix
         run: python3 outils/prix.py poe1
-      - name: Signaler les objets absents de noms.txt
+      - name: Signaler les objets absents de noms.txt et uniques.txt
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Ligue softcore en cours seulement. Un seul signalement ouvert à la fois ; outils/objets.py refait la liste.
           missing() {
-            comm -13 <(cut -f1 "onitracker/$1/noms.txt" | LC_ALL=C sort) <(awk '!NF{exit} NR>1' "$2" | cut -f1 | LC_ALL=C sort)
+            comm -13 <(cat "onitracker/$1/"{noms,uniques}.txt 2>/dev/null | cut -f1 | LC_ALL=C sort -u) <(awk '!NF{exit} NR>1' "$2" | cut -f1 | LC_ALL=C sort)
           }
           { missing poe2 prix.txt; missing poe1 prix-poe1.txt; } > manquants.txt
           title="Objets à ajouter à noms.txt"

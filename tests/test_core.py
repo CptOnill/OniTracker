@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from onitracker import (currency, game, gamelog, history, inventory, loot, names, numerals, ocr, prices, reading, reminder, rewards, sound,
+from onitracker import (currency, game, gamelog, history, inventory, loot, names, numerals, ocr, prices, reading, reminder, rewards, ritual, sound,
                         stash, stats, updates)
 from onitracker.store import Store
 from onitracker.tracker import Tracker
@@ -1496,6 +1496,78 @@ class ReadingRewards(unittest.TestCase):
             title, tags = rewards.tags([cell("Chaos Orb", 2), cell("Exalted Orb", None), cell("Unknown", 1), cell("Divine Orb", 1)])
             self.assertEqual((title, [text for _, text in tags]), ("La plus chère : 1x Divine Orb, 1 div", ["2 c", "?", "1 div"]))
             self.assertEqual(rewards.tags([cell("Unknown", 1)]), ("Aucun prix connu pour ces récompenses", []))
+            # Dans un Ritual, une pile pas reconnue porte un « ? » : elle vaut peut-être cher.
+            self.assertEqual([text for _, text in ritual.tags([cell("", 1), cell("Unknown", 1), cell("Chaos Orb", 1)])[1]], ["1 c", "?"])
+
+
+class ReadingRitual(unittest.TestCase):
+    """Objets inventés, dans une grille dessinée comme celle d'un Ritual."""
+
+    def setUp(self):
+        cv2, np = reader()
+        # Des images au hasard, mais pas du bruit : des taches de quelques points, sur un fond transparent.
+        self.icons, random = {}, np.random.default_rng(3)
+        for name, columns, rows in (("Boots", 2, 2), ("Cap", 2, 2), ("Robe", 2, 3), ("Coat", 2, 3), ("Twin", 2, 3), ("Ring", 1, 1), ("Band", 1, 1)):
+            icon = random.integers(0, 256, (rows * 6, columns * 6, 4), np.uint8)
+            icon[..., 3] = np.where(icon[..., 3] > 90, 255, 0)
+            self.icons[name] = cv2.resize(icon, (columns * ritual.RAW, rows * ritual.RAW), interpolation=cv2.INTER_NEAREST)
+        self.icons["Twin"] = self.icons["Robe"].copy()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.library = Path(folder.name) / "icones.zip"
+        with zipfile.ZipFile(self.library, "w") as archive:
+            for name, icon in self.icons.items():
+                archive.writestr(name, cv2.imencode(".png", icon)[1].tobytes())
+        for patch in (mock.patch.object(names, "uniques", lambda: [(name, name) for name in self.icons]), mock.patch.object(ritual, "engine"),
+                      mock.patch.object(names, "identify", lambda *_: [])):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.addCleanup(ritual.drawings.cache_clear)
+
+    def draw(self, items, height=1440, left=409):
+        """items : {case: (nom, en gris)}"""
+        cv2, np = reader()
+        image, size = np.full((1440, 2560, 3), 5, np.uint8), ritual.STEP
+        for slot, (name, gray) in items.items():
+            icon = self.icons[name]
+            rows, columns = icon.shape[0] // ritual.RAW, icon.shape[1] // ritual.RAW
+            y, x = round(ritual.TOP + slot // 12 * size), round(left + slot % 12 * size)
+            icon = cv2.resize(icon, (round(columns * size), round(rows * size)), interpolation=cv2.INTER_AREA)
+            color, clear = icon[..., :3], icon[..., 3:] / 255
+            if gray:
+                color = color.mean(axis=2, keepdims=True)
+            image[y:y + len(icon), x:x + icon.shape[1]] = color * clear + np.array([40, 5, 5]) * (1 - clear)
+        for line in range(13):
+            x = round(left + line * size)
+            image[ritual.TOP:round(ritual.TOP + 10 * size), x:x + 2] = (27, 46, 56)
+        for line in range(11):
+            y = round(ritual.TOP + line * size)
+            image[y:y + 2, left:round(left + 12 * size)] = (27, 46, 56)
+        return cv2.resize(image, None, fx=height / 1440, fy=height / 1440, interpolation=cv2.INTER_AREA)
+
+    def test_the_grid_is_found_wherever_the_window_is(self):
+        for height, left in ((1440, 409), (1080, 409), (2160, 700)):
+            x, y = ritual.grid(self.draw({0: ("Boots", False)}, height, left))
+            self.assertLessEqual(max(abs(x - left), abs(y - ritual.TOP)), 2)
+        self.assertIsNone(ritual.read(self.draw({}, left=20), self.library))  # un onglet normal du stash
+        self.assertIsNone(ritual.read(ReadingStash().draw("runes"), self.library))
+
+    def test_uniques_are_named_even_in_gray_but_never_guessed(self):
+        # Robe et Twin ont la même image : rien ne dit laquelle c'est.
+        title, cells = ritual.read(self.draw({0: ("Boots", False), 2: ("Coat", True), 11: ("Ring", False), 40: ("Robe", False)}), self.library)
+        self.assertEqual(title, "ritual")
+        found = {cell.place.name: cell.place for cell in cells}
+        self.assertEqual(found.keys(), {"Boots", "Coat", "Ring"})
+        self.assertEqual((found["Coat"].width, found["Coat"].height), (141, 211))
+
+    def test_the_golden_frame_of_a_deferred_item_is_removed(self):
+        _, np = reader()
+        icon = np.full((inventory.SIDE, inventory.SIDE, 3), (40, 5, 5), np.uint8)
+        icon[20:40, 20:40] = 120
+        framed = icon.copy()
+        framed[:5] = framed[-5:] = framed[:, :5] = framed[:, -5:] = (62, 157, 221)
+        self.assertTrue((ritual.bare(framed) == icon).all())
+        self.assertIs(ritual.bare(icon), icon)
 
 
 class ReadingStash(unittest.TestCase):
@@ -1626,7 +1698,7 @@ class Relay(unittest.TestCase):
             if url.endswith("leagues"):
                 return json.dumps([{"id": league} for league in ("Neuve", "Standard", "Hardcore")])
             rates = {"divine": .5} | ({} if "Standard" in url else {"chaos": 2})
-            lines = [] if "Hardcore" in url else [{"id": "divine", "primaryValue": 40}]
+            lines = [] if "Hardcore" in url or "stash/" in url else [{"id": "divine", "primaryValue": 40}]
             return json.dumps({"core": {"primary": "exalted", "rates": rates}, "lines": lines,
                                "items": [{"id": "divine", "name": "Divine Orb"}]})
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(prix, "fetch", answer), \
@@ -1639,6 +1711,19 @@ class Relay(unittest.TestCase):
         self.assertEqual((new.league, new.chaos), ("Neuve", {"Chaos Orb": 1, "Divine Orb": 80}))
         self.assertGreater(new.at, 5)
         self.assertEqual(standard, prices.Prices(5, "Standard", {"Divine Orb": 30}))
+
+    def test_a_unique_is_worth_its_most_common_version(self):
+        def answer(url):
+            if "stash/" not in url:
+                return json.dumps({"core": {"primary": "divine", "rates": {"chaos": 20}}, "lines": [{"id": "divine", "primaryValue": 1}],
+                                   "items": [{"id": "divine", "name": "Divine Orb"}]})
+            if "UniqueArmours" not in url:
+                return json.dumps({"lines": []})  # comme dans une ligue permanente
+            lines = [("Cap", 9, 4, False), ("Cap", .5, 300, False), ("Cap", .1, 900, True), ("Robe", None, 5, False)]
+            return json.dumps({"core": {"primary": "divine", "rates": {"chaos": 20}}, "lines": [
+                {"name": name, "primaryValue": value, "listingCount": count, "corrupted": corrupted} for name, value, count, corrupted in lines]})
+        with mock.patch.object(prix, "fetch", answer), mock.patch.object(prix.time, "sleep"):
+            self.assertEqual(prix.prices_in(prix.GAMES["poe2"], "Neuve"), {"Chaos Orb": 1, "Divine Orb": 20, "Cap": 10})
 
 
 class Layout(Case):

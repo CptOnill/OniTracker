@@ -9,7 +9,7 @@ from datetime import datetime
 from fractions import Fraction
 from tkinter import font as tkfont, ttk
 
-from .. import __version__, capture, game, gamelog, history, loot, names, prices, reading, reminder, rewards, stash, updates
+from .. import __version__, capture, game, gamelog, history, loot, names, prices, reading, reminder, rewards, ritual, stash, updates
 from ..store import SHARED, Store
 from ..tracker import Tracker
 from .alerts import Alerts
@@ -263,6 +263,8 @@ class App:
             self.tags.show(place, "Aucun prix connu pour cet onglet", [])
         elif found[0] == "rewards":
             self.tags.show(place, *rewards.tags(found[1]), size=21)
+        elif found[0] == "ritual":
+            self.tags.show(place, *ritual.tags(found[1]), corner=ritual.CORNER)
         else:
             chaos, unit = prices.current().chaos, self.store.get("pricing", "pile") == "unit"
             gems = found[0] == "gems"  # sans son niveau, une gemme n'a pas de prix : elle porte un « ? »

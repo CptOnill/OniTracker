@@ -19,7 +19,7 @@ REDUCED = {None: "La valeur totale seulement"} | {
     least: f"La valeur totale, et les piles valant au moins {least:g} chaos".replace(".", ",")
     for least in (.1, .5, 1, 5, 10, 20, 100)}
 PRICING = {"pile": "La valeur de la pile, et le total de l'onglet", "unit": "Le prix d'un seul exemplaire"}
-KEYS = {"hotkey": "le relevé", "price_key": "les prix du stash"}
+KEYS = {"hotkey": "le relevé", "price_key": "les prix"}
 PICK_SOUND = "Choisir un fichier .wav…"
 WORDS = 26  # longueur du rappel qui tient sur une ligne du bandeau
 TOP = 96    # haut des réglages dans la page
@@ -131,11 +131,12 @@ class Panel(Form):
 
         if not stash.layouts():
             return
-        card = self.card("Prix du stash et des expeditions")
+        card = self.card("Prix du stash, des expeditions et des Rituals")
         self.ask(card, "price_key")
         self.note("En jeu, ouvre un onglet du stash et appuie sur la touche : le prix de chaque objet s'affiche dessus, "
                   "jusqu'à ton prochain clic ou 10 secondes. Dans une expedition, elle donne la valeur de chaque ligne de la "
-                  "liste « Runeshape Combinations ». Dans le stash, tu vois :", card)
+                  "liste « Runeshape Combinations ». Dans un Ritual, elle donne celle des objets empilables et des uniques de la "
+                  "fenêtre « Favours ». Dans le stash, tu vois :", card)
         self.pricing = self.choice(card, [*PRICING.values()], self.change_pricing)
         self.pricing.set(PRICING[self.store.get("pricing", "pile")])
         self.fold(card, "Onglets sans prix", ("Tablets, Trials et Wombgifts : leur prix dépend de leurs mods, ou n'est pas "
