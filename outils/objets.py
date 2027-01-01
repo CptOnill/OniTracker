@@ -6,8 +6,8 @@ Une ligne par objet dans onitracker/poe1/noms.txt : nom, adresse de l'icône, pu
 l'unité (le jeu n'affiche alors pas de quantité). Un objet est retenu s'il s'échange sur poe.ninja ou s'il était déjà
 dans la liste : les données des jeux contiennent aussi des objets d'anciennes ligues.
 
-Pour Path of Exile 2, uniques.txt reçoit aussi les uniques de poe.ninja : nom, adresse de l'icône, puis « ? » si
-son objet de base a la même image : OniTracker ne peut alors pas dire si c'est lui.
+Pour Path of Exile 2, uniques.txt reçoit aussi les uniques de poe.ninja : nom, adresse de l'icône. Si RePoE donne une
+autre image, c'est la sienne : celle de poe.ninja est parfois ancienne, ou celle de l'objet de base.
 
 Ajoutés à la main, car poe.ninja n'en donne pas de prix : Djinn Barya, les tablettes et les waystones, qui s'obtiennent en map ; Greatwood II, gemme ordinaire à
 l'image de Cirel's Cultivation, pour ne pas les confondre ; Divination Card, l'icône commune à toutes les cartes.
@@ -28,9 +28,15 @@ ICONS = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/dataPa
 
 
 def drawn(url):
-    """Image du jeu que montre cette adresse de web.poecdn.com."""
-    code = re.search(r"/image/([^/]+)/", url)[1]
-    return json.loads(base64.urlsafe_b64decode(code + "=" * (-len(code) % 4)))[2]["f"]
+    """Image du jeu que montre cette adresse."""
+    code = re.search(r"/image/([^/]+)/", url)
+    if not code:  # elle vient déjà des données du jeu
+        return urllib.parse.unquote(url.partition("/Art/")[2].removesuffix(".png"))
+    return json.loads(base64.urlsafe_b64decode(code[1] + "=" * (-len(code[1]) % 4)))[2]["f"]
+
+
+def image(item):
+    return item["visual_identity"]["dds_file"].removeprefix("Art/").removesuffix(".dds")
 
 
 def main(name):
@@ -66,11 +72,19 @@ def main(name):
     names.write_text("".join(lines), encoding="utf-8", newline="\n")
     print(len(lines), "objets,", len(lines) - len(known), "de plus")
     if source.uniques:
-        plain = {item["visual_identity"]["dds_file"].removeprefix("Art/").removesuffix(".dds") for item in game.values()}
-        found = {(line["name"], line["icon"], *"?"[:drawn(line["icon"]) in plain])
-                 for league in leagues(source)[:2] for line, _ in uniques(source, league)}  # ligue en cours, softcore et hardcore
+        own = {}
+        for item in json.loads(fetch(data + "uniques.min.json")).values():
+            own.setdefault(item["name"], []).append(image(item))  # un unique peut avoir plusieurs images
         path = names.with_name("uniques.txt")
-        found |= {tuple(line.split("\t")) for line in path.read_text(encoding="utf-8").splitlines()} if path.exists() else set()
+        known = [line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+        known += [(line["name"], line["icon"]) for league in leagues(source)[:2] for line, _ in uniques(source, league)]  # softcore et hardcore
+        found = set()
+        for name, icon in known:
+            art = drawn(icon)
+            if art not in own.get(name, [art]):
+                art = own[name][0]
+                icon = f"{data}Art/{urllib.parse.quote(art)}.png"
+            found.add((name, icon))
         path.write_text("".join("\t".join(line) + "\n" for line in sorted(found)), encoding="utf-8", newline="\n")
         print(len(found), "uniques")
 

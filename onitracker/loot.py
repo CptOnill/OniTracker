@@ -74,7 +74,7 @@ def found_item(store, name, icon):
 
 def names(store, text=""):
     """Noms proposés : ceux du jeu et ceux déjà donnés, contenant tous les mots tapés."""
-    known = {name for name, _ in catalog() + uniques() if name}
+    known = {name for name, _ in catalog() + uniques()}
     known |= {row["name"] for row in store.rows("SELECT name FROM items WHERE name IS NOT NULL")}
     words = text.lower().split()
     return sorted(name for name in known if all(word in name.lower() for word in words))
