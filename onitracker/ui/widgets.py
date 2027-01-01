@@ -65,15 +65,34 @@ class Page(tk.Canvas):
         self.ratio = ratio
         self.width = 0    # largeur utile, entre deux marges de 20
         self.clicks = {}  # action de chaque élément cliquable
+        self.zone = None  # graphe à lire au survol : bords gauche, haut, droit et bas, puis action
+        self.mouse = None  # place de la souris dans la fenêtre
         self.tag_bind("click", "<Button-1>", lambda _: self.clicks[self.find_withtag("current")[0]]())
         self.tag_bind("click", "<Enter>", lambda _: self.configure(cursor="hand2"))
         self.tag_bind("click", "<Leave>", lambda _: self.configure(cursor=""))
+        self.bind("<Motion>", lambda event: self.point((event.x, event.y)))
+        self.bind("<Leave>", lambda _: self.point(None))
 
     def clear(self):
         """Tout effacer, sauf ce qui porte l'étiquette kept, à montrer ou à cacher ensuite selon keeping."""
         self.delete("!kept")
         self.clicks.clear()
+        self.zone = None
         self.keeping = False
+
+    def hover(self, left, top, right, bottom, action):
+        """Appeler action(x) quand la souris passe dans cette zone. Ce qu'elle dessine avec l'étiquette hover s'efface ensuite."""
+        self.zone = left, top, right, bottom, action
+        self.point(self.mouse)  # la page vient peut-être d'être redessinée sous une souris immobile
+
+    def point(self, mouse):
+        self.mouse = mouse
+        self.delete("hover")
+        if mouse and self.zone:
+            left, top, right, bottom, action = self.zone
+            x, y = self.canvasx(mouse[0]) / self.ratio, self.canvasy(mouse[1]) / self.ratio
+            if left <= x <= right and top <= y <= bottom:
+                action(x)
 
     def clickable(self, item, action):
         if action:

@@ -1,6 +1,7 @@
 """Partie Currency de l'onglet Loot : ce que possède le joueur, son PnL, un graphe par currency et les mouvements."""
 
 import tkinter as tk
+from bisect import bisect_right
 from datetime import datetime
 from tkinter import ttk
 
@@ -176,7 +177,7 @@ class Currency(Tab):
         if gap:
             page.text(right - 12, y + 12, ("+" if gap > 0 else "") + whole(gap), 10, GREEN if gap > 0 else RED, anchor="ne", click=click)
         y += 46
-        return self.draw_chart(page, points, y, amount) if self.chart == "Or" else y
+        return self.draw_chart(page, points, y, amount, whole) if self.chart == "Or" else y
 
     def open_chart(self, name):
         """Un deuxième clic referme le graphe."""
@@ -188,8 +189,11 @@ class Currency(Tab):
             if bottom > seen + high:
                 self.listed.yview_moveto(min(bottom - high + self.page.px(23), top) / whole)
 
-    def draw_chart(self, page, points, y, form):
-        """Petit graphe en marches : une quantité ne change que d'un relevé à l'autre."""
+    def draw_chart(self, page, points, y, form, exact=None):
+        """Petit graphe en marches : une quantité ne change que d'un relevé à l'autre.
+
+        Au survol, la quantité et la date à cet instant. exact l'écrit en entier si form l'abrège.
+        """
         right, high = 20 + page.width, 96
         page.box(20, y, page.width, high)
         if len(points) < 2:
@@ -211,4 +215,25 @@ class Currency(Tab):
         shape = "%H:%M" if stats.day_bounds(times[0]) == stats.day_bounds(times[-1]) else "%d/%m %H:%M"
         for at, x, anchor in ((times[0], 90, "nw"), (times[-1], right - 16, "ne")):
             page.text(x, y + 76, f"{datetime.fromtimestamp(at):{shape}}", 8, DIM, anchor=anchor)
+
+        drawn = [page.px(across(at)) for at in times]
+
+        def point(x):
+            x = min(max(x, 90), right - 16)
+            at = times[0] + (x - 90) / (page.width - 86) * (times[-1] - times[0])
+            value = values[bisect_right(drawn, page.px(x)) - 1]
+            before = set(page.find_all())
+            page.create_line(*map(page.px, (x, y + 10, x, y + 72)), fill=EDGE)
+            page.disc(x, down(value), 4, TEXT)
+            number = page.text(0, 0, (exact or form)(value), 10, TEXT, True)
+            date = page.text(0, 0, f"{datetime.fromtimestamp(at):%d/%m à %H:%M}", 8, DIM)
+            wide = max(page.beside(number), page.beside(date)) + 20
+            left = x + 10 if x + 10 + wide <= right - 4 else x - 10 - wide
+            page.box(left, y + 18, wide, 44, BG, EDGE)
+            for item, top in ((number, y + 23), (date, y + 42)):
+                page.coords(item, page.px(left + 10), page.px(top))
+                page.tag_raise(item)
+            for item in set(page.find_all()) - before:
+                page.addtag_withtag("hover", item)
+        page.hover(20, y, right, y + high, point)
         return y + high + 8
