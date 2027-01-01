@@ -14,6 +14,7 @@ RIGHT, TOP, CELL = 0.6014, 0.5465, 0.04883
 LARGE = 280        # taille commune où chercher les chiffres, quelle que soit la définition
 WHITES = .4, .5, .6, .7, .8, .9
 ONE = .09          # largeur maximale d'un « 1 », en part de la case : les autres chiffres sont plus larges
+HOLE = 100         # surface minimale du vide d'un « 9 », en points de cette taille commune
 SIDE = 64          # taille d'une icône apprise
 SHIFT = 2          # décalage toléré, en points d'icône
 BLUE, RED = "blue", "red"  # fonds d'une case occupée
@@ -49,6 +50,7 @@ def frame(image):
     return x, y, width, height
 
 
+# Les fonds se reconnaissent à l'écart entre leurs couleurs : il reste le même quand l'interface du jeu est plus sombre.
 def red(cell):
     """Vrai si la case montre un fond rouge : équipement que le personnage ne peut pas porter, ou objet non identifié.
 
@@ -56,7 +58,8 @@ def red(cell):
     """
     _, np, _ = load()
     b, g, r = np.moveaxis(cell.astype(np.int16), 2, 0)
-    found = cell[(r > 60) & (r < 110) & (r > 2.5 * np.maximum(b, g)) & (abs(b - g) < 10)].astype(np.int16)
+    other = np.maximum(b, g)
+    found = cell[(r - other > 30) & (r < 110) & (r > 2.5 * other) & (abs(b - g) < 10)].astype(np.int16)
     return len(found) > 0 and (abs(found - np.median(found, axis=0)).max(axis=1) <= 4).sum() > .1 * r.size
 
 
@@ -64,7 +67,8 @@ def blue(cell):
     """Vrai si la case montre le fond bleu d'un objet. Une lueur peut en teinter le bas : le chercher dans toute la case."""
     _, np, _ = load()
     b, g, r = np.moveaxis(cell.astype(np.int16), 2, 0)
-    return ((b > 40) & (b < 110) & (b > 1.45 * np.maximum(g, r))).mean() > .23  # vu : .28 au moins sous une pile, .18 au plus sous une manche d'armure
+    other = np.maximum(g, r)
+    return ((b - other > 12) & (b < 110) & (b > 1.45 * other)).mean() > .23  # vu : .28 au moins sous une pile, .18 au plus sous une manche d'armure
 
 
 def cells(image):
@@ -133,11 +137,11 @@ def digits(cell):
 def alike(shapes):
     """Réunir les vues d'une même forme : ses bords bougent peu d'un seuil de blanc au suivant."""
     # Un reflet collé à gauche d'un « 1 » le fait ressembler à un « 4 », et s'amincit d'un seuil à l'autre jusqu'à
-    # disparaître : ne garder que les vues sans lui. Le bord droit d'un « 3 », lui, s'en détache d'un coup.
+    # disparaître : ne garder que les vues sans lui. Le bord droit d'un « 3 », lui, s'en détache d'un coup, et un « 9 » a une boucle.
     hidden = []
     for one in (shape for shape in shapes if shape.right - shape.left <= ONE):
         wide = [shape for shape in shapes if shape.right - shape.left > ONE and abs(shape.right - one.right) <= .02]
-        if wide and one.right - one.left > .57 * min(shape.right - shape.left for shape in wide):
+        if wide and one.right - one.left > .57 * min(shape.right - shape.left for shape in wide) and not any(map(looped, wide)):
             hidden += wide
     groups = []
     for shape in shapes:
@@ -149,6 +153,13 @@ def alike(shapes):
         else:
             groups.append([shape])
     return groups
+
+
+def looped(shape):
+    """Vrai si cette forme entoure un vide, comme un « 9 »."""
+    cv2, np, _ = load()
+    _, _, boxes, _ = cv2.connectedComponentsWithStats((cv2.copyMakeBorder(shape.mask, *[1] * 4, cv2.BORDER_CONSTANT, value=0) == 0).astype(np.uint8), connectivity=4)
+    return boxes[2:, cv2.CC_STAT_AREA].max(initial=0) > HOLE  # 0 est la forme, 1 le fond
 
 
 def middle(group, value):

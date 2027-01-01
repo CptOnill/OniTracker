@@ -1269,6 +1269,17 @@ class ReadingImage(unittest.TestCase):
         cell[10:, 12:] = (60, 13, 57)  # la lueur d'une essence rouge couvre tout le bas de la case
         self.assertEqual([slot for slot, _, back in inventory.cells(image) if back], [15])
 
+    def test_a_darker_interface_is_still_an_open_bag(self):
+        _, np = reader()
+        image = np.full((1080, 1920, 3), 4, np.uint8)
+        size = inventory.CELL * 1080
+        for slot in range(55):  # couleurs mesurées chez un joueur dont l'interface est plus sombre
+            row, column = divmod(slot, 12)
+            x, y = round(1920 - inventory.RIGHT * 1080 + column * size), round(inventory.TOP * 1080 + row * size)
+            image[y:y + round(size), x:x + round(size)] = (29, 3, 3) if column < 8 else (3, 3, 42)
+        backs = [back for _, _, back in inventory.cells(image)]
+        self.assertEqual((backs.count(inventory.BLUE), backs.count(inventory.RED)), (39, 16))
+
     def test_the_level_of_an_uncut_gem_is_read_on_its_icon(self):
         cv2, np = reader()
         side = inventory.SIDE
@@ -1344,6 +1355,19 @@ class ReadingImage(unittest.TestCase):
                 digit, = inventory.digits(cv2.resize(cell, (size, size), interpolation=cv2.INTER_AREA))
                 widths = [cv2.boundingRect(shape)[2] for shape in digit]
                 self.assertTrue(widths and max(widths) <= inventory.ONE * inventory.LARGE, (glint, height, widths))
+
+    def test_the_right_side_of_a_nine_is_not_a_one(self):
+        cv2, np = reader()
+        def kept(hole):  # largeurs mesurées sur un « 9 », un seuil de blanc après l'autre
+            shapes = []
+            for width in (.136, .132, .129, .125, .121, .075):
+                mask = np.zeros((112, 224), np.uint8)
+                cv2.rectangle(mask, (round((.3 - width) * 280), 34), (84, 90), 255, -1)
+                if hole and width > inventory.ONE:
+                    cv2.rectangle(mask, (60, 44), (74, 60), 0, -1)
+                shapes.append(inventory.Shape(.3 - width, .3, .12, .2, 220, 250, True, mask))
+            return sum(map(len, inventory.alike(shapes)))
+        self.assertEqual((kept(True), kept(False)), (6, 1))  # sans boucle, c'est un « 1 » et un reflet
 
     def test_a_glint_after_a_one_is_not_a_missed_digit(self):
         cv2, np = reader()
