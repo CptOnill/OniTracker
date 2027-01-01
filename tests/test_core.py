@@ -678,14 +678,20 @@ class Loot(Case):
 
     def due(self, at):
         self.poll()
-        left = reminder.pending(self.store, self.tracker.state, START + at)
-        return left if left and reminder.forgotten(self.store, 1, left) else None
+        ended = reminder.pending(self.store, self.tracker.state, START + at)
+        return ended if ended and reminder.forgotten(self.store, 1, ended) else None
 
     def press(self, at, *what):
         """Appui qui lit ceci. Renvoie ce qui manque encore."""
-        left = reminder.pending(self.store, self.tracker.state, START + at)
-        self.seen = reminder.add(getattr(self, "seen", None), left, START + at, set(what))
-        return reminder.missing(self.store, 1, self.seen, left, START + at)
+        state = self.tracker.state
+        ended = reminder.pending(self.store, state, START + at)
+        self.seen = reminder.add(getattr(self, "seen", None), ended, state["run"], START + at, set(what))
+        return self.missing(at)
+
+    def missing(self, at):
+        self.poll()
+        state = self.tracker.state
+        return reminder.missing(self.store, 1, self.seen, reminder.pending(self.store, state, START + at), state["run"], START + at)
 
     def test_two_presses_complete_each_other(self):
         self.assertEqual(self.press(310, "loot"), "xp")
@@ -698,10 +704,27 @@ class Loot(Case):
     def test_loot_is_not_expected_without_a_map_just_played(self):
         self.assertIsNone(self.press(5000, "xp"))
         self.assertEqual(self.press(5010, "loot"), "xp")
-        self.assertIsNone(reminder.missing(self.store, 1, self.seen, None, START + 5050))
+        self.assertIsNone(self.missing(5050))
+
+    def test_entering_a_map_clears_what_was_missing(self):
+        for start, instance, area in (400, 101, "MapA"), (600, 110, "MapB"):  # la même map, puis une nouvelle
+            self.poll()
+            self.assertEqual(self.press(start - 20, "xp"), "loot")
+            self.assertEqual(self.press(start - 10), "loot")
+            self.log.zone(start, instance, area)
+            self.assertIsNone(self.missing(start + 1))
+            self.assertEqual(self.press(start + 5, "loot"), "xp")  # un appui fait dans la map dit encore ce qu'il a raté
+            self.log.home(start + 100)
+            self.assertIsNone(self.missing(start + 101))
+
+    def test_entering_a_map_clears_a_press_made_before_any_map(self):
+        self.poll()
+        self.assertEqual(self.press(5000, "loot"), "xp")
+        self.log.zone(5005, 110, "MapB")
+        self.assertIsNone(self.missing(5006))
 
     def test_leaving_a_map_without_reading_is_reminded(self):
-        self.assertEqual(self.due(310), (START + 300, START + 300, None))
+        self.assertEqual(self.due(310), START + 300)
         self.assertIsNone(self.due(300 + 1801))
         self.haul(320, (self.exalted, 1))  # l'XP manque encore
         self.assertIsNotNone(self.due(330))
@@ -720,17 +743,15 @@ class Loot(Case):
         self.log.zone(400, 101, "MapA", "Map 1")
         self.assertIsNone(self.due(410))
         self.log.home(450)
-        self.assertEqual(self.due(460).since, START + 450)
+        self.assertEqual(self.due(460), START + 450)
 
-    def test_a_new_map_leaves_one_minute(self):
+    def test_a_new_map_ends_the_reminder_but_leaves_one_minute(self):
         self.log.zone(400, 110, "MapB", "Map 2")
-        self.assertEqual(self.due(420), (START + 300, START + 400, 40))
-        self.assertIsNone(self.due(461))
+        self.assertIsNone(self.due(401))
         self.assertEqual(reminder.moment(self.store, 1, START + 420), START + 399.5)
         self.assertEqual(reminder.moment(self.store, 1, START + 461), START + 461)
         self.haul(399, (self.exalted, 2))
         self.read_xp(399, 500)
-        self.assertIsNone(self.due(430))
         self.assertEqual([len(run.loot) for run in self.summary(500).runs], [0, 1, 0])
 
     def test_no_reminder_out_of_game_or_paused(self):

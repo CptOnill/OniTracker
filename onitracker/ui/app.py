@@ -281,7 +281,8 @@ class App:
         state, seen, noted = self.tracker.state, reading.seen(taken), reading.Noted([], ["Ajoute d'abord ton personnage"], [])
         if state["character"]:
             if seen:
-                self.alerts.seen = reminder.add(self.alerts.seen, reminder.pending(self.store, state, taken.at), taken.at, seen)
+                self.alerts.seen = reminder.add(self.alerts.seen, reminder.pending(self.store, state, taken.at), state["run"],
+                                                taken.at, seen)
             noted = reading.record(self.store, state["character"], taken)
             self.known.update(loot.unnamed(self.store))
         self.last = noted.undo

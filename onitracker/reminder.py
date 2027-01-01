@@ -8,16 +8,10 @@ BRIEF = 30  # durée de l'alerte hors retour de map
 GRACE = 60  # au début d'une map, le sac et l'XP sont encore ceux de la précédente
 
 
-class Left(NamedTuple):
-    """Map quittée, à relever."""
-    ended: float
-    since: float         # retour de map, ou entrée dans la suivante
-    left: float | None   # dans une nouvelle map : secondes restantes pour relever la précédente
-
-
 class Seen(NamedTuple):
     """Ce que les appuis ont lu pour une même map."""
     ended: float | None  # fin de cette map, None hors retour de map
+    run: int | None      # map où le joueur se trouvait, None ailleurs
     at: float
     what: set            # « xp », « loot »
 
@@ -41,38 +35,31 @@ def moment(store, character, at):
 
 
 def pending(store, state, now):
-    """Dernière map quittée, tant qu'un appui peut encore lui être attribué."""
-    zone, character, entered = state["zone"], state["character"], None
-    if not zone or state["paused"] or zone["kind"] not in ("map", "hideout", "town"):
+    """Fin de la dernière map, tant qu'elle reste à relever : plus rien n'est demandé une fois dans une map."""
+    zone, character = state["zone"], state["character"]
+    if not zone or state["paused"] or zone["kind"] not in ("hideout", "town"):
         return None
-    if state["run"]:
-        entered = entry(store, character, state["run"], now)
-        if not entered or now - entered >= GRACE:
-            return None
-    done = store.row("SELECT run, ended FROM stays WHERE character=? AND run IS NOT NULL AND started<? "
-                     "ORDER BY started DESC, id DESC LIMIT 1", character, entered or float("inf"))
-    if not done or done["run"] == state["run"] or now - done["ended"] > RECENT:
-        return None
-    return Left(done["ended"], entered or done["ended"], entered and entered + GRACE - now)
+    done = store.row("SELECT ended FROM stays WHERE character=? AND run IS NOT NULL ORDER BY started DESC, id DESC LIMIT 1", character)
+    return done["ended"] if done and now - done["ended"] <= RECENT else None
 
 
-def forgotten(store, character, left):
+def forgotten(store, character, ended):
     """Aucun relevé d'XP depuis cette map. Au niveau 100 il n'y a plus d'XP à lire : c'est le loot qui compte."""
     table = "hauls" if capped(store, character) else "readings"
-    return not store.row(f"SELECT 1 FROM {table} WHERE character=? AND at>=?", character, left.ended)
+    return not store.row(f"SELECT 1 FROM {table} WHERE character=? AND at>=?", character, ended)
 
 
-def add(seen, left, at, what):
+def add(seen, ended, run, at, what):
     """Ajouter ce qu'un appui a lu à ce que les précédents avaient lu pour la même map."""
-    ended = left.ended if left else None
-    before = seen.what if seen and left and seen.ended == ended else set()
-    return Seen(ended, at, before | what)
+    before = seen.what if seen and ended and seen.ended == ended else set()
+    return Seen(ended, run, at, before | what)
 
 
-def missing(store, character, seen, left, now):
-    """Ce que les derniers appuis n'ont pas lu : « xp », « loot » ou None. Le loot n'est attendu qu'après une map."""
-    if not seen or (seen.ended != left.ended if left else now - seen.at > BRIEF):
+def missing(store, character, seen, ended, run, now):
+    """Ce que les derniers appuis n'ont pas lu : « xp », « loot » ou None. Le loot n'est attendu qu'après une map.
+    Entrer dans une map efface ce qui manquait avant."""
+    if not seen or (seen.ended, seen.run) != (ended, run) or not ended and now - seen.at > BRIEF:
         return None
     if "xp" not in seen.what and not capped(store, character):
         return "xp"
-    return "loot" if left and "loot" not in seen.what else None
+    return "loot" if ended and "loot" not in seen.what else None

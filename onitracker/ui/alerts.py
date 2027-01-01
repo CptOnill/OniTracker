@@ -42,15 +42,14 @@ class Alerts(Part):
         """Relevé oublié ou incomplet, à signaler de cette façon si elle est choisie dans Paramètres."""
         if way not in self.store.get("reminders", [*REMINDERS]):
             return None
-        character, key = self.tracker.state["character"], self.app.key("hotkey").name
-        left = reminder.pending(self.store, self.tracker.state, self.app.now())
-        lacking = reminder.missing(self.store, character, self.seen, left, time.time())
+        state, key = self.tracker.state, self.app.key("hotkey").name
+        ended = reminder.pending(self.store, state, self.app.now())
+        lacking = reminder.missing(self.store, state["character"], self.seen, ended, state["run"], time.time())
         if lacking:
-            since = max(self.seen.at, left.since) if left else self.seen.at
             return Alert(*(("XP manquante", f"Survole la barre d'XP et refais {key}") if lacking == "xp" else
-                           ("Loot manquant", f"Ouvre ton inventaire et refais {key}")), since)
-        if left and reminder.forgotten(self.store, character, left):
-            return Alert(self.words(), f"Encore {left.left:.0f} s pour la map d'avant" if left.left else "", left.since)
+                           ("Loot manquant", f"Ouvre ton inventaire et refais {key}")), self.seen.at)
+        if ended and reminder.forgotten(self.store, state["character"], ended):
+            return Alert(self.words(), "", ended)
 
     def ring(self, use):
         title, path = self.store.get(use.title, use.default), self.app.folder / use.own
