@@ -1451,6 +1451,7 @@ class ReadingRewards(unittest.TestCase):
             found = rewards.bands(stash.panel(self.draw(tops, height)))
             self.assertEqual(len(found), 4)
             self.assertLessEqual(max(abs(a - b) for a, b in zip(found, tops)), 4)
+        self.assertEqual(len(rewards.bands(stash.panel(self.draw(tops) // 2))), 4)  # interface plus sombre
         self.assertIsNone(rewards.read(self.draw([])))
         self.assertIsNone(rewards.read(ReadingStash().draw("runes")))
 

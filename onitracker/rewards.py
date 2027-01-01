@@ -14,7 +14,7 @@ from .stash import HEIGHT, Cell, Place, panel
 LEFT, RIGHT = 250, 717     # partie d'un bandeau où se trouve le texte, collé à droite
 BAND = 52                  # hauteur d'un bandeau
 EDGE = 1.15                # lumière d'un bandeau, rapportée à celle du livre au-dessus et au-dessous
-BRIGHT = 120               # lumière minimale d'un bandeau
+BRIGHT = 60                # lumière minimale d'un bandeau : l'interface du jeu peut être sombre
 LIKE = .9                  # ressemblance minimale avec un nom connu, si une lettre est mal lue
 TAG = 732, 110             # bord gauche et largeur de l'étiquette, à droite du bandeau
 LINE = re.compile(r"(\d+) ?x (.+)", re.I)
