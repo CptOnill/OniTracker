@@ -39,7 +39,8 @@ CLASSES = {
 
 # Les batailles et les châteaux de Conquerors of Wraeclast, sur l'Atlas, comptent comme une map. Celles des actes n'ont pas « Endgame »
 # dans leur nom ; « Conquerors_Endgame_Recruit » est un avant-poste, sans bataille, et l'arène d'un château en fait partie.
-MAPS = re.compile(r"Map[A-Z]|Conquerors_(\w+_Endgame|Castle_(?!\w+_Arena))")
+# Une Grand Expedition aussi est une map ; ses grottes (ExpeditionSubArea) sont des zones annexes.
+MAPS = re.compile(r"Map[A-Z]|ExpeditionLogBook_|Conquerors_(\w+_Endgame|Castle_(?!\w+_Arena))")
 
 
 def kind_of(area):
