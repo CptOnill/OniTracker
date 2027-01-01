@@ -209,7 +209,7 @@ class Hotkeys(Thread):
         if isinstance(piles, list):
             piles = attempt(self.recognize, piles)
         opened = isinstance(piles, list)
-        found = attempt(stash.read, window, "currency") if opened else None
+        found = attempt(stash.read, window, self.library, "currency") if opened else None
         gold = attempt(inventory.gold, window) if opened else None
         aside.join()
         total = read["total"]
@@ -217,9 +217,12 @@ class Hotkeys(Thread):
             ocr.keep_failure(tooltip)
         elif opened and any(pile.count is None for pile in piles):
             ocr.keep_failure(inventory.panel(window))
+        free = None
         if isinstance(found, tuple):
-            found = {cell.place.name: cell.count for cell in found[1]}
-        self.receive(Reading(at, total, piles, found, gold))
+            if self.library.exists():  # sans icônes, les objets des cases libres n'ont pas de nom
+                free = [(cell.place.name, cell.count) for cell in found[1] if cell.free and cell.count != 0]
+            found = {cell.place.name: cell.count for cell in found[1] if not cell.free}
+        self.receive(Reading(at, total, piles, found, free, gold))
 
     def price(self):
         left()
@@ -234,7 +237,7 @@ class Hotkeys(Thread):
 
     def appraised(self, window):
         """Objets de l'onglet ouvert, à leur place fixe ou dans la liste des gemmes, ou récompenses d'une expedition ou d'un Ritual."""
-        return stash.read(window) or rewards.read(window) or ritual.read(window, self.library) or stash.gems(window, self.library)
+        return stash.read(window, self.library) or rewards.read(window) or ritual.read(window, self.library) or stash.gems(window, self.library)
 
     def recognize(self, piles):
         piles = inventory.recognize(names.identify(self.library, piles), dict(self.known))

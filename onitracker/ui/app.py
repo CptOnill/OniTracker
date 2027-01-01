@@ -268,7 +268,8 @@ class App:
         else:
             chaos, unit = prices.current().chaos, self.store.get("pricing", "pile") == "unit"
             gems = found[0] == "gems"  # sans son niveau, une gemme n'a pas de prix : elle porte un « ? »
-            cells = [cell for cell in found[1] if cell.count != 0 and (cell.place.name in chaos or gems and cell.count is None)]
+            # Un objet inconnu d'une case libre porte aussi un « ? ».
+            cells = [cell for cell in found[1] if cell.count != 0 and (cell.place.name in chaos or cell.count is None and (gems or not cell.place.name))]
             tags = [(cell.place, "?" if cell.place.name not in chaos or not unit and cell.count is None else
                      prices.short(chaos[cell.place.name] * (1 if unit else cell.count))) for cell in cells]
             total = prices.show(sum(chaos.get(cell.place.name, 0) * (cell.count or 0) for cell in cells))

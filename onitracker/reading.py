@@ -18,6 +18,7 @@ class Reading(NamedTuple):
     total: int | ReadError | None = None   # XP totale
     piles: list | ReadError | None = None  # inventory.Pile de l'inventaire ; un objet qui a un nom peut se passer d'icône
     stash: dict | ReadError | None = None  # {nom: quantité, None si elle est illisible} des currency
+    free: list | None = None               # (nom, vide s'il est inconnu, quantité) des piles de ses cases libres
     gold: int | None = None
 
 
@@ -34,7 +35,7 @@ def seen(reading):
 
 def record(store, character, reading):
     """Enregistrer un relevé de ce personnage."""
-    at, total, piles, stash, gold = reading
+    at, total, piles, stash, free, gold = reading
     read, problems, undo = [], [], []
     league, when = store.row("SELECT league FROM characters WHERE id=?", character)["league"], moment(store, character, at)
     ignored, bag = store.get("ignored", []), piles if isinstance(piles, list) else []
@@ -56,7 +57,7 @@ def record(store, character, reading):
         if isinstance(stash, dict):
             # Les cases ignorées pour le loot comptent aussi : ce sont des currency que le joueur possède.
             names = {row["id"]: row["name"] for row in store.rows("SELECT id,name FROM items")}
-            stock = currency.record(store, league, at, stash, [(pile.name or names.get(pile.item), pile.count) for pile in bag])
+            stock = currency.record(store, league, at, stash, [(pile.name or names.get(pile.item), pile.count) for pile in bag], free)
             undo.append(lambda: currency.delete(store, stock))
             read.append("currency")
         if isinstance(gold, int):

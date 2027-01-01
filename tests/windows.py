@@ -258,7 +258,7 @@ def main(installer, old):
         if failed.exists():
             (SHOTS / failed.name).write_bytes(failed.read_bytes())
     assert total == TOTAL, total
-    assert empty == (len(stash.layouts()["currency"]) + 1) // 2, f"{empty} cases vides lues"
+    assert empty == (sum(bool(place.name) for place in stash.layouts()["currency"]) + 1) // 2, f"{empty} cases vides lues"
     assert app.poll() is None, "OniTracker s'est arrêté"
     close(app_window())
     wait("fermé", lambda: app.poll() is not None, 15)

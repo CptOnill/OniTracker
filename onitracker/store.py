@@ -48,9 +48,10 @@ CREATE TABLE IF NOT EXISTS piles(
     item INTEGER NOT NULL REFERENCES items, count INTEGER, slot INTEGER);
 CREATE INDEX IF NOT EXISTS piles_haul ON piles(haul);
 -- Un relevé des currency de la ligue, stash et sac. value : leur valeur en divines ; gain : son écart avec le précédent ;
--- prices : ligue des prix utilisés, NULL avant la beta.45.
+-- prices : ligue des prix utilisés, NULL avant la beta.45 ; free : 1 si tous les objets des cases libres du stash ont été
+-- reconnus, 0 sinon, NULL si elles n'ont pas été lues, comme avant la beta.58.
 CREATE TABLE IF NOT EXISTS stocks(
-    id INTEGER PRIMARY KEY, league TEXT NOT NULL, at REAL NOT NULL, value REAL NOT NULL, gain REAL, prices TEXT);
+    id INTEGER PRIMARY KEY, league TEXT NOT NULL, at REAL NOT NULL, value REAL NOT NULL, gain REAL, prices TEXT, free INTEGER);
 CREATE INDEX IF NOT EXISTS stocks_time ON stocks(league, at);
 -- Quantités qui ont changé à ce relevé. NULL : quantité illisible.
 CREATE TABLE IF NOT EXISTS holdings(
@@ -76,8 +77,9 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.create_function("level_of", 1, level_of)
         self.db.executescript(SCHEMA)
-        if not self.row("SELECT 1 FROM pragma_table_info('stocks') WHERE name='prices'"):  # base d'avant la beta.45
-            self.db.execute("ALTER TABLE stocks ADD prices TEXT")
+        for column, kind in (("prices", "TEXT"), ("free", "INTEGER")):  # base d'avant la beta.45 ou 58
+            if not self.row("SELECT 1 FROM pragma_table_info('stocks') WHERE name=?", column):
+                self.db.execute(f"ALTER TABLE stocks ADD {column} {kind}")
         if shared and shared != path:
             self.shared = "shared"
             self.db.execute("ATTACH ? AS shared", (str(shared),))
