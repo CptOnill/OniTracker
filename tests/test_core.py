@@ -136,6 +136,19 @@ class Tracking(Case):
         self.assertEqual([(run.name, run.seconds) for run in data.runs], [
             ("Frozen Lake", 100), ("Besieged Village", 30), ("Coastal Warcamp", 100)])
 
+    def test_a_grand_expedition_is_a_map_with_its_caves(self):
+        self.log.open(0)
+        self.log.home(0)
+        self.log.zone(60, 100, "ExpeditionLogBook_Wastes", "Scorched Cay")
+        self.log.zone(100, 101, "ExpeditionSubArea_Volcano", "Sulphur Mines")
+        self.log.zone(130, 100, "ExpeditionLogBook_Wastes", "Scorched Cay")
+        self.log.line(150, ": Oni has been slain.")
+        self.log.home(160)
+        self.poll()
+        data = self.summary(160)
+        self.assertEqual([(run.name, run.seconds) for run in data.runs], [("Scorched Cay", 100)])
+        self.assertEqual(self.store.row("SELECT run FROM marks")["run"], data.runs[0].id)
+
     def test_afk_and_pause_are_not_play_time(self):
         self.log.open(0)
         self.log.home(0)
