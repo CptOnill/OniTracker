@@ -1611,7 +1611,8 @@ class ReadingRitual(unittest.TestCase):
         boots = self.draw({0: ("Boots", False)})[ritual.TOP:ritual.TOP + 141, 409:409 + 141]
         image[top:top + 400, left:] = 25  # cases vides
         image[round(top + size):round(top + size) + 141, left:left + 141] = boots
-        title, (cell,) = items.read(image, self.library)
+        with mock.patch.object(inventory, "engine"), mock.patch.object(inventory, "digits", return_value=[]):
+            title, (cell,) = items.read(image, self.library)
         self.assertEqual((title, cell.place.name, cell.count), ("inventory", "Boots", 1))
         self.assertEqual(cell.place[2:4], (141, 141))
         self.assertLessEqual(max(abs(cell.place.x - left), abs(cell.place.y - top - size)), 1)
