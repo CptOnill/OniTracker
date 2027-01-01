@@ -909,8 +909,8 @@ class Currency(unittest.TestCase):
     def setUp(self):
         self.store = Store(":memory:")
         self.addCleanup(self.store.db.close)
-        self.value, self.league = 1, "Ligue"  # valeur du Chaos Orb, ligue des prix
-        source = lambda: [prices.Prices(0, self.league, {"Divine Orb": 20, "Chaos Orb": self.value})]
+        self.value, self.league, self.worth = 1, "Ligue", {}  # valeur du Chaos Orb, ligue des prix, autres valeurs
+        source = lambda: [prices.Prices(0, self.league, {"Divine Orb": 20, "Chaos Orb": self.value} | self.worth)]
         patch = mock.patch.object(prices, "leagues", source)
         patch.start()
         self.addCleanup(patch.stop)
@@ -991,6 +991,39 @@ class Currency(unittest.TestCase):
         self.take(2, 5, 50)
         self.take(3, 6, 50)
         self.assertEqual((self.profit(3), self.profit()), (1, 1.5))
+
+    def loose(self, at, *free, bag=(), chaos=40):
+        """Relevé où les cases libres sont lues. Une Vermilion Gold vaut 10 chaos."""
+        self.worth["Vermilion Gold"] = 10
+        return currency.record(self.store, "Ligue", at, {"Divine Orb": 5, "Chaos Orb": chaos}, bag, [*free])
+
+    def test_what_was_already_in_the_free_slots_is_not_a_profit(self):
+        self.take(1, 5, 40)
+        self.loose(2, ("Vermilion Gold", 2), ("Chaos Orb", 20))
+        self.assertEqual(self.profit(), 0)
+        self.assertEqual(currency.rows(currency.history(self.store, "Ligue"), 2)[2], ("Vermilion Gold", 2, 0, 0, True, 20))
+        self.loose(3, ("Vermilion Gold", 4), ("Chaos Orb", 40))
+        self.assertEqual(self.profit(), 2)
+
+    def test_what_arrives_in_the_free_slots_is_a_profit_until_it_is_spent(self):
+        self.loose(1)
+        self.loose(2, ("Vermilion Gold", 2))
+        self.assertEqual(self.profit(), 1)
+        self.assertEqual([gaps for _, gaps in currency.moves(currency.history(self.store, "Ligue"), 0)], [{"Vermilion Gold": 2}])
+        self.loose(3, bag=[("Vermilion Gold", 2)])  # repris pour le vendre
+        self.assertEqual(self.profit(), 1)
+        self.loose(4, chaos=70)
+        self.assertEqual(self.profit(), 1.5)
+        self.loose(5, bag=[("Vermilion Gold", 2)], chaos=70)  # plus dans les cases libres : le sac seul ne compte pas
+        self.assertEqual(self.profit(), 1.5)
+
+    def test_an_unknown_pile_may_be_the_one_that_is_missing(self):
+        self.loose(1, ("Vermilion Gold", 2))
+        self.loose(2, ("", None))
+        stocks = currency.history(self.store, "Ligue")
+        self.assertEqual((self.profit(), currency.rows(stocks, 0)[2]), (0, ("Vermilion Gold", 2, 0, 0, False, 20)))
+        self.loose(3, ("Vermilion Gold", 2), ("Crimson Iron", 1))  # lui aussi était peut-être la pile inconnue
+        self.assertEqual((self.profit(), currency.moves(currency.history(self.store, "Ligue"), 0)), (0, []))
 
     def test_chart_starts_from_the_reading_before_the_period(self):
         for at, chaos in ((1, 10), (2, 20), (3, 20), (4, 5)):
@@ -1589,20 +1622,20 @@ class ReadingStash(unittest.TestCase):
                 found = stash.find(stash.panel(self.draw(title, height, shift)))
                 self.assertEqual(found and found[0], title)
 
-    def test_places_have_known_names_and_the_free_slots_are_left_out(self):
+    def test_places_have_known_names_except_the_free_slots(self):
         known = {name for name, _ in names.catalog()}
         for places in stash.layouts().values():
-            self.assertLessEqual({place.name for place in places}, known)
+            self.assertLessEqual({place.name for place in places}, known | {""})
         currency = [place.name for place in stash.layouts()["currency"]]
-        self.assertEqual((len(currency), len(set(currency))), (37, 37))
+        self.assertEqual((len(currency), len(set(currency) - {""}), currency[-14:]), (51, 37, [""] * 14))
 
     def test_an_empty_cell_is_zero_and_an_unread_one_is_unknown(self):
         reader()
         with mock.patch.object(stash, "engine"):
-            title, cells = stash.read(self.draw("currency", full={3}), "currency")
-            self.assertEqual((title, [cell.count for cell in cells]), ("currency", [0, 0, 0, None] + [0] * 33))
-            self.assertIsNone(stash.read(self.draw("runes"), "currency"))
-            self.assertIsNone(stash.read(self.draw("currency")[:, 1200:]))
+            title, cells = stash.read(self.draw("currency", full={3}), None, "currency")
+            self.assertEqual((title, [cell.count for cell in cells]), ("currency", [0, 0, 0, None] + [0] * 47))
+            self.assertIsNone(stash.read(self.draw("runes"), None, "currency"))
+            self.assertIsNone(stash.read(self.draw("currency")[:, 1200:], None))
 
     def test_whole_rows_of_gems_are_found_in_a_list(self):
         cv2, np = reader()
@@ -1633,6 +1666,26 @@ class ReadingStash(unittest.TestCase):
                          [(int(stash.edges(left)[2]) + 2, 301, 1)])
         self.assertEqual({cell.count for cell in cells if cell.place.name == "Uncut Skill Gem"}, {None})  # sans niveau lu
 
+    def test_free_slots_are_named_once_by_their_icon(self):
+        reader()
+        image, asked = self.draw("currency", full={37, 39, 50}), []
+        for rank in (37, 39, 50):
+            x, y, *_ = stash.layouts()["currency"][rank]
+            image[y + 40, x + rank - 30] = 255  # des objets différents
+
+        def identify(library, piles):
+            asked.append([pile.slot // 24 for pile in piles])
+            found = {37: "Crimson Iron", 50: "Thaumaturgic Flux"}  # 39 : inconnu ; 50 : niveau illisible
+            return [pile._replace(name=found.get(pile.slot // 24)) for pile in piles]
+
+        with mock.patch.object(stash, "engine"), mock.patch.object(stash, "labels", {}), \
+                mock.patch.object(stash, "number", return_value=3), mock.patch.object(names, "identify", identify):
+            for _ in range(2):
+                cells = stash.read(image, None, "currency")[1]
+                self.assertEqual([(rank, cell.place.name, cell.count) for rank, cell in enumerate(cells) if cell.count != 0],
+                                 [(37, "Crimson Iron", 3), (39, "", None), (50, "", None)])
+        self.assertEqual((asked, [cell.free for cell in cells].index(True)), ([[37, 39, 50], [39, 50]], 37))
+
     def test_an_unchanged_cell_is_not_read_again(self):
         reader()
         image, changed = self.draw("currency", full={3}), self.draw("currency", full={3})
@@ -1642,7 +1695,7 @@ class ReadingStash(unittest.TestCase):
                 mock.patch.object(inventory, "digits", return_value=[]) as digits:
             seen = []
             for one in (image, image, changed):
-                stash.read(one)
+                stash.read(one, None)
                 seen.append(digits.call_count)
         self.assertEqual(seen, [2, 2, 4])
 

@@ -1,8 +1,8 @@
 """Lire l'onglet du stash ouvert dans une image de la fenêtre du jeu.
 
 Dans presque tous, chaque objet a toujours la même place : le fichier stash.txt du jeu les donne toutes, en points d'un jeu haut de 1440.
-L'onglet des gemmes est une liste : voir gems().
-Les 14 cases libres du bas de l'onglet currency n'y sont pas, ni les onglets sans prix.
+Les 14 cases libres du bas de l'onglet currency y sont sans nom : leurs objets se reconnaissent à leur icône.
+L'onglet des gemmes est une liste : voir gems(). Les onglets sans prix ne sont pas lus.
 """
 
 from functools import cache
@@ -22,6 +22,7 @@ GEMS_LEFT = 39             # bord gauche de la première,
 GEMS_LIST = 245, 1001      # haut et bas de la liste, qui coupe ses première et dernière rangées
 BLUE = 1.16        # bleu du fond d'une case occupée, rapporté aux autres couleurs
 counts = {}         # {coin de case déjà lu: quantité} : d'un relevé à l'autre, presque toutes les cases sont identiques
+labels = {}         # {image d'une case libre: nom de son objet}, pour la même raison
 VIEWS = (-1, 0), (-1, -2)  # places où lire une quantité : les deux lectures ne doivent pas se contredire
 
 
@@ -35,7 +36,8 @@ class Place(NamedTuple):
 
 class Cell(NamedTuple):
     place: Place
-    count: int | None  # 0 : case vide ; None : quantité illisible, ou case cachée
+    count: int | None  # 0 : case vide ; None : quantité illisible, case cachée ou objet inconnu
+    free: bool = False  # case libre ; son nom reste vide si elle l'est, ou si son objet n'a pas été reconnu
 
 
 def layouts():
@@ -89,8 +91,8 @@ def find(view):
     return found if found and found[1].mean() >= SEEN else None
 
 
-def read(image, wanted=None):
-    """(onglet, cases) du stash ouvert, ou None. wanted limite la lecture à cet onglet."""
+def read(image, library, wanted=None):
+    """(onglet, cases) du stash ouvert, ou None. wanted limite la lecture à cet onglet. library : icônes gardées sur le PC."""
     _, np, _ = load()
     view = panel(image)
     found = find(view)
@@ -109,10 +111,31 @@ def read(image, wanted=None):
             if frame and edge[0] > BLUE * max(edge[1], edge[2], 1):
                 side = min(w, h)  # sur une grande case, la quantité garde la taille des autres
                 found = {number(api, image, x + a, y + b, side, scale) for a, b in VIEWS} - {None}
-                cells.append(Cell(place, found.pop() if len(found) == 1 else None))
+                cells.append(Cell(place, found.pop() if len(found) == 1 else None, not place.name))
             else:
-                cells.append(Cell(place, 0 if frame else None))
-    return title, cells
+                cells.append(Cell(place, 0 if frame else None, not place.name))
+    return title, label(cells, view, dx, dy, library)
+
+
+def label(cells, view, dx, dy, library):
+    """Nommer les objets des cases libres d'après leur icône."""
+    seen, piles = {}, []
+    for rank, (place, count, free) in enumerate(cells):
+        if free and count != 0:
+            x, y = place.x + dx, place.y + dy
+            cell = view[y:y + place.height, x:x + place.width]
+            seen[rank] = cell.tobytes()
+            if seen[rank] not in labels:
+                # Une ligne sur deux : aucune case n'a de voisine, et chacune ne contient qu'un objet.
+                piles.append(inventory.Pile(24 * rank, inventory.clean(cell, inventory.digits(cell)), count))
+    if len(labels) > 300:  # quelques Mo
+        labels.clear()
+    for pile in names.identify(library, piles) if piles else []:
+        if pile.name and not numbered(pile.name):
+            labels[seen[pile.slot // 24]] = pile.name
+    found = {rank: labels[image] for rank, image in seen.items() if image in labels}
+    return [cell._replace(place=cell.place._replace(name=found[rank])) if rank in found else
+            cell._replace(count=None) if rank in seen else cell for rank, cell in enumerate(cells)]
 
 
 def number(api, image, x, y, side, scale):

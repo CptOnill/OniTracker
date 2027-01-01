@@ -16,13 +16,14 @@ class Stock(NamedTuple):
     value: float        # de tout ce qui est connu, en divines, aux prix de ce moment
     gain: float | None  # depuis le relevé précédent, en divines ; None pour le premier
     prices: str | None  # ligue de ces prix ; None avant la beta.45
+    free: int | None    # 1 : objets des cases libres tous reconnus ; 0 : pas tous ; None : cases pas lues
     changes: dict       # {nom: (dans le stash, dans le sac)}, ou None si la quantité n'a pas pu être lue
 
 
 def history(store, league):
     """Relevés de cette ligue, dans l'ordre."""
     stocks = {row["id"]: Stock(*row, {}) for row in store.rows(
-        "SELECT id, at, value, gain, prices FROM stocks WHERE league=? ORDER BY at, id", league)}
+        "SELECT id, at, value, gain, prices, free FROM stocks WHERE league=? ORDER BY at, id", league)}
     for row in store.rows("SELECT holdings.* FROM holdings JOIN stocks ON stocks.id=stock WHERE league=?", league):
         stocks[row["stock"]].changes[row["name"]] = None if row["stash"] is None else (row["stash"], row["bag"])
     return [*stocks.values()]
@@ -44,18 +45,38 @@ def worth(held):
     return sum(chaos.get(name, 0) * sum(counts) for name, counts in held.items())
 
 
-def record(store, league, at, stash, bag):
-    """Enregistrer un relevé. stash : {nom: quantité ou None}. bag : (nom, quantité ou None) des piles du sac."""
-    carried, unread = Counter(), {name for name, count in bag if count is None}
-    for name, count in bag:
-        carried[name] += count or 0
-    return keep(store, league, at, {name: None if count is None or name in unread else (count, carried[name])
-                                    for name, count in stash.items()})
+def record(store, league, at, stash, bag, free=None):
+    """Enregistrer un relevé. stash : {nom: quantité ou None} des cases fixes.
+
+    bag : (nom, quantité ou None) des piles du sac. free : de même pour les cases libres du stash, avec un nom vide pour un
+    objet inconnu ; None si elles n'ont pas été lues.
+    """
+    carried, loose, unread = Counter(), Counter(), {name for name, count in [*bag, *(free or [])] if count is None}
+    for counts, piles in ((carried, bag), (loose, free or [])):
+        for name, count in piles:
+            counts[name] += count or 0
+    sure = None if free is None else int(all(name for name, _ in free))
+    stocks = history(store, league)
+    # Un objet des cases libres est suivi, sac compris, tant que le joueur en a : il peut le reprendre pour le vendre.
+    left = {name for name, counts in (states(stocks)[-1] if stocks else {}).items() if any(counts)} - {*stash, *loose}
+    read = {name: None if stash.get(name, 0) is None or name in unread else (stash.get(name, 0) + loose[name], carried[name])
+            for name in [*stash, *(name for name in loose if name and name not in stash)]}
+    # Disparu des cases libres, sauf si c'est lui qui n'y a pas été reconnu.
+    read |= {name: (0, carried[name]) if sure and name not in unread else None for name in left}
+    return keep(store, league, at, read, sure, loose)
 
 
-def keep(store, league, at, read, stock=None):
-    """Enregistrer ce qui a changé. read : {nom: (stash, sac), ou None si illisible}. stock : numéro à reprendre."""
+def keep(store, league, at, read, free, loose, stock=None):
+    """Enregistrer ce qui a changé. read : {nom: (stash, sac), ou None si illisible}. stock : numéro à reprendre.
+
+    free : voir Stock. loose : quantités de read qui viennent des cases libres.
+    """
     stocks, source = history(store, league), prices.current().league
+    if stocks and stocks[-1].free:  # tout y était connu : un objet dont aucun relevé ne parle n'y était pas
+        told = {name for earlier in stocks for name in earlier.changes}
+        absent = {name: (0, 0) for name, counts in read.items() if counts and name not in told}
+        write(store, stocks[-1].id, absent)
+        stocks[-1].changes.update(absent)
     known = states(stocks)[-1] if stocks else {}
     changes = {name: counts for name, counts in read.items() if counts is None or counts != known.get(name)}
     held, gain = known | {name: counts for name, counts in changes.items() if counts}, None
@@ -63,12 +84,19 @@ def keep(store, league, at, read, stock=None):
         # Les prix de deux ligues ne se comparent pas : si elle a changé, compter les quantités aux mêmes prix.
         before = stocks[-1].value if stocks[-1].prices in (source, None) else prices.divines(worth(known))
         # Un objet lu pour la première fois n'est pas un gain : il était peut-être là, illisible, au relevé précédent.
-        gain = prices.divines(worth({name: held[name] for name in known})) - before
-    stock = store.db.execute("INSERT INTO stocks(id,league,at,value,gain,prices) VALUES(?,?,?,?,?,?)",
-                             (stock, league, at, prices.divines(worth(held)), gain, source)).lastrowid
+        counted = {name: held[name] for name in known}
+        if stocks[-1].free is None:  # premières cases libres lues : leurs piles étaient peut-être déjà là
+            counted |= {name: (counts[0] - loose[name], counts[1]) for name, counts in counted.items() if changes.get(name)}
+        gain = prices.divines(worth(counted)) - before
+    stock = store.db.execute("INSERT INTO stocks(id,league,at,value,gain,prices,free) VALUES(?,?,?,?,?,?,?)",
+                             (stock, league, at, prices.divines(worth(held)), gain, source, free)).lastrowid
+    write(store, stock, changes)
+    return stock
+
+
+def write(store, stock, changes):
     store.db.executemany("INSERT INTO holdings(stock,name,stash,bag) VALUES(?,?,?,?)",
                          [(stock, name, *(counts or (None, None))) for name, counts in changes.items()])
-    return stock
 
 
 def move(store, league, target, start):
@@ -77,7 +105,8 @@ def move(store, league, target, start):
     for stock, held in zip(stocks, states(stocks)):
         if stock.at >= start:
             delete(store, stock.id)
-            keep(store, target, stock.at, held | {name: None for name, counts in stock.changes.items() if not counts}, stock.id)
+            keep(store, target, stock.at, held | {name: None for name, counts in stock.changes.items() if not counts},
+                 stock.free, Counter(), stock.id)
     store.db.execute("UPDATE golds SET league=? WHERE league=? AND at>=?", (target, league, start))
 
 
