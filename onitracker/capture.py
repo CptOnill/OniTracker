@@ -241,8 +241,7 @@ class Hotkeys(Thread):
                 or stash.gems(window, self.library) or items.read(window, self.library))
 
     def recognize(self, piles):
-        # Un unique sans nom n'en est peut-être pas un : il n'est pas compté.
-        piles = [pile for pile, _ in items.identify(self.library, piles) if pile.name != ""]
+        piles = [pile for pile, _ in items.identify(self.library, piles)]
         piles = inventory.recognize(piles, dict(self.known))
         return [pile._replace(icon=inventory.encode(pile.icon)) for pile in piles]
 

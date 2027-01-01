@@ -12,16 +12,13 @@ from .stash import HEIGHT, Cell, Place
 
 COLUMNS = inventory.COLUMNS
 STEP = inventory.CELL * HEIGHT  # d'une case à la suivante, en points d'un jeu haut de 1440
-SIDE, RAW = 32, 47      # côté d'une case pour comparer les uniques, et dans leurs images
+SIDE, RAW = 32, 47      # côté d'une case pour comparer les uniques, et dans leurs images de poe.ninja
 LIKE, CLEAR = .5, .65   # ressemblance minimale avec un unique, et écart maximal rapporté à celui du suivant
 TITLE = 40, 1174        # fin du titre posé avec les prix de l'inventaire, à côté de l'or : distance au bord droit, hauteur
 
 
 def identify(library, piles):
-    """[(objet, (colonnes, lignes))] de ces cases, nommés d'après leur icône : les uniques, puis ceux de names.identify().
-
-    Un unique a le nom vide si son objet de base a la même image : ce n'est peut-être pas lui.
-    """
+    """[(objet, (colonnes, lignes))] de ces cases, nommés d'après leur icône : les uniques, puis ceux de names.identify()."""
     at, found, taken = {pile.slot: pile for pile in piles}, [], set()
     for slot, size, name in uniques(library, piles):  # même avec une quantité : un reflet en a parfois l'air
         found.append((at[slot]._replace(name=name, count=1), size))
@@ -87,7 +84,8 @@ def drawings(path, _):
         for name, url in names.uniques():
             if url in present:
                 icon = cv2.imdecode(np.frombuffer(archive.read(url), np.uint8), cv2.IMREAD_UNCHANGED)
-                columns, rows = size = max(1, round(icon.shape[1] / RAW)), max(1, round(icon.shape[0] / RAW))
+                raw = names.RAW if url.startswith(names.REPOE) else RAW
+                columns, rows = size = max(1, round(icon.shape[1] / raw)), max(1, round(icon.shape[0] / raw))
                 icon = cv2.resize(icon, (columns * SIDE, rows * SIDE), interpolation=cv2.INTER_AREA)
                 icon[..., :3] = icon[..., :3].mean(axis=2, keepdims=True)
                 titles, icons = sizes.setdefault(size, ([], []))

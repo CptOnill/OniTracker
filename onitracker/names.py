@@ -13,6 +13,7 @@ from .inventory import SIDE
 from .ocr import load
 
 TONE = .7                    # la capture est plus claire que l'icône d'origine
+REPOE = "https://repoe-fork.github.io/"
 RAW = 105                    # côté d'une case dans les icônes de RePoE ; la suite est du vide, qui les décalerait
 LIKE, ALONE = .65, .76       # ressemblance minimale avec une quantité affichée ; sans elle, l'équipement peut tromper
 CLEAR = .8                   # écart maximal avec l'icône, rapporté à celui de la suivante
@@ -26,8 +27,8 @@ def entries():
 
 
 def uniques():
-    """Uniques reconnus : (nom, adresse de l'icône), sans nom si leur objet de base a la même. Voir items.py."""
-    return [("" if doubt else name, url) for name, url, *doubt in table(game.file("uniques.txt"))]
+    """Uniques reconnus : (nom, adresse de l'icône). Voir items.py."""
+    return [(name, url) for name, url in table(game.file("uniques.txt"))]
 
 
 @cache
