@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from onitracker import (currency, game, gamelog, history, inventory, loot, names, numerals, ocr, prices, reading, reminder, rewards, ritual, sound,
+from onitracker import (currency, game, gamelog, history, inventory, items, loot, names, numerals, ocr, prices, reading, reminder, rewards, ritual, sound,
                         stash, stats, updates)
 from onitracker.store import Store
 from onitracker.tracker import Tracker
@@ -1479,6 +1479,17 @@ class ReadingImage(unittest.TestCase):
         self.assertEqual([bool(shape) for shape in shapes], [True, False])
 
 
+class Touching(unittest.TestCase):
+    def test_a_one_touched_by_its_item_stays_a_one(self):
+        cv2, np = reader()
+        for reach, expected in ((130, 1), (60, None)):  # un os posé contre le bas du chiffre, puis une forme aussi haute que lui
+            cell = np.zeros((280, 280, 3), np.uint8)
+            cell[32:82, 34:52] = 255
+            cell[62 if reach == 130 else 32:82, 50:80] = 255
+            widths = [int(np.ptp(np.flatnonzero(mask.any(axis=0)))) for shapes in inventory.digits(cell) for mask in shapes]
+            self.assertEqual(bool(widths) and max(widths) < .09 * inventory.LARGE, expected == 1)
+
+
 class ReadingRewards(unittest.TestCase):
     """Récompenses d'une expedition : un bandeau clair par ligne, dans un livre plus sombre."""
 
@@ -1543,7 +1554,7 @@ class ReadingRitual(unittest.TestCase):
         for name, columns, rows in (("Boots", 2, 2), ("Cap", 2, 2), ("Robe", 2, 3), ("Coat", 2, 3), ("Twin", 2, 3), ("Ring", 1, 1), ("Band", 1, 1)):
             icon = random.integers(0, 256, (rows * 6, columns * 6, 4), np.uint8)
             icon[..., 3] = np.where(icon[..., 3] > 90, 255, 0)
-            self.icons[name] = cv2.resize(icon, (columns * ritual.RAW, rows * ritual.RAW), interpolation=cv2.INTER_NEAREST)
+            self.icons[name] = cv2.resize(icon, (columns * items.RAW, rows * items.RAW), interpolation=cv2.INTER_NEAREST)
         self.icons["Twin"] = self.icons["Robe"].copy()
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -1555,15 +1566,15 @@ class ReadingRitual(unittest.TestCase):
                       mock.patch.object(names, "identify", lambda *_: [])):
             patch.start()
             self.addCleanup(patch.stop)
-        self.addCleanup(ritual.drawings.cache_clear)
+        self.addCleanup(items.drawings.cache_clear)
 
-    def draw(self, items, height=1440, left=409):
-        """items : {case: (nom, en gris)}"""
+    def draw(self, shown, height=1440, left=409):
+        """shown : {case: (nom, en gris)}"""
         cv2, np = reader()
         image, size = np.full((1440, 2560, 3), 5, np.uint8), ritual.STEP
-        for slot, (name, gray) in items.items():
+        for slot, (name, gray) in shown.items():
             icon = self.icons[name]
-            rows, columns = icon.shape[0] // ritual.RAW, icon.shape[1] // ritual.RAW
+            rows, columns = icon.shape[0] // items.RAW, icon.shape[1] // items.RAW
             y, x = round(ritual.TOP + slot // 12 * size), round(left + slot % 12 * size)
             icon = cv2.resize(icon, (round(columns * size), round(rows * size)), interpolation=cv2.INTER_AREA)
             color, clear = icon[..., :3], icon[..., 3:] / 255
@@ -1592,6 +1603,18 @@ class ReadingRitual(unittest.TestCase):
         found = {cell.place.name: cell.place for cell in cells}
         self.assertEqual(found.keys(), {"Boots", "Coat", "Ring"})
         self.assertEqual((found["Coat"].width, found["Coat"].height), (141, 211))
+
+    def test_uniques_of_the_bag_are_loot_and_carry_their_price(self):
+        cv2, np = reader()
+        image = self.draw({})
+        left, top, size = round(2560 - inventory.RIGHT * 1440), round(inventory.TOP * 1440), items.STEP
+        boots = self.draw({0: ("Boots", False)})[ritual.TOP:ritual.TOP + 141, 409:409 + 141]
+        image[top:top + 400, left:] = 25  # cases vides
+        image[round(top + size):round(top + size) + 141, left:left + 141] = boots
+        title, (cell,) = items.read(image, self.library)
+        self.assertEqual((title, cell.place.name, cell.count), ("inventory", "Boots", 1))
+        self.assertEqual(cell.place[2:4], (141, 141))
+        self.assertLessEqual(max(abs(cell.place.x - left), abs(cell.place.y - top - size)), 1)
 
     def test_the_golden_frame_of_a_deferred_item_is_removed(self):
         _, np = reader()

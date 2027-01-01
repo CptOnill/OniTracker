@@ -123,6 +123,8 @@ def digits(cell):
                 typical, tone = np.percentile(light[shape > 0], (50, 80))
                 outlined = (dark[around] < .45 * tone).mean()
                 if tone > .72 * light.max() and outlined > .7:
+                    shape = detached(shape, x, y, h)
+                    w = np.flatnonzero(shape.any(axis=0))[-1] / LARGE + 1 / LARGE - x
                     shapes.append(Shape(x, x + w, y, h, typical, tone, outlined > .88 and w <= .2, light * shape))
     chain = best(alike([shape for shape in shapes if shape.outlined]))
     if not chain:
@@ -132,6 +134,23 @@ def digits(cell):
     after = [shape for shape in shapes if middle(chain[-1], "left") - .03 < shape.left <= end + .06 < shape.right
              and digit(chain[0], [shape]) and shape.bright > .9 * middle(chain[0], "bright")]
     return [[shape.mask for shape in group] for group in chain] + [[]] * bool(after)
+
+
+def detached(shape, x, y, h):
+    """Ce « 1 » sans le bout clair de l'objet qui le touche à droite, bien moins haut qu'un chiffre. Sinon, la forme telle quelle."""
+    _, np, _ = load()
+    left, top, height = (round(side * LARGE) for side in (x, y, h))
+    body = shape[top:top + height]
+    stem = np.flatnonzero(body[:, left:left + round(ONE * LARGE)].sum(axis=0) > .9 * height)  # aucun autre chiffre n'a de trait si haut à gauche
+    if not len(stem):
+        return shape
+    end = left + stem[-1] + 1
+    rows = np.flatnonzero(body[:, end + 2:].any(axis=1))
+    if np.flatnonzero(body.any(axis=0))[-1] < end + .04 * LARGE or rows[-1] - rows[0] >= .7 * height:
+        return shape
+    alone = shape.copy()
+    alone[:, end:] = 0
+    return alone
 
 
 def alike(shapes):

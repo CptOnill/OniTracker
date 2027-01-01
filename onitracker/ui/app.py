@@ -9,7 +9,7 @@ from datetime import datetime
 from fractions import Fraction
 from tkinter import font as tkfont, ttk
 
-from .. import __version__, capture, game, gamelog, history, loot, names, prices, reading, reminder, rewards, ritual, stash, updates
+from .. import __version__, capture, game, gamelog, history, items, loot, names, prices, reading, reminder, rewards, ritual, stash, updates
 from ..store import SHARED, Store
 from ..tracker import Tracker
 from .alerts import Alerts
@@ -274,10 +274,12 @@ class App:
                      prices.short(chaos[cell.place.name] * (1 if unit else cell.count))) for cell in cells]
             total = prices.show(sum(chaos.get(cell.place.name, 0) * (cell.count or 0) for cell in cells))
             unread = sum(cell.count is None for cell in cells)
-            title = "Prix à l'unité" if unit and not gems else f"{'Gemmes visibles' if gems else 'Onglet'} : {total}"
+            bag = found[0] == "inventory"
+            title = "Prix à l'unité" if unit and not gems else f"{'Gemmes visibles' if gems else 'Inventaire' if bag else 'Onglet'} : {total}"
             if unread and (gems or not unit):
                 title += f" · {plural(unread, 'gemme' if gems else 'pile')} non lue{'s' if unread > 1 else ''}"
-            self.tags.show(place, title, tags)
+            right = place[2] / place[3] * stash.HEIGHT
+            self.tags.show(place, title, tags, corner=(right - items.TITLE[0], items.TITLE[1]) if bag else self.tags.CORNER)
 
     def receive(self, taken):
         """Enregistrer un relevé, et dire au joueur ce qui a été lu."""
@@ -325,8 +327,8 @@ class App:
         if key not in self.images:
             seen = names.art(self.library, pile.name) or pile.icon
             image = tk.PhotoImage(data=base64.b64encode(seen)) if seen else tk.PhotoImage(width=1, height=1)
-            wide, high = (side - side % names.RAW if side > names.RAW else side for side in (image.width(), image.height()))
-            part, size = tk.PhotoImage(width=wide, height=high), Fraction(self.px(32), wide).limit_denominator(10)
+            wide, high = (side - side % names.RAW if image.width() > names.RAW else side for side in (image.width(), image.height()))
+            part, size = tk.PhotoImage(width=wide, height=high), Fraction(self.px(32), wide if wide > names.RAW else max(wide, high)).limit_denominator(10)
             self.root.tk.call(part, "copy", image, "-from", 0, 0, wide, high)  # sans le bord vide de RePoE
             self.images[key] = part.zoom(max(1, size.numerator)).subsample(size.denominator)
         return self.images[key]

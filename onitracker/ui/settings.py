@@ -136,7 +136,7 @@ class Panel(Form):
         self.note("En jeu, ouvre un onglet du stash et appuie sur la touche : le prix de chaque objet s'affiche dessus, "
                   "jusqu'à ton prochain clic ou 10 secondes. Dans une expedition, elle donne la valeur de chaque ligne de la "
                   "liste « Runeshape Combinations ». Dans un Ritual, elle donne celle des objets empilables et des uniques de la "
-                  "fenêtre « Favours ». Dans le stash, tu vois :", card)
+                  "fenêtre « Favours ». Si rien de tout cela n'est ouvert, elle donne ceux de ton inventaire. Dans le stash et l'inventaire, tu vois :", card)
         self.pricing = self.choice(card, [*PRICING.values()], self.change_pricing)
         self.pricing.set(PRICING[self.store.get("pricing", "pile")])
         self.fold(card, "Onglets sans prix", ("Tablets, Trials et Wombgifts : leur prix dépend de leurs mods, ou n'est pas "
