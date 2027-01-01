@@ -13,8 +13,8 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from onitracker import (currency, game, gamelog, history, inventory, loot, names, numerals, ocr, prices, reading, reminder, sound, stash,
-                        stats, updates)
+from onitracker import (currency, game, gamelog, history, inventory, loot, names, numerals, ocr, prices, reading, reminder, rewards, sound,
+                        stash, stats, updates)
 from onitracker.store import Store
 from onitracker.tracker import Tracker
 from onitracker.ui.summary import CARDS, known, layout
@@ -1386,6 +1386,57 @@ class ReadingImage(unittest.TestCase):
         cell = cv2.resize(large, (70, 70), interpolation=cv2.INTER_AREA)
         shapes = inventory.digits(cell)
         self.assertEqual([bool(shape) for shape in shapes], [True, False])
+
+
+class ReadingRewards(unittest.TestCase):
+    """Récompenses d'une expedition : un bandeau clair par ligne, dans un livre plus sombre."""
+
+    def draw(self, tops, height=1440):
+        cv2, np = reader()
+        image = np.full((1440, 2560, 3), 40, np.uint8)
+        image[60:1000, 40:770] = 130
+        for top in tops:
+            image[top:top + rewards.BAND, 68:724] = 200
+        return cv2.resize(image, None, fx=height / 1440, fy=height / 1440, interpolation=cv2.INTER_AREA)
+
+    def test_every_band_is_found_and_nothing_else(self):
+        reader()
+        tops = [213, 276, 339, 402]
+        for height in (1440, 1080, 2160):
+            found = rewards.bands(stash.panel(self.draw(tops, height)))
+            self.assertEqual(len(found), 4)
+            self.assertLessEqual(max(abs(a - b) for a, b in zip(found, tops)), 4)
+        self.assertIsNone(rewards.read(self.draw([])))
+        self.assertIsNone(rewards.read(ReadingStash().draw("runes")))
+
+    def test_two_readings_that_disagree_give_no_count(self):
+        reader()
+        lines = ["2x Chaos Orb", "2x Chaos Orb", "3x Exalted Orb", "8x Exalted Orb", "1x Regal Orb", "1x Unique Ring"]
+        with mock.patch.object(rewards, "engine"), mock.patch.object(rewards, "text", side_effect=lines):
+            title, cells = rewards.read(self.draw([213, 276, 339]))
+        self.assertEqual((title, [(cell.place.name, cell.count) for cell in cells]),
+                         ("rewards", [("Chaos Orb", 2), ("Exalted Orb", None)]))
+
+    def test_a_line_gives_a_known_name_or_none(self):
+        known = {"Chaos Orb", "Greater Chaos Orb", "Blacksmith's Whetstone", "Uncut Skill Gem (Level 19)", "Uncut Skill Gem (Level 18)"}
+        for line, expected in (("6x Blacksmith’s Whetstone\n", ("Blacksmith's Whetstone", 6)),
+                               ("Chaos Orb", ("Chaos Orb", 1)),
+                               ("« Chaos Orb", ("Chaos Orb", None)),
+                               ("6x Blacksmith’s Whetstane", ("Blacksmith's Whetstone", 6)),
+                               ("x Chaos Orb", ("Chaos Orb", None)),
+                               ("1x Uncut Skill Gem (Level 19)", ("Uncut Skill Gem (Level 19)", 1)),
+                               ("1x Uncut Skill Gem (Level 17)", ("Uncut Skill Gem (Level 17)", 1))):
+            self.assertEqual(rewards.parse(line, known), expected)
+
+    def test_each_line_shows_its_worth_and_the_best_is_named(self):
+        def cell(name, count):
+            return stash.Cell(stash.Place(0, 0, 10, 10, name), count)
+
+        found = prices.Prices(0, "", {"Chaos Orb": 1, "Exalted Orb": .05, "Divine Orb": 20})
+        with mock.patch.object(prices, "current", return_value=found):
+            title, tags = rewards.tags([cell("Chaos Orb", 2), cell("Exalted Orb", None), cell("Unknown", 1), cell("Divine Orb", 1)])
+            self.assertEqual((title, [text for _, text in tags]), ("La plus chère : 1x Divine Orb, 1 div", ["2 c", "?", "1 div"]))
+            self.assertEqual(rewards.tags([cell("Unknown", 1)]), ("Aucun prix connu pour ces récompenses", []))
 
 
 class ReadingStash(unittest.TestCase):

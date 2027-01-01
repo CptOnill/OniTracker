@@ -9,7 +9,7 @@ from datetime import datetime
 from fractions import Fraction
 from tkinter import font as tkfont, ttk
 
-from .. import __version__, capture, game, gamelog, history, loot, names, prices, reading, reminder, stash, updates
+from .. import __version__, capture, game, gamelog, history, loot, names, prices, reading, reminder, rewards, stash, updates
 from ..store import SHARED, Store
 from ..tracker import Tracker
 from .alerts import Alerts
@@ -254,13 +254,15 @@ class App:
                                       lambda *result: self.heard.put((self.appraise, result)))
 
     def appraise(self, found, place):
-        """Poser les prix sur l'onglet du stash qui vient d'être lu."""
+        """Poser les prix sur l'onglet du stash, ou les récompenses, qui viennent d'être lus."""
         if not place:
             self.message, self.stale = (str(found), RED), True
         elif isinstance(found, Exception):
             self.tags.show(place, str(found), [])
         elif not found:
             self.tags.show(place, "Aucun prix connu pour cet onglet", [])
+        elif found[0] == "rewards":
+            self.tags.show(place, *rewards.tags(found[1]), size=21)
         else:
             chaos, unit = prices.current().chaos, self.store.get("pricing", "pile") == "unit"
             gems = found[0] == "gems"  # sans son niveau, une gemme n'a pas de prix : elle porte un « ? »

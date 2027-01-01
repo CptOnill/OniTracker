@@ -47,7 +47,7 @@ class Overlay:
 
 
 class PriceTags:
-    """Prix posés sur l'onglet du stash ouvert, jusqu'à ce que le joueur le quitte ou clique."""
+    """Prix posés sur l'onglet du stash ou les récompenses, jusqu'à ce que le joueur le quitte ou clique."""
 
     CLEAR = "#010203"  # couleur que Windows rend transparente
     LASTS = 10  # secondes, si rien d'autre ne les efface
@@ -61,14 +61,14 @@ class PriceTags:
         self.canvas.pack(fill="both", expand=True)
         self.ghost, self.until = False, 0
 
-    def show(self, place, title, tags):
-        """title : en haut du stash. tags : (case, texte)."""
+    def show(self, place, title, tags, size=15):
+        """title : en bas du panneau. tags : (case, texte), écrits à cette taille."""
         x, y, _, height = place
         unit = height / stash.HEIGHT
         width, high = (round(side * unit) for side in stash.PANEL)
         self.canvas.delete("all")
         for cell, text in tags:
-            self.tag((cell.x + cell.width / 2) * unit, (cell.y + cell.height - 3) * unit, text, 15 * unit, "s")
+            self.tag((cell.x + cell.width / 2) * unit, (cell.y + cell.height - 3) * unit, text, size * unit, "s")
         self.tag(width - 40 * unit, 1030 * unit, title, 21 * unit, "e")
         self.window.geometry(f"{width}x{high}+{x}+{y}")
         self.window.deiconify()

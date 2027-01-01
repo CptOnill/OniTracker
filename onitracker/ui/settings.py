@@ -131,10 +131,11 @@ class Panel(Form):
 
         if not stash.layouts():
             return
-        card = self.card("Prix des objets du stash")
+        card = self.card("Prix du stash et des expeditions")
         self.ask(card, "price_key")
         self.note("En jeu, ouvre un onglet du stash et appuie sur la touche : le prix de chaque objet s'affiche dessus, "
-                  "jusqu'à ton prochain clic ou 10 secondes. Tu vois :", card)
+                  "jusqu'à ton prochain clic ou 10 secondes. Dans une expedition, elle donne la valeur de chaque ligne de la "
+                  "liste « Runeshape Combinations ». Dans le stash, tu vois :", card)
         self.pricing = self.choice(card, [*PRICING.values()], self.change_pricing)
         self.pricing.set(PRICING[self.store.get("pricing", "pile")])
         self.fold(card, "Onglets sans prix", ("Tablets, Trials et Wombgifts : leur prix dépend de leurs mods, ou n'est pas "

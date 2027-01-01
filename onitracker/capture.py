@@ -11,7 +11,7 @@ from ctypes import wintypes
 from threading import Thread
 from typing import NamedTuple
 
-from . import game, inventory, names, ocr, screen, stash
+from . import game, inventory, names, ocr, rewards, screen, stash
 from .reading import Reading
 
 AWAY = "n'est pas au premier plan"
@@ -233,8 +233,8 @@ class Hotkeys(Thread):
             self.appraise(found, place)
 
     def appraised(self, window):
-        """Objets de l'onglet ouvert : à leur place fixe, ou dans la liste des gemmes."""
-        return stash.read(window) or stash.gems(window, self.library)
+        """Objets de l'onglet ouvert, à leur place fixe ou dans la liste des gemmes, ou récompenses d'une expedition."""
+        return stash.read(window) or rewards.read(window) or stash.gems(window, self.library)
 
     def recognize(self, piles):
         piles = inventory.recognize(names.identify(self.library, piles), dict(self.known))
