@@ -25,8 +25,15 @@ def entries():
     return table(game.file("noms.txt"))
 
 
+def uniques():
+    """Uniques reconnus : (nom, adresse de l'icône), sans nom si leur objet de base a la même. Voir ritual.py."""
+    return [("" if doubt else name, url) for name, url, *doubt in table(game.file("uniques.txt"))]
+
+
 @cache
 def table(path):
+    if not path.exists():  # ce jeu n'en a pas besoin
+        return []
     return [line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()]
 
 
@@ -52,7 +59,7 @@ def fetch(url):
 
 def missing(path):
     """Icônes du catalogue absentes du PC : toutes au premier lancement, les nouvelles après une mise à jour."""
-    wanted = {url for _, url in catalog()}
+    wanted = {url for _, url in catalog() + uniques()}
     if path.exists():
         with zipfile.ZipFile(path) as archive:
             wanted -= set(archive.namelist())

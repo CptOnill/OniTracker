@@ -21,6 +21,7 @@ class Game(NamedTuple):
     api: str    # échanges du jeu sur poe.ninja
     file: Path  # prix publiés sur la branche « prix »
     kinds: str  # catégories de poe.ninja
+    uniques: str = ""  # ses catégories d'uniques
 
 
 GAMES = {
@@ -30,7 +31,8 @@ GAMES = {
                  "DeliriumOrb Scarab Astrolabe Thread Fossil Resonator Essence"),
     "poe2": Game("https://poe.ninja/poe2/api/economy/", Path("prix.txt"),
                  "Currency Fragments Abyss UncutGems LineageSupportGems Essences SoulCores Idols Runes Ritual "
-                 "Expedition Delirium Breach Verisium Forgemarks"),
+                 "Expedition Delirium Breach Verisium Forgemarks",
+                 "UniqueArmours UniqueWeapons UniqueAccessories UniqueJewels UniqueFlasks UniqueCharms"),
 }
 
 
@@ -50,6 +52,19 @@ def overviews(game, league):
         yield kind, json.loads(fetch(f"{game.api}exchange/current/overview?" + urllib.parse.urlencode({"league": league, "type": kind})))
 
 
+def uniques(game, league):
+    """Annonces d'uniques sur poe.ninja : (annonce, prix d'une unité de compte en Chaos Orbs), une demande par seconde au plus."""
+    for kind in game.uniques.split():
+        time.sleep(1)
+        data = json.loads(fetch(f"{game.api}stash/current/item/overview?" + urllib.parse.urlencode({"league": league, "type": kind})))
+        if not data["lines"]:  # dans une ligue permanente, sans même de taux
+            continue
+        core = data["core"]
+        chaos = 1 if core["primary"] == "chaos" else core["rates"].get("chaos")
+        for line in data["lines"]:
+            yield line, chaos
+
+
 def prices_in(game, league):
     """Prix de chaque objet en Chaos Orbs. Vide si personne n'échange dans cette ligue, ou pas contre des Chaos Orbs."""
     prices = {"Chaos Orb": 1}
@@ -64,6 +79,10 @@ def prices_in(game, league):
                 prices.setdefault(names[line["id"]], line["primaryValue"] * chaos)
         if kind == "Currency" and core["primary"] == "divine":
             prices["Divine Orb"] = chaos
+    # Un unique se vend aussi corrompu, ou amélioré par des runes : garder sa version la plus courante, celle qui se trouve en jeu.
+    lines = [(line, chaos) for line, chaos in uniques(game, league) if chaos and line.get("primaryValue") and not line.get("corrupted")]
+    for line, chaos in sorted(lines, key=lambda one: -(one[0].get("listingCount") or 0)):
+        prices.setdefault(line["name"], line["primaryValue"] * chaos)
     return prices
 
 

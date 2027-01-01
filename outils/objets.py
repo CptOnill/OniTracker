@@ -6,24 +6,36 @@ Une ligne par objet dans onitracker/poe1/noms.txt : nom, adresse de l'icône, pu
 l'unité (le jeu n'affiche alors pas de quantité). Un objet est retenu s'il s'échange sur poe.ninja ou s'il était déjà
 dans la liste : les données des jeux contiennent aussi des objets d'anciennes ligues.
 
+Pour Path of Exile 2, uniques.txt reçoit aussi les uniques de poe.ninja : nom, adresse de l'icône, puis « ? » si
+son objet de base a la même image : OniTracker ne peut alors pas dire si c'est lui.
+
 Ajoutés à la main, car poe.ninja n'en donne pas de prix : Djinn Barya, les tablettes et les waystones, qui s'obtiennent en map ; Greatwood II, gemme ordinaire à
 l'image de Cirel's Cultivation, pour ne pas les confondre ; Divination Card, l'icône commune à toutes les cartes.
 """
 
+import base64
 import json
+import re
 import sys
 import urllib.parse
 from pathlib import Path
 
-from prix import GAMES, fetch, leagues, overviews
+from prix import GAMES, fetch, leagues, overviews, uniques
 
 DATA = {"poe1": "https://repoe-fork.github.io/", "poe2": "https://repoe-fork.github.io/poe2/"}  # données et images extraites des jeux
 POECDN = "https://web.poecdn.com"
 ICONS = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/dataParser/output/en/items.ndjson"  # poe2 : poe.ninja n'y donne pas l'adresse de GGG
 
 
+def drawn(url):
+    """Image du jeu que montre cette adresse de web.poecdn.com."""
+    code = re.search(r"/image/([^/]+)/", url)[1]
+    return json.loads(base64.urlsafe_b64decode(code + "=" * (-len(code) % 4)))[2]["f"]
+
+
 def main(name):
     names, data = Path(__file__).parents[1] / "onitracker" / name / "noms.txt", DATA[name]
+    source = GAMES[name]
     lines = [line.split("\t") for line in names.read_text(encoding="utf-8").splitlines()]
     known, sizes = {line[0]: line[1] for line in lines}, {line[0]: line[2:] for line in lines}
     # Objets échangés dans la ligue en cours, la première de poe.ninja.
@@ -53,6 +65,14 @@ def main(name):
         lines.append("\t".join([name, icon, *size]) + "\n")
     names.write_text("".join(lines), encoding="utf-8", newline="\n")
     print(len(lines), "objets,", len(lines) - len(known), "de plus")
+    if source.uniques:
+        plain = {item["visual_identity"]["dds_file"].removeprefix("Art/").removesuffix(".dds") for item in game.values()}
+        found = {(line["name"], line["icon"], *"?"[:drawn(line["icon"]) in plain])
+                 for league in leagues(source)[:2] for line, _ in uniques(source, league)}  # ligue en cours, softcore et hardcore
+        path = names.with_name("uniques.txt")
+        found |= {tuple(line.split("\t")) for line in path.read_text(encoding="utf-8").splitlines()} if path.exists() else set()
+        path.write_text("".join("\t".join(line) + "\n" for line in sorted(found)), encoding="utf-8", newline="\n")
+        print(len(found), "uniques")
 
 
 if __name__ == "__main__":
