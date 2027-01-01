@@ -26,7 +26,7 @@ def entries():
 
 
 def uniques():
-    """Uniques reconnus : (nom, adresse de l'icône), sans nom si leur objet de base a la même. Voir ritual.py."""
+    """Uniques reconnus : (nom, adresse de l'icône), sans nom si leur objet de base a la même. Voir items.py."""
     return [("" if doubt else name, url) for name, url, *doubt in table(game.file("uniques.txt"))]
 
 
@@ -90,7 +90,7 @@ def add(path, urls):
 
 def art(path, name):
     """Icône du jeu (PNG) de l'objet qui porte ce nom, ou None."""
-    url = next((url for known, url in catalog() if name in (known, plain(known))), None)
+    url = next((url for known, url in catalog() + uniques() if name in (known, plain(known))), None)
     if url and path.exists():
         with zipfile.ZipFile(path) as archive:
             return archive.read(url) if url in archive.namelist() else None

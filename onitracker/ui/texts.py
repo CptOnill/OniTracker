@@ -13,11 +13,11 @@ PRIVACY = {
         "L'écran où se trouve le jeu, une fois, quand tu appuies sur la touche de relevé. Seule la fenêtre du jeu est "
         "gardée, pour y lire l'infobulle d'XP, ton inventaire, ton or et l'onglet currency de ton stash. L'image est oubliée après "
         "lecture.",
-        "La même chose quand tu appuies sur la touche des prix, pour lire l'onglet du stash ouvert ou les récompenses d'une expedition ou d'un Ritual. Tant que les prix sont "
+        "La même chose quand tu appuies sur la touche des prix, pour lire l'onglet du stash ouvert, les récompenses d'une expedition ou d'un Ritual, ou ton inventaire. Tant que les prix sont "
         "affichés, il regarde aussi si tu cliques ou appuies sur Échap, Ctrl ou une flèche, pour les effacer. Rien n'en est "
         "gardé."),
     "Ce qu'il télécharge": (
-        "Les icônes du jeu, une fois chacune, pour nommer ton loot et les uniques d'un Ritual. Elles viennent de web.poecdn.com, le serveur "
+        "Les icônes du jeu, une fois chacune, pour nommer ton loot et les uniques. Elles viennent de web.poecdn.com, le serveur "
         "d'images de GGG, et de repoe-fork.github.io, un site de joueurs, pour celles qu'on n'y trouve pas.",
         "Les prix, sur GitHub, toutes les heures tant qu'il est ouvert.",
         "Ses nouvelles versions : une fois installé, il les cherche sur GitHub au même rythme, et les télécharge "

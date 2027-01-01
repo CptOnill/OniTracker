@@ -11,7 +11,7 @@ from ctypes import wintypes
 from threading import Thread
 from typing import NamedTuple
 
-from . import game, inventory, names, ocr, rewards, ritual, screen, stash
+from . import game, inventory, items, ocr, rewards, ritual, screen, stash
 from .reading import Reading
 
 AWAY = "n'est pas au premier plan"
@@ -236,11 +236,14 @@ class Hotkeys(Thread):
             self.appraise(found, place)
 
     def appraised(self, window):
-        """Objets de l'onglet ouvert, à leur place fixe ou dans la liste des gemmes, ou récompenses d'une expedition ou d'un Ritual."""
-        return stash.read(window, self.library) or rewards.read(window) or ritual.read(window, self.library) or stash.gems(window, self.library)
+        """Objets de l'onglet ouvert, à leur place fixe ou dans la liste des gemmes, récompenses d'une expedition ou d'un Ritual, ou inventaire."""
+        return (stash.read(window, self.library) or rewards.read(window) or ritual.read(window, self.library)
+                or stash.gems(window, self.library) or items.read(window, self.library))
 
     def recognize(self, piles):
-        piles = inventory.recognize(names.identify(self.library, piles), dict(self.known))
+        # Un unique sans nom n'en est peut-être pas un : il n'est pas compté.
+        piles = [pile for pile, _ in items.identify(self.library, piles) if pile.name != ""]
+        piles = inventory.recognize(piles, dict(self.known))
         return [pile._replace(icon=inventory.encode(pile.icon)) for pile in piles]
 
     def stop(self):
