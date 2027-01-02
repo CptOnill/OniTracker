@@ -114,7 +114,10 @@ class Currency(Tab):
             page.rule(y)
             when = datetime.fromtimestamp(stock.at)
             page.text(20, y + 7, f"{when:%H:%M}" if self.span != "all" else f"{when:%d/%m}", 10, DIM)
-            page.text(right, y + 7, prices.gap(stock.gain * chaos["Divine Orb"]), 10, GREEN if stock.gain > 0 else RED, anchor="ne")
+            if stock.gain is None:  # deux ligues réunies avant la beta.59
+                page.text(right, y + 7, "—", 10, DIM, anchor="ne")
+            else:
+                page.text(right, y + 7, prices.gap(stock.gain * chaos["Divine Orb"]), 10, GREEN if stock.gain > 0 else RED, anchor="ne")
             named = [f"{gap:+}\u00a0{name}".replace("-", "−", 1) + (
                 f" ({prices.gap(gap * chaos[name])})".replace(" ", "\u00a0") if name in chaos else "")
                      for name, gap in gaps.items()]

@@ -194,6 +194,63 @@ class Tracking(Case):
         data = self.summary(500)
         self.assertEqual((len(data.runs), data.seconds), (1, 60))
 
+    def test_the_same_journal_under_another_path_is_not_counted_twice(self):
+        self.log.open(0)
+        self.log.zone(10, 1, "MapA")
+        self.log.line(20, ": Oni has been slain.")
+        self.log.home(110)
+        self.poll()
+        before = self.summary(130)
+        other = f"{self.log.path.parent}/./{self.log.path.name}"
+        while self.tracker.poll(other):
+            pass
+        self.assertEqual(self.summary(130), before)
+        self.tracker = Tracker(self.store)  # fermé sans qu'une ligne de plus soit lue, puis rouvert
+        self.poll()
+        self.log.line(120, ": Oni has been slain.")
+        self.poll()
+        self.assertEqual((self.summary(130).deaths, len(self.summary(130).runs)), (2, 1))
+
+    def test_a_state_from_before_the_first_line_was_kept_goes_on(self):
+        self.log.open(0)
+        self.log.zone(10, 1, "MapA")
+        self.log.home(110)
+        self.poll()
+        before, old = self.summary(130), {key: value for key, value in self.tracker.state.items() if key != "head"}
+        self.tracker = Tracker(self.store, old)
+        self.poll()
+        self.assertEqual((self.summary(130), self.tracker.state["head"] != ""), (before, True))
+
+    def test_a_journal_deleted_then_longer_is_read_from_its_start(self):
+        self.log.open(0)
+        self.log.zone(10, 1, "MapA")
+        self.log.line(60, "Closing game gracefully")
+        self.poll()
+        size = self.log.path.stat().st_size
+        self.log.path.write_bytes(b"")
+        self.log.open(500)
+        self.log.zone(510, 2, "MapB")
+        self.log.line(520, ": Oni has been slain.")
+        self.log.line(530, "Information " + "x" * size)
+        self.log.line(540, "Closing game gracefully")
+        self.poll()
+        data = self.summary(550)
+        self.assertEqual((len(data.runs), data.deaths, data.seconds), (2, 1, 80))
+
+    def test_a_shortened_journal_is_not_counted_twice(self):
+        self.log.open(0)
+        self.log.zone(10, 1, "MapA")
+        self.log.line(20, ": Oni has been slain.")
+        self.log.home(110)
+        self.poll()
+        before = self.summary(130)
+        self.log.path.write_bytes(self.log.path.read_bytes().split(b"\n", 1)[1])
+        self.poll()
+        self.assertEqual(self.summary(130), before)
+        self.log.line(120, ": Oni has been slain.")
+        self.poll()
+        self.assertEqual(self.summary(130).deaths, 2)
+
     def test_first_use_starts_at_the_last_launch(self):
         self.log.open(-5000)
         self.log.zone(-4000, 1, "MapOld")
@@ -895,6 +952,32 @@ class Loot(Case):
         self.assertEqual((data.loot, data.hauls), ([], []))
         self.assertTrue(data.runs)
 
+    def test_dropped_loot_does_not_go_to_the_next_map(self):
+        self.bag(110, 10)
+        self.bag(310, 17)
+        late, early = self.summary(400).runs
+        self.assertEqual((self.counts(late.loot), self.counts(early.loot)), ({1 + self.chaos: 7}, {1 + self.chaos: 10}))
+        with self.store.db:
+            for haul in self.summary(400).hauls:
+                if haul.run == early.id:
+                    loot.drop(self.store, haul.id)
+        late, early = self.summary(400).runs
+        self.assertEqual((self.counts(late.loot), early.loot), ({1 + self.chaos: 7}, []))
+
+    def test_a_base_from_before_dropped_loot_keeps_its_loot(self):
+        self.bag(110, 10)
+        self.store.db.execute("ALTER TABLE hauls DROP COLUMN dropped")
+        self.store.db.close()
+        self.store = Store(self.folder / "test.db")
+        self.assertEqual([pile.count for pile in self.summary(190).loot], [10])
+
+    def test_after_dropped_loot_a_new_reading_counts(self):
+        haul = self.bag(110, 10)
+        with self.store.db:
+            loot.drop(self.store, haul)
+        self.bag(120, 12)
+        self.assertEqual([pile.count for pile in self.summary(190).loot], [12])
+
     def test_loot_follows_and_leaves_with_its_character(self):
         self.haul(110, (self.exalted, 3))
         self.tracker.play(2)
@@ -960,6 +1043,14 @@ class Currency(unittest.TestCase):
             self.assertEqual((len(currency.history(self.store, "Ligue")), len(currency.gold(self.store, "Ligue"))), (seen, seen))
         self.take(2, 6, 40)
         self.assertEqual(self.profit(), 1)
+
+    def test_readings_do_not_mix_with_those_of_another_league(self):
+        self.take(1, 5, 40, league="1.0")
+        self.take(2, 9, 40)
+        self.store.db.execute("INSERT INTO golds(league,at,count) VALUES('1.0',1,700)")
+        currency.follow(self.store, "1.0", "Ligue")
+        self.assertEqual([len(currency.history(self.store, league)) for league in ("1.0", "Ligue")], [1, 1])
+        self.assertEqual(len(currency.gold(self.store, "Ligue")), 1)  # aucun relevé d'or n'y était : il suit
 
     def test_readings_follow_the_character_to_their_league(self):
         with self.store.db:
@@ -1217,6 +1308,17 @@ def reader():
         raise unittest.SkipTest("moteur de lecture absent") from None
 
 
+def grid(image):
+    """Tracer les traits de l'inventaire, comme dans le jeu."""
+    high, wide = image.shape[:2]
+    size, left, top = inventory.CELL * high, wide - inventory.RIGHT * high, inventory.TOP * high
+    tone = [int(value) + 30 for value in image[0, 0]]
+    for column in range(13):
+        image[round(top):round(top + 5 * size), round(left + column * size)] = tone
+    for row in range(6):
+        image[round(top + row * size), round(left):round(left + 12 * size)] = tone
+
+
 class ReadingImage(unittest.TestCase):
     def test_black_bands_are_left_out(self):
         _, np = reader()
@@ -1241,11 +1343,12 @@ class ReadingImage(unittest.TestCase):
                 if row < 3 and 4 <= column < 11:  # armures : elles cachent tout sauf un bord de la case
                     cell[:] = background
                     cell[:, 12:] = random.integers(90, 200, (*cell[:, 12:].shape[:2], 1))
-            grid = inventory.cells(image)
-            self.assertIsNotNone(grid, background)
-            self.assertEqual([slot for slot, _, back in grid if back == inventory.BLUE], [0, 12, 24, 36, 48])
+            grid(image)
+            seen = inventory.cells(image)
+            self.assertIsNotNone(seen, background)
+            self.assertEqual([slot for slot, _, back in seen if back == inventory.BLUE], [0, 12, 24, 36, 48])
             # Une waystone non identifiée est aussi sur ce fond : ces cases sont à comparer aux icônes.
-            self.assertEqual(sum(back == inventory.RED for _, _, back in grid), 21)
+            self.assertEqual(sum(back == inventory.RED for _, _, back in seen), 21)
         scenery = random.integers(0, 256, (height, 2560, 1)) * np.array([.2, .2, .8])
         self.assertIsNone(inventory.cells(scenery.astype(np.uint8)))
 
@@ -1305,9 +1408,18 @@ class ReadingImage(unittest.TestCase):
         self.assertEqual([(pile.slot, pile.name, pile.count) for pile in found],
                          [(10, "Core", 1), (12, "Key B", 1), (13, None, 1)])
 
+    def test_a_dark_scene_is_not_an_empty_bag(self):
+        _, np = reader()
+        for high, wide in ((1080, 1920), (1440, 2560), (2160, 3840)):
+            image = np.full((high, wide, 3), 18, np.uint8)
+            self.assertIsNone(inventory.cells(image))
+            grid(image)
+            self.assertEqual(len(inventory.cells(image)), 60)
+
     def test_a_glowing_item_is_not_missed(self):
         _, np = reader()
         image = np.full((1440, 2560, 3), 18, np.uint8)
+        grid(image)
         size = inventory.CELL * 1440
         x, y = round(2560 - inventory.RIGHT * 1440 + 3 * size), round(inventory.TOP * 1440 + size)
         cell = image[y:y + round(size), x:x + round(size)]
@@ -1323,6 +1435,7 @@ class ReadingImage(unittest.TestCase):
             row, column = divmod(slot, 12)
             x, y = round(1920 - inventory.RIGHT * 1080 + column * size), round(inventory.TOP * 1080 + row * size)
             image[y:y + round(size), x:x + round(size)] = (29, 3, 3) if column < 8 else (3, 3, 42)
+        grid(image)
         backs = [back for _, _, back in inventory.cells(image)]
         self.assertEqual((backs.count(inventory.BLUE), backs.count(inventory.RED)), (39, 16))
 
@@ -1599,7 +1712,7 @@ class ReadingRitual(unittest.TestCase):
     def test_uniques_are_named_even_in_gray_but_never_guessed(self):
         # Robe et Twin ont la même image : rien ne dit laquelle c'est.
         title, cells = ritual.read(self.draw({0: ("Boots", False), 2: ("Coat", True), 11: ("Ring", False), 40: ("Robe", False)}), self.library)
-        self.assertEqual(title, "ritual")
+        self.assertEqual(title, "favours")
         found = {cell.place.name: cell.place for cell in cells}
         self.assertEqual(found.keys(), {"Boots", "Coat", "Ring"})
         self.assertEqual((found["Coat"].width, found["Coat"].height), (141, 211))
@@ -1609,7 +1722,8 @@ class ReadingRitual(unittest.TestCase):
         image = self.draw({})
         left, top, size = round(2560 - inventory.RIGHT * 1440), round(inventory.TOP * 1440), items.STEP
         boots = self.draw({0: ("Boots", False)})[ritual.TOP:ritual.TOP + 141, 409:409 + 141]
-        image[top:top + 400, left:] = 25  # cases vides
+        image[top:top + 400, left:] = image[0, 0] = 25  # cases vides
+        grid(image)
         image[round(top + size):round(top + size) + 141, left:left + 141] = boots
         with mock.patch.object(inventory, "engine"), mock.patch.object(inventory, "digits", return_value=[]):
             title, (cell,) = items.read(image, self.library)

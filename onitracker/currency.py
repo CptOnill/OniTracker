@@ -111,10 +111,14 @@ def move(store, league, target, start):
 
 
 def follow(store, league, target):
-    """La ligue d'un personnage vient d'être corrigée : si plus personne n'est dans l'ancienne, ses relevés suivent."""
+    """La ligue d'un personnage vient d'être corrigée : si plus personne n'est dans l'ancienne, ses relevés suivent.
+
+    Sauf si la nouvelle a déjà les siens : ce sont deux stashs, dont les quantités ne se suivent pas.
+    """
     if not store.row("SELECT 1 FROM characters WHERE league=?", league):
         for table in ("stocks", "golds"):
-            store.db.execute(f"UPDATE {table} SET league=? WHERE league=?", (target, league))
+            if not store.row(f"SELECT 1 FROM {table} WHERE league=?", target):
+                store.db.execute(f"UPDATE {table} SET league=? WHERE league=?", (target, league))
 
 
 def delete(store, stock):

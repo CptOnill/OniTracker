@@ -23,7 +23,7 @@ from pathlib import Path
 from threading import Thread
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from onitracker import __version__, game, names, ocr, stash, updates
+from onitracker import __version__, game, inventory, names, ocr, stash, updates
 from onitracker.store import Store
 
 game.choose("poe2")
@@ -88,7 +88,7 @@ def write(log, *lines):
 
 
 def fake_game():
-    """Fenêtre au nom du jeu, avec l'infobulle d'XP en bas et l'onglet currency du stash, une case sur deux occupée."""
+    """Fenêtre au nom du jeu, avec l'infobulle d'XP en bas, un inventaire vide et l'onglet currency du stash, une case sur deux occupée."""
     root = tk.Tk()
     root.title(game.played.TITLE)
     root.attributes("-fullscreen", True, "-topmost", True)
@@ -99,6 +99,11 @@ def fake_game():
     for rank, (x, y, w, h, _) in enumerate(stash.layouts()["currency"]):
         for edge, color in ((5, "#7a6a50"), (0, "#14145a" if rank % 2 else "#141414")):
             canvas.create_rectangle(*(round(v * unit) for v in (x - edge, y - edge, x + w + edge, y + h + edge)), fill=color, width=0)
+    left, top, size = root.winfo_screenwidth() - inventory.RIGHT * high, inventory.TOP * high, inventory.CELL * high
+    for column in range(inventory.COLUMNS + 1):
+        canvas.create_line(left + column * size, top, left + column * size, top + inventory.ROWS * size, fill="#6a5c48")
+    for row in range(inventory.ROWS + 1):
+        canvas.create_line(left, top + row * size, left + inventory.COLUMNS * size, top + row * size, fill="#6a5c48")
     tk.Label(root, text=f"Current Exp: {TOTAL:,} / Next Level: 929,261,318", bg="#0a0a0a", fg="white",
              font=("Segoe UI", -round(high * .017)), padx=20, pady=12).place(relx=.5, rely=.9, anchor="center")
     root.update()

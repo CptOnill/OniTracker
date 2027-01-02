@@ -19,14 +19,14 @@ FRAME, GOLD = 7, 50     # cadre doré d'un objet mis de côté : son épaisseur,
 
 
 def read(image, library):
-    """(« ritual », objets) de la fenêtre ouverte, ou None. Une pile qui n'est pas reconnue n'a pas de nom."""
+    """(« favours », objets) de la fenêtre ouverte, ou None. Une pile qui n'est pas reconnue n'a pas de nom."""
     corner = grid(image)
     if not corner:
         return None
     if len(image) < inventory.SMALLEST:
         raise ReadError(f"définition trop petite pour lire le Ritual, il faut au moins {inventory.SMALLEST} pixels de haut")
 
-    return "ritual", items.placed(items.identify(library, pick(image, *corner)), *corner)
+    return "favours", items.placed(items.identify(library, pick(image, *corner)), *corner)
 
 
 def grid(image):

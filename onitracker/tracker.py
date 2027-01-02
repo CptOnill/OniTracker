@@ -3,7 +3,7 @@
 from . import currency, game, gamelog
 
 REOPEN = 12 * 3600  # au-delà, un même numéro d'instance désigne une autre map
-IDLE = dict(offset=0, path="", since=0, seen=0, login=0, instance="", zone=None, run=None, stay=None,
+IDLE = dict(offset=0, path="", head="", since=0, seen=0, login=0, instance="", zone=None, run=None, stay=None,
             afk=False, paused=False, dnd=False, character=None)
 
 
@@ -22,8 +22,16 @@ class Tracker:
         state = self.state
         if not state["character"]:
             return False
-        if state["path"] != path:
-            state.update(path=path, offset=gamelog.last_launch(path))
+        head = gamelog.head(path)
+        if head and (path, head) != (state["path"], state["head"]):
+            if path != state["path"]:
+                if head != state["head"]:
+                    state["offset"] = gamelog.last_launch(path)
+            elif state["head"]:  # journal raccourci, ou effacé puis recommencé. Sinon, état d'avant la beta.59
+                state.update(offset=0, since=max(state["since"], state["seen"] + 1))
+            state.update(path=path, head=head)
+            with self.db:
+                self.save()
         events, offset = gamelog.read(path, state["offset"])
         if offset == state["offset"]:
             return False

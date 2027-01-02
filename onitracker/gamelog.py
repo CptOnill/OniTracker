@@ -68,6 +68,13 @@ def read(path, offset, until=None):
     return [event for line in lines if (event := parse(line))], offset + end
 
 
+def head(path):
+    """Première ligne, qui reconnaît un journal quel que soit son chemin. Rien si elle n'est pas finie."""
+    with open(path, "rb") as file:
+        line = file.readline(200)
+    return line.decode("utf-8", "replace").strip() if line.endswith(b"\n") or len(line) == 200 else ""
+
+
 def last_launch(path):
     """Position du dernier lancement du jeu, pour ne pas importer des années d'historique."""
     with open(path, "rb") as file:
