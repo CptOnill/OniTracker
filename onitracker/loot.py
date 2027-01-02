@@ -28,6 +28,7 @@ class Haul(NamedTuple):
     run: int
     back: bool    # la map est quittée : le sac peut aussi recevoir des ventes
     recent: bool  # la map vient d'être jouée
+    dropped: int | None    # 1 : loot supprimé par le joueur
     counted: bool = False  # sinon il dit seulement ce qui était déjà dans le sac
 
 
@@ -45,6 +46,11 @@ def record(store, character, at, piles):
 def delete(store, haul):
     store.db.execute("DELETE FROM piles WHERE haul=?", (haul,))
     store.db.execute("DELETE FROM hauls WHERE id=?", (haul,))
+
+
+def drop(store, haul):
+    """Ne plus compter ce loot. Le relevé reste : il dit ce qui était déjà dans le sac avant la map suivante."""
+    store.db.execute("UPDATE hauls SET dropped=1 WHERE id=?", (haul,))
 
 
 def add_item(store, icon):
@@ -81,7 +87,7 @@ def names(store, text=""):
 
 
 HAULS = (
-    "SELECT hauls.id, hauls.at, stays.id AS stay, stays.started AS entered, stays.run, "
+    "SELECT hauls.id, hauls.at, hauls.dropped, stays.id AS stay, stays.started AS entered, stays.run, "
     "EXISTS(SELECT 1 FROM stays AS later WHERE character=hauls.character AND kind IN ('hideout','town') "
     "AND started>stays.started AND started<=hauls.at) AS back, "
     "EXISTS(SELECT 1 FROM stays AS later WHERE character=hauls.character AND run IS NOT NULL "
@@ -100,7 +106,7 @@ def marked(rows):
     result, done = [], None  # done : sortie déjà relevée
     for row in rows:
         haul = Haul(**row)
-        counted = bool(haul.recent and not (haul.back and haul.stay == done))
+        counted = bool(haul.recent and not haul.dropped and not (haul.back and haul.stay == done))
         if counted and haul.back:
             done = haul.stay
         result.append(haul._replace(counted=counted))

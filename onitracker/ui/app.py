@@ -263,7 +263,7 @@ class App:
             self.tags.show(place, "Aucun prix connu pour cet onglet", [])
         elif found[0] == "rewards":
             self.tags.show(place, *rewards.tags(found[1]), size=21)
-        elif found[0] == "ritual":
+        elif found[0] == "favours":
             self.tags.show(place, *ritual.tags(found[1]), corner=ritual.CORNER)
         else:
             chaos, unit = prices.current().chaos, self.store.get("pricing", "pile") == "unit"

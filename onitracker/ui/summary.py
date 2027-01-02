@@ -169,7 +169,7 @@ class Summary(Part):
                                "noms des objets sont gardés.", icon="warning", default="no", parent=self.app.root):
             with self.store.db:
                 for haul in hauls:
-                    loot.delete(self.store, haul.id)
+                    loot.drop(self.store, haul.id)
             self.app.draw()
 
     @staticmethod

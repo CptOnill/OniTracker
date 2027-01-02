@@ -80,9 +80,11 @@ Une bêta reçoit les bêtas suivantes puis la version finale ; une version fina
 
 Dans l'onglet Personnage, **Jouer** change le personnage suivi ; cliquer ailleurs sur sa ligne ouvre seulement sa fiche. Si tu es en jeu, tout ce qui suit ta dernière connexion passe au personnage choisi, currency et or compris s'il est dans une autre ligue.
 
-Si tu corriges la ligue d'un personnage avec **Modifier**, les relevés de currency et d'or de l'ancienne ligue suivent dès que plus aucun de tes personnages n'y est.
+Si tu corriges la ligue d'un personnage avec **Modifier**, les relevés de currency et d'or de l'ancienne ligue suivent dès que plus aucun de tes personnages n'y est, sauf si la nouvelle ligue a déjà les siens : ils gardent alors leur ancienne ligue, car deux stashs ne se mélangent pas.
 
 L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. Supprimer un personnage efface son suivi et ses relevés dans OniTracker, jamais dans le jeu. Un personnage supprimé, ou retiré par **×** des noms vus dans ton journal, n'est plus proposé ; **+ Ajouter** permet de le recréer.
+
+Choisir de nouveau le même `Client.txt`, même déplacé, ne compte rien deux fois : il est reconnu à sa première ligne.
 
 `LatestClient.txt` n'est pas lu : il répète le lancement en cours, déjà présent dans `Client.txt`.
 
@@ -99,7 +101,7 @@ L'XP passée n'est pas dans le journal : elle commence à ton premier relevé. S
 | XP gagnée | Différence entre les relevés d'une même session, pertes à la mort comprises. Si tu n'as rien joué depuis ton dernier relevé, il sert aussi de départ à la session suivante. |
 | XP / heure | XP gagnée divisée par tout le temps écoulé entre ces relevés, hideout et pauses compris. |
 | XP d'une map | Seulement si elle est seule entre deux relevés. Si tu y retournes, l'XP de ses sorties s'additionne. Sinon « — », mais le total reste juste. |
-| Loot d'une map | Piles vues au premier relevé après chaque sortie de la map, et à ceux faits dedans : si tu y retournes, ses sorties s'additionnent. Les relevés suivants, avant de rejouer, ne changent pas le loot : ventes et achats ne comptent que dans les currency et le PnL. Ils retiennent ce qui est déjà dans le sac, pour ne pas le compter à la map d'après, et complètent les quantités restées illisibles. Si l'inventaire n'a pas pu être lu, c'est le relevé suivant qui compte. Une pile restée dans la même case depuis le relevé précédent n'est pas recomptée : seule sa hausse l'est. Si moins d'un tiers des piles sont restées, le sac est considéré comme vidé. Un relevé sans map dans les 30 minutes d'avant n'est pas compté. |
+| Loot d'une map | Piles vues au premier relevé après chaque sortie de la map, et à ceux faits dedans : si tu y retournes, ses sorties s'additionnent. Les relevés suivants, avant de rejouer, ne changent pas le loot : ventes et achats ne comptent que dans les currency et le PnL. Ils retiennent ce qui est déjà dans le sac, pour ne pas le compter à la map d'après, et complètent les quantités restées illisibles. Si l'inventaire n'a pas pu être lu, c'est le relevé suivant qui compte. Une pile restée dans la même case depuis le relevé précédent n'est pas recomptée : seule sa hausse l'est. Si moins d'un tiers des piles sont restées, le sac est considéré comme vidé. Un relevé sans map dans les 30 minutes d'avant n'est pas compté. Supprimer le loot d'une map ne change pas celui de la suivante : OniTracker retient ce qui était dans le sac. |
 | Loot / heure | Valeur du loot divisée par tout le temps écoulé entre ses relevés, hideout et pauses compris, comme pour l'XP. Une map sans relevé de loot n'est pas comptée : le temps repart de l'entrée dans la map relevée, comme au début d'une session. « — » tant qu'aucune map commencée dans la période n'est relevée, ou sous 5 minutes comptées. |
 | Loot / map | Valeur du loot divisée par le nombre de maps relevées. « — » tant qu'aucune map commencée dans la période n'est relevée. |
 | PnL | Écart de valeur entre les relevés de currency de la période, en divines, chacun aux prix de son moment : loot, échanges, dépenses et variations de prix confondus. L'écart avec le dernier relevé d'avant la période compte dans son premier relevé. Si tu changes la ligue des prix entre deux relevés, leur écart ne compte que les quantités, aux nouveaux prix. « — » tant qu'il n'y a pas deux relevés. |

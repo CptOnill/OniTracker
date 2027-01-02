@@ -38,10 +38,10 @@ CREATE TABLE IF NOT EXISTS readings(
 CREATE INDEX IF NOT EXISTS readings_time ON readings(character, at);
 -- Objet. found : nom trouvé d'après son icône. name : nom affiché, que le joueur peut corriger, NULL s'il est inconnu.
 CREATE TABLE IF NOT EXISTS items(id INTEGER PRIMARY KEY, name TEXT, found TEXT, icon BLOB NOT NULL);
--- Un relevé de loot, et ses piles. count NULL : quantité illisible, à compléter. slot NULL : relevé d'avant la beta.20.
+-- Un relevé de loot, et ses piles. dropped : 1 si le joueur a supprimé ce loot, qui dit encore ce qui était dans le sac. count NULL : quantité illisible, à compléter. slot NULL : relevé d'avant la beta.20.
 CREATE TABLE IF NOT EXISTS hauls(
     id INTEGER PRIMARY KEY, character INTEGER NOT NULL REFERENCES characters,
-    at REAL NOT NULL);
+    at REAL NOT NULL, dropped INTEGER);
 CREATE INDEX IF NOT EXISTS hauls_time ON hauls(character, at);
 CREATE TABLE IF NOT EXISTS piles(
     id INTEGER PRIMARY KEY, haul INTEGER NOT NULL REFERENCES hauls,
@@ -77,9 +77,10 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.create_function("level_of", 1, level_of)
         self.db.executescript(SCHEMA)
-        for column, kind in (("prices", "TEXT"), ("free", "INTEGER")):  # base d'avant la beta.45 ou 58
-            if not self.row("SELECT 1 FROM pragma_table_info('stocks') WHERE name=?", column):
-                self.db.execute(f"ALTER TABLE stocks ADD {column} {kind}")
+        # Base d'avant la beta.45, 58 ou 59.
+        for table, column, kind in (("stocks", "prices", "TEXT"), ("stocks", "free", "INTEGER"), ("hauls", "dropped", "INTEGER")):
+            if not self.row("SELECT 1 FROM pragma_table_info(?) WHERE name=?", table, column):
+                self.db.execute(f"ALTER TABLE {table} ADD {column} {kind}")
         if shared and shared != path:
             self.shared = "shared"
             self.db.execute("ATTACH ? AS shared", (str(shared),))

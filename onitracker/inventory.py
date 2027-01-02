@@ -18,6 +18,8 @@ HOLE = 100         # surface minimale du vide d'un « 9 », en points de cette t
 SIDE = 64          # taille d'une icône apprise
 SHIFT = 2          # décalage toléré, en points d'icône
 BLUE, RED = "blue", "red"  # fonds d'une case occupée
+STEP, MARGIN = 70, 12  # grille ramenée à cette taille de case, et ce qui l'entoure, pour y chercher les traits
+LINE, RULED = 4, .2    # contraste d'un trait, et part des traits à voir : .78 au moins sur un vrai sac plein, .36 si des objets de 2 x 4 le remplissent, .10 au plus sans sac
 SAME = 21          # écart maximal entre deux vues d'une même icône
 
 
@@ -86,7 +88,26 @@ def cells(image):
         back = BLUE if blue(cell) else RED if red(cell) else None
         familiar += back is not None or edge.max() < 60 and edge.max() - edge.min() < 20
         result.append((slot, cell, back))
-    return result if familiar >= 0.7 * len(result) else None
+    return result if familiar >= 0.7 * len(result) and ruled(image) else None
+
+
+def ruled(image):
+    """Vrai si les traits entre les cases se voient : un décor sombre ressemble à des cases vides."""
+    cv2, np, _ = load()
+    height, width = image.shape[:2]
+    size = CELL * height
+    left, top, edge = width - RIGHT * height, TOP * height, MARGIN * size / STEP
+    grid = image[round(top - edge):round(top + ROWS * size + edge), round(left - edge):round(left + COLUMNS * size + edge)].max(axis=2)
+    grid = cv2.resize(grid, (COLUMNS * STEP + 2 * MARGIN, ROWS * STEP + 2 * MARGIN),
+                      interpolation=cv2.INTER_AREA if size > STEP else cv2.INTER_CUBIC).astype(np.int16)
+    seen = []
+    for view, lines, across in ((grid, COLUMNS, ROWS), (grid.T, ROWS, COLUMNS)):
+        contrast = view[MARGIN:-MARGIN, 4:-4] - np.maximum(view[MARGIN:-MARGIN, :-8], view[MARGIN:-MARGIN, 8:])
+        sharp = np.median(contrast.reshape(across, STEP, -1)[:, 8:-8], axis=1)  # un trait par case : un objet en cache certains
+        for line in range(1, lines):
+            x = MARGIN + line * STEP - 4
+            seen.append(sharp[:, x - 4:x + 5].max(axis=1) > LINE)  # la grille n'est pas au point près
+    return np.concatenate(seen).mean() > RULED
 
 
 class Shape(NamedTuple):
