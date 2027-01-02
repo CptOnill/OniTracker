@@ -1,0 +1,2609 @@
+1798910722	Conquerors of Wraeclast
+Ab Aeterno	0.425564
+Abyssus	0.990444
+Adaptive Alloy	0.884631
+Adaptive Catalyst	0.484423
+Adept Rune	0.254826
+Adonia's Ego	0.220054
+Aegis Aurora	1.000058
+Against the Darkness	89.350000
+Agnar	55.290000
+Ahn's Citadel	0.477889
+Ailith's Chimes	0.372256
+Ako's Answer	0.055106
+Aldur's Legacy	4092.825000
+Alkem Eira	0.046076
+Alpha's Howl	3.000356
+Altered Collarbone	15.739680
+Amanamu's Gaze	118.156500
+Amanamu's Tithe	22.869000
+Amor Mandragora	0.068191
+An Audience with the King	9.143970
+Ancestral Arbalest	0.220054
+Ancient Collarbone	48.823500
+Ancient Concentrated Liquid Fear	0.968847
+Ancient Concentrated Liquid Isolation	2.640825
+Ancient Concentrated Liquid Suffering	2.392170
+Ancient Crisis Fragment	77.137500
+Ancient Diluted Liquid Greed	0.052889
+Ancient Diluted Liquid Guilt	0.030383
+Ancient Diluted Liquid Ire	0.150373
+Ancient Infuser	2.588190
+Ancient Jawbone	191.845500
+Ancient Liquid Despair	0.504388
+Ancient Liquid Disgust	0.554845
+Ancient Liquid Envy	0.070495
+Ancient Liquid Paranoia	0.343398
+Ancient Potent Liquid Contempt	80.949000
+Ancient Potent Liquid Ferocity	1.252894
+Ancient Potent Liquid Melancholy	1.169949
+Ancient Rib	41.019000
+Ancient Rune of Animosity	0.053924
+Ancient Rune of Blades	0.053924
+Ancient Rune of Control	0.026953
+Ancient Rune of Decay	0.049604
+Ancient Rune of Detonation	0.136089
+Ancient Rune of Discovery	1.000065
+Ancient Rune of Dueling	0.115271
+Ancient Rune of Extraction	0.097465
+Ancient Rune of Mechanism	0.094362
+Ancient Rune of Prowess	0.026953
+Ancient Rune of Retaliation	0.669735
+Ancient Rune of Shattering	0.176037
+Ancient Rune of Splinters	0.137958
+Ancient Rune of Witchcraft	0.196564
+Ancient Rune of the Horde	0.170084
+Ancient Rune of the Titan	0.213625
+Andvarius	1.999470
+Apep's Supremacy	0.054057
+Apron of Emiran	0.046076
+Arakaali's Gift	0.054300
+Arakaali's Lust	0.044086
+Arbiter's Ignition	9.735660
+Arbiter's Reach	3.967590
+Arcanist's Etcher	0.113565
+Architect's Orb	36.844500
+Arjun's Medal	0.051891
+Armourer's Scrap	0.116559
+Artificer's Orb	0.047244
+Artificer's Shard	0.028060
+Arvil's Wheel	0.053150
+Ashcaller	0.605425
+Ashrend	0.053150
+Asphyxia's Wrath	1.000058
+Assailum	0.212782
+Astramentis	17.995230
+Astrid's Creativity	23.050500
+Atalui's Bloodletting	669.372000
+Atmohua's Soul Core of Retreat	1.609542
+Atsak's Sight	0.068206
+Atziri's Acuity	0.319264
+Atziri's Allure	3.925845
+Atziri's Communion	4385.040000
+Atziri's Contempt	0.275160
+Atziri's Disdain	0.046076
+Atziri's Impatience	0.298023
+Atziri's Rule	0.055106
+Atziri's Soul Core of Alacrity	8.278215
+Atziri's Soul Core of Devotion	23.050500
+Atziri's Soul Core of Inoculation	1.531678
+Atziri's Soul Core of Vitality	82.219500
+Atziri's Splendour	0.425564
+Atziri's Step	0.212782
+Auric Gold	40.293000
+Aurseize	0.053150
+Azmeri Reliquary Key	3237.960000
+Bat Idol	113.982000
+Beacon of Azis	0.042911
+Bear Idol	0.377520
+Beetlebite	0.054057
+Beira's Anguish	0.217021
+Belly of the Beast	0.106482
+Belmund's Bandolier	0.164523
+Belmund's Bane	28.013600
+Benevolence	15.997240
+Berek's Grip	3.998940
+Berek's Pass	1.999470
+Berek's Respite	3.571656
+Betrayal of Aldur	1.472872
+Beyond Reach	0.066755
+Bhatair's Vengeance	0.068988
+Bijouborne	0.109560
+Birth of Fury	0.054057
+Birthright Buckle	0.013512
+Bitterbloom	0.013605
+Black Sun Crest	0.012154
+Blackbraid	0.425564
+Blackflame	2.998292
+Blackgleam	0.046076
+Blackheart	0.164523
+Blacksmith's Whetstone	0.083835
+Blazing Flux	1.045984
+Blistering Bond	0.059710
+Blood Price	2.000842
+Blood of the Warrior	0.054300
+Bloodbarrier	0.053150
+Bloodbound Essence	17.934015
+Bloodvial of Eldra	27.769500
+Bloodvial of Komaki	16.307775
+Bloodvial of Rithva	0.820561
+Bloodvial of Sevira	3.306930
+Blueflame Bracers	0.106482
+Bluetongue	0.055106
+Boar Idol	0.135381
+Body Rune	0.846697
+Bonemeld	0.042911
+Bones of Ullr	0.526786
+Brain Rattler	0.055106
+Bramblejack	0.046076
+Breach Splinter	0.047898
+Breachlord Sac	117.975000
+Breachlord's Amalgam	5.991315
+Breachlord's Rift	63.343500
+Breachstone	16.828680
+Breath of Aldur	0.269527
+Breath of the Mountains	0.049249
+Briarpatch	0.013605
+Briskwrap	0.013605
+Bristleboar	0.046076
+Bronzebeard	0.013605
+Brutus' Lead Sprinkler	4.998216
+Brynhand's Mark	0.013085
+Bursting Decay	359.722000
+Bushwhack	0.046076
+Byrnabas	0.999735
+Cadigan's Epiphany	13.064370
+Cadiro's Gambit	6.508632
+Caged Mammoth	0.068206
+Calgyra's Arc	0.013605
+Call of the Brotherhood	0.054780
+Call of the Shadows	0.611292
+Candlemaker	1.979074
+Carapace Catalyst	0.345939
+Carnage Heart	0.219303
+Carrion Call	0.046076
+Carved Cunning	17.877750
+Carved Majesty	474.259500
+Carved Mischief	1.405899
+Carved Tenacity	30.310500
+Cat Idol	0.061910
+Cat O' Nine Tails	0.042911
+Celestial Alloy	16.001040
+Chainsting	0.072614
+Chance Shard	0.186219
+Chaos Orb	1.000000
+Charging Rune	9.075000
+Chayula's Catalyst	0.545770
+Chernobog's Pillar	2.000842
+Chilling Flux	1.112777
+Chober Chaber	0.068191
+Choir of the Storm	0.219303
+Cholotl's Soul Core of War	0.232501
+Cirel's Cultivation	1.000065
+Citaqualotl's Soul Core of Foulness	0.404019
+Citaqualotl's Thesis	5.642835
+Cloak of Defiance	0.053150
+Cloak of Flame	2.169544
+Coat of Red	0.013605
+Collapsing Horizon	0.999827
+Concentrated Liquid Fear	6.552150
+Concentrated Liquid Isolation	61.528500
+Concentrated Liquid Suffering	19.602000
+Constricting Command	3.807586
+Controlled Metamorphosis	18.942200
+Core Destabiliser	19.239000
+Cornathaum	0.686418
+Corona of the Red Sun	0.068206
+Corpsewade	0.046076
+Cospri's Will	0.106482
+Countess Seske's Rune of Archery	0.871926
+Courtesan Mannan's Rune of Cruelty	0.569547
+Couture of Crimson	0.053150
+Coward's Legacy	1.999470
+Cowardly Fate	5.519415
+Cracklecreep	0.054780
+Crackling Flux	1.044895
+Cradle of Blood	18.040000
+Craiceann's Rune of Recovery	0.124563
+Craiceann's Rune of Warding	1.088818
+Crest of Ardura	0.106482
+Crimson Iron	0.075159
+Crown of Eyes	3.941822
+Crown of Thorns	0.012154
+Crown of the Pale King	0.046076
+Crown of the Victor	0.532046
+Cryptic Key	10.232970
+Crystallised Corruption	7.802685
+Cursecarver	0.072614
+Cyclonic Alloy	0.330330
+Daevata's Wind	0.072246
+Daresso's Defiance	0.013605
+Daresso's Passion	0.206729
+Darkness Enthroned	0.054780
+Darkray Vectors	0.053150
+Darktongue's Reproach	0.415998
+Deadly Fate	5.561160
+Death Articulated	35.010200
+Death Rush	0.054780
+Death's Hand	0.068191
+Death's Harp	0.055106
+Deathblow	0.159632
+Deathrattle	0.068206
+Decree of Acuity	0.265932
+Decree of Flight	1.000058
+Decree of Loyalty	0.069658
+Defiance of Destiny	3.982506
+Deidbell	0.013605
+Demon Stitcher	0.013605
+Desert Rune	0.213625
+Dialla's Desire	2867.700000
+Diluted Liquid Greed	0.109517
+Diluted Liquid Guilt	0.028604
+Diluted Liquid Ire	0.012671
+Dionadair	0.012154
+Divine Orb	18.150000
+Doedre's Damning	0.219303
+Doedre's Tenure	0.054057
+Doedre's Undoing	2.655345
+Dominus' Grasp	1.494834
+Doomfletch	5.998965
+Doomgate	0.013605
+Doryani's Prototype	0.106482
+Double Vision	0.013085
+Dreadfist	0.046076
+Dreadroar	0.054780
+Dream Fragments	3.898510
+Dreamer's Benediction	0.054057
+Drillneck	0.101040
+Duality	0.495214
+Dunkelhalt	0.046076
+Dusk Vigil	0.068191
+Duskblight	0.046076
+Dustbloom	0.012154
+Earthbound	0.068191
+Edge of Confluence	0.055106
+Edyrn's Tusks	0.052425
+Effigy of Cruelty	0.053150
+Einhar's Beastrite	0.261178
+Elevore	0.159632
+Elysium	0.055106
+Emergent Instinct	0.404926
+Emergent Possibility	191.301000
+Emergent Protection	304.012500
+Emergent Vigour	268.257000
+Empire's Grasp	0.068206
+Enezun's Charge	0.013085
+Enfolding Dawn	0.053150
+Eonyr's Thunder	0.531976
+Erian's Cobble	0.025940
+Ervig's Cane	0.055106
+Esh's Catalyst	1.094264
+Esh's Prowess	21.961500
+Esh's Radiance	253.555500
+Eshtera's Path	18.260000
+Essence of Abrasion	2.455695
+Essence of Alacrity	0.064197
+Essence of Battle	0.071075
+Essence of Command	0.143095
+Essence of Delirium	0.887535
+Essence of Electricity	0.107539
+Essence of Enhancement	0.144184
+Essence of Flames	0.051473
+Essence of Grounding	0.171154
+Essence of Haste	0.655033
+Essence of Horror	23.958000
+Essence of Hysteria	9.456150
+Essence of Ice	0.106577
+Essence of Insanity	2.188890
+Essence of Insulation	0.093273
+Essence of Opulence	2.983860
+Essence of Ruin	0.308550
+Essence of Seeking	0.233590
+Essence of Sorcery	0.073017
+Essence of Thawing	0.162551
+Essence of the Abyss	0.711661
+Essence of the Body	0.660841
+Essence of the Breach	2.504700
+Essence of the Infinite	0.153676
+Essence of the Mind	0.051546
+Essence of the Sanguar	5.818890
+Essentia Sanguis	0.691678
+Estazunti's Soul Core of Convalescence	0.532158
+Eternal Gold	120.516000
+Eventide Petals	0.164523
+Evergrasping Ring	0.054780
+Exalted Orb	0.053924
+Exceptional Verisium	0.067627
+Expansive Alloy	0.380968
+Expedition Logbook	1.183198
+Eye of Chayula	0.042911
+Eyes of the Runefather	0.054057
+Ezomyte Peak	0.046076
+Facebreaker	0.535130
+Faded Crisis Fragment	72.055500
+Fairgraves' Curse	0.013085
+Farrul's Rune of Grace	0.057590
+Farrul's Rune of the Chase	3.054645
+Farrul's Rune of the Hunt	0.738160
+Feathered Fortress	0.013605
+Fellflight	0.548165
+Fenumus' Rune of Agony	0.542866
+Fenumus' Rune of Draining	0.327426
+Fenumus' Rune of Spinning	0.319803
+Fidelio	0.159632
+Fireflower	3.759734
+Fixation of Yix	0.054780
+Flesh Catalyst	3.002010
+Font of Power	0.013085
+For Utopia	15.002064
+Forgotten Warden	0.053150
+Forsaken Bangle	0.645832
+Fox Idol	3.116355
+Foxshade	0.046076
+Fracturing Orb	67.155000
+Frostbreath	0.013085
+Fury of the King	0.999827
+Gamblesprint	0.013605
+Garukhan's Resolve	14.982825
+Gatecrasher	0.013085
+Gemcutter's Prism	0.251196
+Geofri's Sanctuary	0.046076
+Ghostmarch	0.054057
+Ghostwrithe	0.162172
+Gifts from Above	0.059710
+Glacial Rune	0.233772
+Glassblower's Bauble	0.146779
+Glimpse of Chaos	0.054057
+Gloamgown	0.013605
+Gloomform	0.054057
+Glowswarm	0.054780
+Gnawed Collarbone	0.541959
+Gnawed Jawbone	0.333415
+Gnawed Rib	2.548260
+Goldrim	0.585196
+Goldshaper	0.165133
+Goregirdle	0.164523
+Grand Spectrum	464.620000
+Grasp of Undeath	0.013085
+Gravebind	0.106482
+Greater Adept Rune	0.032452
+Greater Body Rune	0.168232
+Greater Chaos Orb	3.154470
+Greater Charging Rune	0.127286
+Greater Desert Rune	0.039585
+Greater Essence of Abrasion	0.082347
+Greater Essence of Alacrity	0.010963
+Greater Essence of Battle	0.067082
+Greater Essence of Command	0.081149
+Greater Essence of Electricity	0.022216
+Greater Essence of Enhancement	0.019439
+Greater Essence of Flames	0.012235
+Greater Essence of Grounding	0.043270
+Greater Essence of Haste	0.651948
+Greater Essence of Ice	0.011061
+Greater Essence of Insulation	0.039585
+Greater Essence of Opulence	1.486666
+Greater Essence of Ruin	0.246840
+Greater Essence of Seeking	0.065485
+Greater Essence of Sorcery	0.026898
+Greater Essence of Thawing	0.039113
+Greater Essence of the Body	0.013616
+Greater Essence of the Infinite	0.037189
+Greater Essence of the Mind	0.005064
+Greater Exalted Orb	0.273339
+Greater Glacial Rune	0.028042
+Greater Inspiration Rune	0.009367
+Greater Iron Rune	0.165274
+Greater Jeweller's Orb	0.076502
+Greater Mind Rune	0.023776
+Greater Orb of Augmentation	0.019729
+Greater Orb of Transmutation	0.015228
+Greater Rebirth Rune	0.023795
+Greater Regal Orb	0.154202
+Greater Resolve Rune	0.034231
+Greater Robust Rune	0.229779
+Greater Rune of Alacrity	105.814500
+Greater Rune of Leadership	14.284050
+Greater Rune of Nobility	2.962080
+Greater Rune of Tithing	3.232515
+Greater Stone Rune	0.008244
+Greater Storm Rune	0.037734
+Greater Ward Rune	0.274973
+Greatwolf's Bane	5.386920
+Greed's Embrace	0.054057
+Greentusk	0.999827
+Greymake	8.678176
+Grip of Kulemak	0.054780
+Grip of Winter	0.046076
+Guatelitzi's Ablation	0.035048
+Guatelitzi's Soul Core of Endurance	2.880405
+Guatelitzi's Thesis	1433.124000
+Guiding Palm of the Eye	40.914600
+Guiding Palm of the Heart	30.225200
+Guiding Palm of the Mind	23.590400
+Hand of Weeping Black	0.110027
+Hand of Wisdom and Action	1.979074
+Hateforge	90.700000
+Hawk Idol	0.575174
+Hayoxi's Fulmination	1.571427
+Hayoxi's Soul Core of Heatproofing	0.509470
+Head of the King	51.727500
+Headhunter	5220.534000
+Heart of the Well	3.999306
+Heartbound Loop	0.059710
+Heatshiver	0.108114
+Hedgewitch Assandra's Rune of Wisdom	2.521035
+Helbrym's Hide	0.040674
+Her Declaration	3571.920000
+Heroic Tragedy	160.830000
+Hiltless	0.110027
+Hinekora's Lock	10986.195000
+Hinekora's Sight	0.164523
+Hinekora's Will	2.998292
+Hoghunt	0.013085
+Horns of Brynden	0.053150
+Horror's Flight	1.000058
+Hrimnor's Hymn	0.165133
+Hyrri's Draw	197.290500
+Hyrri's Ire	0.478896
+Hysseg's Claw	0.068191
+Icefang Orbit	0.054780
+Icetomb	0.053150
+Idle Hands	0.046076
+Idol of Alira	0.573358
+Idol of Eeshta	1.444921
+Idol of Egrin	0.963946
+Idol of Eramir	0.401841
+Idol of Greust	193.660500
+Idol of Grold	0.466818
+Idol of Kraityn	0.529980
+Idol of Maxarius	1.608816
+Idol of Oak	0.681351
+Idol of Ralakesh	446.308500
+Idol of Silk	0.488416
+Idol of Sirrius	5.706360
+Idol of Thruldana	0.674272
+Idol of Uldurn	0.054780
+Idol of Yeena	0.372982
+Idol of the Martyr	0.882634
+Idol of the Pharisee	0.235405
+Idol of the Sycophant	1.472146
+Igniferis	0.059710
+Immaculate Adherence	0.657725
+Incurable Hide	5.564790
+Indigon	0.159632
+Ingenuity	0.109560
+Innocence's Ambition	0.052544
+Innsmouth	0.027210
+Inspiration Rune	0.030256
+Ire of Aldur	0.135453
+Iron Rune	1.630051
+Ironbound	0.165133
+Irongrasp	5.218878
+Ironride	0.070927
+Ixchel's Torment	2.802360
+Jarngreipr	0.053150
+Jiquani's Soul Core of Abundance	1.087366
+Jiquani's Soul Core of Automation	0.378427
+Jiquani's Soul Core of Malediction	37.933500
+Jiquani's Soul Core of Munitions	2.018280
+Jiquani's Soul Core of Quaking	149.919000
+Jiquani's Soul Core of Radiance	3.228885
+Jiquani's Soul Core of Rallying	2.245155
+Jiquani's Soul Core of Rippling	3.143580
+Jiquani's Soul Core of Severing	338.860500
+Jiquani's Soul Core of Snares	0.338679
+Jiquani's Soul Core of Squalls	4.092825
+Jiquani's Soul Core of Targeting	1.042354
+Jiquani's Soul Core of Thundering	5.555715
+Jiquani's Thesis	1546.743000
+Kalandra's Touch	1314.720000
+Kalisa's Crescendo	0.522357
+Kaltenhalt	0.013605
+Kamasa's Orb of Sacrifice	4.804305
+Kaom's Heart	8.678176
+Kaom's Madness	2.506515
+Kaom's Roots	0.212782
+Katla's Gloom	9.753810
+Keelhaul	0.058067
+Keeper of the Arc	0.108114
+Khatal's Rejuvenation	859.039500
+Killjoy	0.046076
+Kitoko's Current	0.013605
+Kolr's Hunt	7.929735
+Kopec's Orb of Sacrifice	2.254230
+Kulemak's Dominion	0.053924
+Kulemak's Invitation	83.490000
+Kurgal's Gaze	9.438000
+Kurgal's Leash	0.101458
+Lady Hestra's Rune of Winter	0.076176
+Lavianga's Spirits	20.926400
+Leer Cast	0.053150
+Legionstride	0.069658
+Leopold's Applause	6.508632
+Lesser Adept Rune	0.404926
+Lesser Body Rune	0.766293
+Lesser Desert Rune	0.072890
+Lesser Essence of Abrasion	0.958502
+Lesser Essence of Alacrity	0.382783
+Lesser Essence of Battle	0.049422
+Lesser Essence of Command	0.091657
+Lesser Essence of Electricity	0.267168
+Lesser Essence of Enhancement	0.036627
+Lesser Essence of Flames	0.040438
+Lesser Essence of Grounding	0.051764
+Lesser Essence of Haste	0.934543
+Lesser Essence of Ice	0.041945
+Lesser Essence of Insulation	0.042126
+Lesser Essence of Opulence	0.759577
+Lesser Essence of Ruin	0.053924
+Lesser Essence of Seeking	0.086394
+Lesser Essence of Sorcery	0.047081
+Lesser Essence of Thawing	0.056120
+Lesser Essence of the Body	0.108882
+Lesser Essence of the Infinite	0.387321
+Lesser Essence of the Mind	0.032779
+Lesser Glacial Rune	0.259363
+Lesser Inspiration Rune	0.500032
+Lesser Iron Rune	0.604576
+Lesser Jeweller's Orb	0.001864
+Lesser Mind Rune	0.027461
+Lesser Rebirth Rune	0.085977
+Lesser Resolve Rune	0.339042
+Lesser Robust Rune	0.773916
+Lesser Stone Rune	0.020745
+Lesser Storm Rune	0.097774
+Lesser Ward Rune	0.307098
+Levinstone	0.109560
+Lifesprig	0.013085
+Lightning Coil	0.053150
+Ligurium Talisman	0.042911
+Liminal Coil	0.999827
+Lioneye's Glare	0.165133
+Liquid Despair	2.147145
+Liquid Disgust	0.645232
+Liquid Envy	0.215259
+Liquid Paranoia	0.408193
+Liquid Verisium	1.212965
+Lochtonial Caress	0.054057
+Loreweave	3.000356
+Luminous Pace	0.070927
+Lundara's Gale	115.978500
+Lycosidae	0.013605
+Mageblood	11321.200000
+Mahuxotl's Machination	0.053150
+Makoto	92.150000
+Maligaro's Virtuosity	1.000058
+Marohi Erqi	4.998216
+Mask of the Sanguimancer	0.046076
+Mask of the Stitched Demon	0.053150
+Masterwork Rune	9.410775
+Matsya	0.072614
+Medved's Crest of the Circle	0.013353
+Medved's Felling	43.741500
+Medved's Saga	10.211190
+Medved's Tending	1.715538
+Meginord's Girdle	0.059710
+Meginord's Pride	2.395800
+Melting Maelstrom	2.000636
+Midnight Braid	0.054780
+Mind Rune	0.044123
+Mind of the Council	1.000058
+Ming's Heart	0.054780
+Mirror of Kalandra	58243.350000
+Mist Whisper	0.013085
+Mjölner	1.999655
+Molten Tenet	0.493385
+Morgana's Tempest	0.410735
+Morior Invictus	90.700000
+Murkshaft	0.054057
+Myris Uxor	0.159632
+Mystic Alloy	0.712206
+Mórrigan's Insight	80.041500
+Nascent Hope	2.000636
+Nazir's Judgement	0.013085
+Nebuloch	0.055106
+Necromantle	0.013605
+Necrotic Catalyst	0.697323
+Neural Catalyst	0.623997
+Ngamahu's Chosen	0.054300
+Ngamahu's Fire	0.221248
+Nightfall	1.000058
+Nighthowl	0.054780
+Nightscale	0.046076
+Nightwalker	0.046076
+Nocturne	0.012154
+Northpaw	0.162172
+Oaksworn	0.027210
+Obern's Bastion	0.011247
+Oisín's Oath	0.161136
+Olroth's Conviction	0.397666
+Olroth's Crest of the Sun	1.003513
+Olroth's Hubris	0.860310
+Olroth's Reliquary Key	87.846000
+Olroth's Resolve	1.000138
+Olroth's Saga	10.563300
+Olrovasara	0.055106
+Omen of Abyssal Echoes	58.261500
+Omen of Amelioration	2.063655
+Omen of Answered Prayers	4.072860
+Omen of Bartering	0.594776
+Omen of Catalysing Exaltation	1.712997
+Omen of Chance	197.472000
+Omen of Chaotic Effectiveness	1089.000000
+Omen of Chaotic Monsters	834.900000
+Omen of Dextral Annulment	142.840500
+Omen of Dextral Crystallisation	4.662735
+Omen of Dextral Erasure	137.577000
+Omen of Dextral Exaltation	0.597135
+Omen of Dextral Necromancy	4.853310
+Omen of Gambling	0.011999
+Omen of Greater Exaltation	0.262267
+Omen of Light	410.734500
+Omen of Putrefaction	0.398937
+Omen of Refreshment	0.021943
+Omen of Reinforcements	3.733455
+Omen of Resurgence	0.325248
+Omen of Sanctification	13.919235
+Omen of Secret Compartments	429.066000
+Omen of Sinistral Annulment	168.250500
+Omen of Sinistral Crystallisation	2.582745
+Omen of Sinistral Erasure	152.460000
+Omen of Sinistral Exaltation	0.938173
+Omen of Sinistral Necromancy	4.724445
+Omen of Whittling	115.252500
+Omen of the Ancients	0.406560
+Omen of the Blackblooded	0.676269
+Omen of the Blessed	3.677190
+Omen of the Hunt	694.419000
+Omen of the Liege	0.119645
+Omen of the Sovereign	0.027897
+Opiloti's Soul Core of Assault	114.526500
+Opportunity	0.699952
+Orb of Alchemy	0.073689
+Orb of Annulment	8.339925
+Orb of Augmentation	0.014669
+Orb of Chance	2.321385
+Orb of Extraction	51.364500
+Orb of Transmutation	0.014300
+Origin Core	65.158500
+Origin Cradle	17.240685
+Origin Spark	38.659500
+Original Sin	8.998528
+Oro's Sacrifice	0.999827
+Owl Idol	0.477708
+Ox Idol	0.394581
+Painter's Servant	0.054057
+Pale Sovereign's Demand	804.150000
+Panther Idol	0.350476
+Paquate's Pact	0.462825
+Pariah's Embrace	0.013605
+Passion of Aldur	0.195112
+Penance	0.550320
+Perandus Seal	0.109560
+Perfect Adept Rune	36.300000
+Perfect Body Rune	34.848000
+Perfect Chaos Orb	67.518000
+Perfect Charging Rune	35.029500
+Perfect Desert Rune	35.937000
+Perfect Essence of Abrasion	0.269164
+Perfect Essence of Alacrity	0.112476
+Perfect Essence of Battle	1.793583
+Perfect Essence of Command	1.171764
+Perfect Essence of Electricity	0.248836
+Perfect Essence of Enhancement	0.511285
+Perfect Essence of Flames	0.238128
+Perfect Essence of Grounding	0.390951
+Perfect Essence of Haste	1.303714
+Perfect Essence of Ice	0.223063
+Perfect Essence of Insulation	0.021235
+Perfect Essence of Opulence	0.512919
+Perfect Essence of Ruin	0.135617
+Perfect Essence of Seeking	0.154257
+Perfect Essence of Sorcery	0.072055
+Perfect Essence of Thawing	0.016072
+Perfect Essence of the Body	0.015547
+Perfect Essence of the Infinite	0.166762
+Perfect Essence of the Mind	0.139864
+Perfect Exalted Orb	50.457000
+Perfect Flux	524.535000
+Perfect Glacial Rune	35.755500
+Perfect Inspiration Rune	35.574000
+Perfect Iron Rune	33.577500
+Perfect Jeweller's Orb	6.381540
+Perfect Mind Rune	32.125500
+Perfect Orb of Augmentation	3.806055
+Perfect Orb of Transmutation	0.662656
+Perfect Rebirth Rune	36.663000
+Perfect Regal Orb	0.888079
+Perfect Resolve Rune	35.211000
+Perfect Robust Rune	34.303500
+Perfect Stone Rune	27.588000
+Perfect Storm Rune	31.762500
+Perfect Ward Rune	36.300000
+Perfidy	0.265932
+Periphery	0.440293
+Pillar of the Caged God	0.110027
+Plaguefinger	0.265932
+Pledge of Absolution	0.532046
+Polcirkeln	0.054780
+Potent Liquid Contempt	2.266935
+Potent Liquid Ferocity	78.226500
+Potent Liquid Melancholy	0.345576
+Powertread	0.053150
+Pragmatism	19.591200
+Prayers for Rain	0.013605
+Preserved Collarbone	1.503546
+Preserved Cranium	7.590330
+Preserved Jawbone	0.181681
+Preserved Rib	0.183315
+Primate Idol	69.514500
+Prism Guardian	3.999870
+Prismatic Alloy	0.915667
+Prized Pain	0.213825
+Protective Alloy	1.074843
+Prototype Seventeen	4.742595
+Quatl's Molt	0.053150
+Quecholli	0.055106
+Queen of the Forest	0.159632
+Quill Rain	0.165133
+Quipolatl's Soul Core of Flow	32.125500
+Quipolatl's Thesis	965.398500
+Rabbit Idol	1.242549
+Radiant Grief	0.106482
+Rakiata's Flow	844.338000
+Rampart Raptor	0.055106
+Ratha's Assault	0.068008
+Rathpith Globe	65.122600
+Raven's Reflection	64.977000
+Raven-Touched Shard	3778.830000
+Raw Bloodstone	12.645105
+Rearguard	0.013605
+Reaver Catalyst	5.454075
+Rebirth Rune	0.087955
+Redbeak	0.055106
+Redblade Banner	0.265932
+Redemption	0.999827
+Redflare Conduit	0.013605
+Refined Adaptive Catalyst	0.815842
+Refined Carapace Catalyst	1.133467
+Refined Chayula's Catalyst	3.622740
+Refined Esh's Catalyst	2.141700
+Refined Flesh Catalyst	0.960135
+Refined Necrotic Catalyst	49.731000
+Refined Neural Catalyst	0.985363
+Refined Reaver Catalyst	7.232775
+Refined Sibilant Catalyst	2.862255
+Refined Skittering Catalyst	2.537370
+Refined Tul's Catalyst	2.167110
+Refined Uul-Netol's Catalyst	1.080288
+Refined Xoph's Catalyst	2.698905
+Regal Orb	0.049205
+Regal Shard	0.052689
+Reins of the Lord	0.109560
+Resolve Rune	0.298749
+Revered Resin	0.027207
+Revered Starlit Ore	0.903144
+Reverie	0.425564
+Rigwald's Ferocity	2491.995000
+Riptide	0.165133
+Rise of the Phoenix	0.046076
+Rite of Passage	3788.400000
+Ritualistic Reliquary Key	16.124460
+Robust Rune	0.557931
+Romira's Requital	0.104508
+Rondel de Ezo	0.013605
+Rondel of Fragility	0.042911
+Rune of Accumulation	0.462462
+Rune of Confrontation	0.049023
+Rune of Consistency	0.087102
+Rune of Culmination	0.363726
+Rune of Foundations	3.929475
+Rune of Liberation	1.033098
+Rune of Reach	0.801322
+Rune of Renown	4.172685
+Rune of Vital Flame	0.050076
+Rune of Vitality	0.343942
+Rune of the Blossom	0.491502
+Rune of the Hunt	0.912582
+Rune of the Prism	0.243210
+Runeseeker's Call	7095.550000
+Runic Alloy	0.709302
+Ryslatha's Coil	1.644496
+Sable Edge	18.430000
+Sacred Flame	4.998216
+Sacrosanctum	0.053150
+Sadist's Mercy	0.275160
+Saffell's Frame	0.159632
+Safrin's Resolve	310.420000
+Saitha's Spear	0.765029
+Sands of Silk	0.101040
+Sandstorm Visage	44.987200
+Sanguar Oil	2.085435
+Sanguar Resin	0.622363
+Sanguar Thread	0.222156
+Sanguine Diviner	0.013085
+Sanguine Iron	17.556495
+Sanguis Heroum	0.217021
+Saqawal's Rune of Erosion	0.364996
+Saqawal's Rune of Memory	0.554664
+Saqawal's Rune of the Sky	1.285746
+Scarlet Hide	0.086340
+Scold's Bridle	0.053150
+Screamcatcher	0.055106
+Scroll of Wisdom	0.000434
+Sculpted Suffering	0.068191
+Seed of Cataclysm	0.054780
+Seeing Stars	0.068191
+Seraph's Heart	521.631000
+Serle's Grit	0.055106
+Serle's Triumph	15.565440
+Serpent's Egg	0.542687
+Serpent's Lesson	0.068206
+Seske's Spoon	0.055106
+Seven-League Step	23.944800
+Sevira's Devotion	8.766450
+Sevira's First Signet	28.132500
+Sevira's Malice	0.621456
+Sevira's Second Signet	92.928000
+Sevira's Third Signet	86.031000
+Shackles of the Wretched	0.013605
+Shankgonne	0.013605
+Shattered Moon	0.220054
+Shattered Triskelion	1.736410
+Shavronne's Satchel	0.164523
+Shiversting	0.055106
+Shyaba	0.068191
+Sibilant Catalyst	3.159915
+Siegebreaker	0.013512
+Sierran Inheritance	0.053150
+Silas' Hunger	3925.845000
+Silks of Veneration	0.367154
+Silverthorne	0.012154
+Simulacrum	223.063500
+Simulacrum Splinter	0.703131
+Sin's Lament	0.075740
+Sine Aequo	9.001068
+Sione's Temper	5.397810
+Sire of Shards	0.013085
+Skin of the Loyal	1.000058
+Skittering Catalyst	0.508381
+Skysliver	0.110027
+Slivertongue	0.068191
+Snake Idol	0.077083
+Snakebite	0.108114
+Snakepit	0.383643
+Solerai's Radiance	1.937386
+Solerai's Spite	0.247566
+Solus Ipse	0.212782
+Sorrowshroud	0.053150
+Soul Core of Atmohua	1.945680
+Soul Core of Azcapa	29.403000
+Soul Core of Cholotl	1.891230
+Soul Core of Citaqualotl	5.575680
+Soul Core of Jiquani	28.677000
+Soul Core of Opiloti	1.417696
+Soul Core of Puhuarte	2.263305
+Soul Core of Quipolatl	8.221950
+Soul Core of Tacati	6.174630
+Soul Core of Ticaba	2.689830
+Soul Core of Topotante	1.558177
+Soul Core of Tzamoto	1.370869
+Soul Core of Vizoma	1.449096
+Soul Core of Xopec	1.414974
+Soul Core of Zalatl	2.011020
+Soul Core of Zantipi	2.786025
+Soul Mantle	0.069658
+Soul Tether	0.042911
+Sovereign Alloy	2.969340
+Sovereign Iron	120.879000
+Spinehail	0.069658
+Spire of Ire	0.220054
+Spiteful Floret	0.068191
+Splinter of Lorrata	0.385187
+Splinterheart	0.068191
+Stag Idol	0.078390
+Stalwart Ode	0.013605
+Starkonja's Head	0.053150
+Stoat Idol	0.099117
+Stone Rune	0.021562
+Stone of Lazhwar	0.042911
+Storm Rune	0.437233
+Strugglescream	4.999588
+Styrn's Ferocity	4.154535
+Styrn's Mountain	0.704038
+Sunsplinter	4.999384
+Surefooted Sigil	0.548165
+Surge of the Tide	0.068191
+Svalinn	43.354600
+Swift Alloy	0.487146
+Sylvan's Effigy	0.999827
+Tabula Rasa	9.001068
+Tacati's Ire	0.049023
+Tacati's Soul Core of Affliction	0.366267
+Tangletongue	0.068191
+Tangmazu's Reliquary Key	2982.045000
+Tangmazu's Thurible	0.277876
+Taryn's Shiver	0.165133
+Tasalio's Rhythm	0.194568
+Tawhoa's Tending	0.056265
+Tecrod's Gaze	653.581500
+Tecrod's Revenge	1.458352
+Temporalis	74918.200000
+Tetzlapokal's Desire	0.054057
+Thane Girt's Rune of Wildness	0.110207
+Thane Grannell's Rune of Mastery	0.212536
+Thane Leld's Rune of Spring	0.083980
+Thane Myrk's Rune of Summer	0.079624
+Thaumaturgic Flux (Level 13)	0.341583
+Thaumaturgic Flux (Level 15)	0.623452
+Thaumaturgic Flux (Level 16)	0.053924
+Thaumaturgic Flux (Level 17)	0.045992
+Thaumaturgic Flux (Level 18)	0.047771
+Thaumaturgic Flux (Level 19)	0.097956
+Thaumaturgic Flux (Level 20)	0.705672
+The Anvil	0.042911
+The Arbiter's Reliquary Key	295.300500
+The Auspex	0.053150
+The Barrow Dweller	0.013605
+The Biting Gale	0.013605
+The Black Cat	0.162721
+The Black Doubt	0.013605
+The Black Insignia	0.069658
+The Blood Thorn	0.013085
+The Brass Dome	0.159632
+The Bringer of Rain	8.678176
+The Burden of Shadows	0.068191
+The Burrower	0.058067
+The Celestial Brace	0.053150
+The Coming Calamity	0.207522
+The Covenant	0.159632
+The Dark Defiler	0.068191
+The Devouring Diadem	0.012154
+The Empty Roar	0.013085
+The Eternal Spark	0.013605
+The Everlasting Gaze	0.042911
+The Fall of the Axe	18.040000
+The Fallen Formation	633.086000
+The Flame of Hope	1.999655
+The Flesh Poppet	0.055106
+The Gnashing Sash	9033.222000
+The Greatwolf's Rune of Claws	0.272613
+The Greatwolf's Rune of Willpower	1.265599
+The Hallowed Monarch	17.826178
+The Hammer of Faith	3.999310
+The Hollow Mask	0.025940
+The Honoured Dead	0.159632
+The Infinite Pursuit	0.044262
+The Knight-errant	0.046076
+The Last Lament	0.275160
+The Lethal Draw	2.169544
+The Leviathan	0.053150
+The Master's Reach	870.720000
+The Mutable Star	0.046076
+The Ordained	1.100640
+The Pandemonius	0.323385
+The Prisoner's Manacles	0.013605
+The Rat Cage	0.013605
+The Raven's Flock	0.550320
+The Runebinder's Alloy	1.976535
+The Runefather's Alloy	1.501912
+The Sands of Time	0.999827
+The Searing Touch	0.999827
+The Sentry	0.013085
+The Smiling Knight	0.013605
+The Sunken Vessel	0.013605
+The Surrender	0.108114
+The Taming	39.989400
+The Thaumic Draw	0.108114
+The Three Dragons	0.046076
+The Trialmaster's Reliquary Key	508.200000
+The Triskelion Reforged	2.477475
+The Unborn Lich	0.055106
+The Unleashed	0.053150
+The Vertex	181.400000
+The Vile Knight	0.027210
+The Wanderer	216.954400
+The Watcher in the Dark	0.275160
+The Whispering Ice	0.999827
+The Wicked Quill	0.013085
+Thief's Torment	0.274083
+Threaded Light	0.054057
+Thrillsteel	1.454102
+Thrud's Might	1.487392
+Thunderfist	0.162172
+Thunderstep	1.979074
+Tidebreaker	0.220054
+Titanrot Cataphract	0.046076
+Topotante's Soul Core of Dampening	0.578804
+Torchoak Step	0.013605
+Trampletoe	1.297373
+Transcendent Alloy	4.635510
+Transmutation Shard	0.304375
+Treefingers	2.000842
+Trenchtimbre	0.220054
+Trephina	0.013085
+Trickster's Shard	1.566345
+Tul's Avalanche	0.517638
+Tul's Catalyst	0.938355
+Tul's Stillness	1143.268500
+Twilight Reliquary Key	0.879367
+Twisted Empyrean	73.720000
+Tyranny's Grip	0.013085
+Tzamoto's Soul Core of Ferocity	102.184500
+Uhtred's Augury	513.645000
+Uhtred's Chalice	7.001324
+Uhtred's Constellation	4.089195
+Uhtred's Crest of the Chalice	0.145545
+Uhtred's Exodus	2101.770000
+Uhtred's Omen	230.323500
+Uhtred's Rite	6.054840
+Uhtred's Saga	11.407275
+Uhtred's Sidereus	9.452520
+Ulaman's Gaze	119.245500
+Umbilicus Immortalis	0.042911
+Uncut Skill Gem (Level 1)	0.776094
+Uncut Skill Gem (Level 10)	0.039694
+Uncut Skill Gem (Level 11)	0.190393
+Uncut Skill Gem (Level 12)	0.025646
+Uncut Skill Gem (Level 13)	0.035774
+Uncut Skill Gem (Level 14)	0.024593
+Uncut Skill Gem (Level 15)	0.030347
+Uncut Skill Gem (Level 16)	0.072001
+Uncut Skill Gem (Level 17)	0.008400
+Uncut Skill Gem (Level 18)	0.005732
+Uncut Skill Gem (Level 19)	0.765748
+Uncut Skill Gem (Level 2)	0.123329
+Uncut Skill Gem (Level 20)	71.329500
+Uncut Skill Gem (Level 3)	0.060930
+Uncut Skill Gem (Level 4)	0.053778
+Uncut Skill Gem (Level 5)	0.204006
+Uncut Skill Gem (Level 6)	0.036028
+Uncut Skill Gem (Level 7)	0.596227
+Uncut Skill Gem (Level 8)	0.291126
+Uncut Skill Gem (Level 9)	0.027243
+Uncut Spirit Gem (Level 10)	0.402385
+Uncut Spirit Gem (Level 11)	0.708576
+Uncut Spirit Gem (Level 12)	0.328697
+Uncut Spirit Gem (Level 13)	0.431062
+Uncut Spirit Gem (Level 14)	4.256175
+Uncut Spirit Gem (Level 15)	5.098335
+Uncut Spirit Gem (Level 16)	4.791600
+Uncut Spirit Gem (Level 17)	0.627627
+Uncut Spirit Gem (Level 18)	0.651403
+Uncut Spirit Gem (Level 19)	2.809620
+Uncut Spirit Gem (Level 20)	68.244000
+Uncut Spirit Gem (Level 4)	3.047385
+Uncut Spirit Gem (Level 5)	0.449575
+Uncut Spirit Gem (Level 6)	0.254100
+Uncut Spirit Gem (Level 7)	0.724911
+Uncut Spirit Gem (Level 8)	17.353215
+Uncut Spirit Gem (Level 9)	6.751800
+Uncut Support Gem (Level 1)	0.013769
+Uncut Support Gem (Level 2)	0.036445
+Uncut Support Gem (Level 3)	0.207273
+Uncut Support Gem (Level 4)	0.258456
+Uncut Support Gem (Level 5)	0.347573
+Undying Hate	28.949400
+Undying Hide	125.053500
+Ungil's Harmony	0.013512
+Uromoti's Soul Core of Attenuation	0.785169
+Uruk's Smelting	0.466274
+Uul-Netol's Catalyst	0.352110
+Uul-Netol's Embrace	3561.030000
+Vaal Arcanist's Infuser	0.027824
+Vaal Armourer's Infuser	2.805990
+Vaal Blacksmith's Infuser	29.040000
+Vaal Catalysing Infuser	42.834000
+Vaal Cultivation Orb	22.506000
+Vaal Orb	0.270072
+Vaal Siphoner	0.008935
+Valako's Roar	0.049249
+Valako's Vice	0.046076
+Varashta's Blessing	0.053924
+Veil of the Night	0.053150
+Veilpiercer	0.054780
+Venerable Starlit Ore	0.056174
+Venopuncture	0.059710
+Ventor's Gamble	0.054780
+Veridical Starlit Ore	0.859947
+Verisium	0.001520
+Vermilion Gold	0.309094
+Vestige of Darkness	0.108114
+Victorious Fate	5.539380
+Vigilant View	0.054780
+Vile Communion	0.042911
+Vilenta's Propulsion	0.116650
+Viper's Pledge	1.091240
+Viridi's Lead	0.165346
+Vis Mortis	0.053150
+Visage of Ayah	0.046076
+Void Flux	3.212550
+Voll's Protector	0.053150
+Voltaxic Rift	0.440293
+Vorana's Carnage	3.337785
+Vorana's Crest of the Scythe	0.030746
+Vorana's Saga	1.429494
+Vorana's Siege	337.953000
+Vow of Naoma	0.012154
+Vruun's Aftermath	0.037861
+Vruun's Inevitability	0.050548
+Waistgate	0.054780
+Wake of Destruction	0.106482
+Wandering Reliquary	0.012154
+Wanderlust	0.054057
+Ward Rune	0.203280
+Warding Rune of Annihilation	0.093654
+Warding Rune of Armature	0.298930
+Warding Rune of Bodyguards	0.283866
+Warding Rune of Courage	0.046736
+Warding Rune of Desperation	0.053924
+Warding Rune of Disintegration	0.283685
+Warding Rune of Equinox	0.159902
+Warding Rune of Glancing	0.075486
+Warding Rune of Heart	0.362637
+Warding Rune of Hollowing	0.118048
+Warding Rune of Nourishment	0.408738
+Warding Rune of Obsession	0.048533
+Warding Rune of Protection	0.056265
+Warding Rune of Reinforcement	0.249199
+Warding Rune of Salvaging	0.147378
+Warding Rune of Stability	0.053924
+Warding Rune of Symbiosis	0.750139
+Warding Starlit Ore	2.907630
+Waveshaper	0.068206
+Weathered Crisis Fragment	67.518000
+Whisper of the Brotherhood	0.059710
+Widow's Reign	0.069658
+Widowhail	0.013085
+Window to Paradise	0.013605
+Windripper	0.495214
+Windscream	0.478896
+Wings of Caelyn	0.053150
+Winter's Bite	1.320694
+Wolf Idol	0.044449
+Wondertrap	0.046076
+Wulfsbane	0.013605
+Xesht's Reliquary Key	302.197500
+Xibaqua's Rending	2.782395
+Xipocado's Soul Core of Dominion	0.207091
+Xopec's Soul Core of Power	4.835160
+Xoph's Blood	1.999470
+Xoph's Catalyst	1.743670
+Xoph's Pyre	443.223000
+Yaomac's Orb of Sacrifice	0.370804
+Yoke of Suffering	2.998292
+Yriel's Fostering	0.054057
+Yugul's Orb of Sacrifice	0.438867
+Zaida's Longevity	9.997350
+Zalatl's Ire	0.825480
+Zalatl's Soul Core of Insulation	0.408375
+Zarokh's Refrain	3.043755
+Zarokh's Reliquary Key: Against the Darkness	1115.499000
+Zarokh's Revolt	4.009335
+Zerphi's Genesis	0.054780
+Zerphi's Infamy	38.296500
+Zerphi's Serape	0.532046
+
+1798910722	HC Conquerors of Wraeclast
+Ab Aeterno	1.855656
+Abyssus	5.071104
+Adaptive Alloy	0.578396
+Adaptive Catalyst	1.049230
+Adept Rune	0.185094
+Adonia's Ego	1.899431
+Aegis Aurora	34.080000
+Against the Darkness	48.633000
+Agnar	323.826000
+Ahn's Citadel	4.460820
+Ailith's Chimes	5.090540
+Ako's Answer	0.999682
+Aldur's Legacy	2436.980000
+Alkem Eira	1.014050
+Alpha's Howl	5.071104
+Altered Collarbone	7.589400
+Amanamu's Gaze	103.194000
+Amanamu's Tithe	27.300000
+Amor Mandragora	0.999682
+An Audience with the King	25.662000
+Ancestral Arbalest	9.296940
+Ancient Collarbone	47.138000
+Ancient Concentrated Liquid Fear	0.925470
+Ancient Concentrated Liquid Isolation	18.200000
+Ancient Crisis Fragment	45.864000
+Ancient Diluted Liquid Greed	0.678678
+Ancient Diluted Liquid Ire	0.541996
+Ancient Infuser	4.378920
+Ancient Jawbone	113.204000
+Ancient Liquid Despair	3.239600
+Ancient Liquid Paranoia	1.110564
+Ancient Potent Liquid Contempt	43.316000
+Ancient Potent Liquid Ferocity	3.423420
+Ancient Rib	76.986000
+Ancient Rune of Discovery	0.740376
+Ancient Rune of Extraction	0.277550
+Ancient Rune of Prowess	0.092547
+Ancient Rune of Retaliation	1.896440
+Ancient Rune of Shattering	1.110564
+Ancient Rune of Splinters	1.388114
+Ancient Rune of Witchcraft	3.041220
+Ancient Rune of the Horde	1.912820
+Andvarius	4.999540
+Apep's Supremacy	1.000248
+Apron of Emiran	1.014050
+Arakaali's Gift	0.999908
+Arakaali's Lust	0.277550
+Arbiter's Ignition	83.720000
+Arcanist's Etcher	0.048940
+Architect's Orb	50.778000
+Armourer's Scrap	0.159414
+Artificer's Orb	0.067886
+Artificer's Shard	0.084139
+Arvil's Wheel	1.014050
+Ashcaller	6.997079
+Ashrend	1.014050
+Asphyxia's Wrath	8.112744
+Assailum	1.014050
+Astramentis	209.040000
+Astrid's Creativity	32.578000
+Atalui's Bloodletting	589.316000
+Atmohua's Soul Core of Retreat	3.099460
+Atsak's Sight	1.000248
+Atziri's Acuity	2.941104
+Atziri's Allure	36.400000
+Atziri's Communion	2457.000000
+Atziri's Contempt	3.898099
+Atziri's Disdain	1.014050
+Atziri's Rule	0.999682
+Atziri's Soul Core of Devotion	18.200000
+Atziri's Soul Core of Inoculation	6.941480
+Atziri's Soul Core of Vitality	78.806000
+Atziri's Splendour	4.096416
+Atziri's Step	2.027760
+Auric Gold	33.488000
+Aurseize	1.927224
+Bat Idol	102.284000
+Beacon of Azis	0.999908
+Bear Idol	1.646008
+Beetlebite	1.023934
+Beira's Anguish	0.999908
+Belly of the Beast	7.098864
+Belmund's Bandolier	2.900430
+Belmund's Bane	52.230000
+Benevolence	295.970000
+Berek's Grip	6.999356
+Berek's Pass	8.922524
+Berek's Respite	4.999540
+Betrayal of Aldur	2.486120
+Beyond Reach	1.000248
+Bhatair's Vengeance	0.323960
+Bijouborne	0.999908
+Birth of Fury	1.945968
+Birthright Buckle	1.159301
+Bitterbloom	1.014050
+Black Sun Crest	1.000248
+Blackbraid	5.071104
+Blackflame	14.998620
+Blackgleam	1.014050
+Blackheart	1.900522
+Blacksmith's Whetstone	0.060988
+Blazing Flux	5.106920
+Blistering Bond	0.999908
+Blood Price	3.041640
+Blood of the Warrior	0.999908
+Bloodbarrier	1.014050
+Bloodvial of Eldra	13.695500
+Bloodvial of Komaki	20.566000
+Bloodvial of Rithva	1.641640
+Bloodvial of Sevira	8.959860
+Blueflame Bracers	2.027760
+Bluetongue	0.999682
+Boar Idol	0.807352
+Body Rune	2.271360
+Bonemeld	0.999908
+Bones of Ullr	5.071104
+Brain Rattler	4.698959
+Bramblejack	1.023934
+Breach Splinter	0.027227
+Breachlord Sac	109.564000
+Breachlord's Amalgam	54.600000
+Breachstone	24.206000
+Breath of Aldur	0.925470
+Breath of the Mountains	0.999908
+Briarpatch	1.014050
+Briskwrap	1.154119
+Bristleboar	1.014050
+Bronzebeard	1.014050
+Brutus' Lead Sprinkler	87.050000
+Brynhand's Mark	0.999682
+Bursting Decay	348.400000
+Bushwhack	1.014050
+Byrnabas	7.899970
+Cadigan's Epiphany	18.200000
+Cadiro's Gambit	48.734400
+Caged Mammoth	1.023934
+Calgyra's Arc	1.014050
+Call of the Brotherhood	0.999908
+Call of the Shadows	0.749476
+Candlemaker	7.167024
+Carapace Catalyst	1.011010
+Carnage Heart	1.999816
+Carrion Call	1.014050
+Carved Cunning	54.600000
+Carved Majesty	236.600000
+Carved Tenacity	66.794000
+Cat Idol	0.277550
+Cat O' Nine Tails	0.999908
+Celestial Alloy	20.748000
+Chainsting	0.999682
+Chance Shard	0.030849
+Chaos Orb	1.000000
+Chayula's Catalyst	1.302756
+Chernobog's Pillar	10.140504
+Chilling Flux	6.875960
+Chober Chaber	0.999682
+Choir of the Storm	0.999908
+Citaqualotl's Soul Core of Foulness	5.214300
+Cloak of Defiance	1.115438
+Cloak of Flame	5.118816
+Coat of Red	1.014050
+Collapsing Horizon	9.810535
+Concentrated Liquid Fear	28.392000
+Concentrated Liquid Isolation	228.410000
+Concentrated Liquid Suffering	65.156000
+Constricting Command	3.000744
+Controlled Metamorphosis	33.540000
+Core Destabiliser	1.775774
+Cornathaum	2.027760
+Corona of the Red Sun	1.000248
+Corpsewade	1.014050
+Cospri's Will	2.027760
+Countess Seske's Rune of Archery	4.304300
+Courtesan Mannan's Rune of Cruelty	5.285280
+Couture of Crimson	2.027760
+Coward's Legacy	14.998620
+Cowardly Fate	7.896980
+Cracklecreep	0.999908
+Crackling Flux	3.905720
+Cradle of Blood	12.699180
+Craiceann's Rune of Recovery	1.240148
+Craiceann's Rune of Warding	5.720260
+Crest of Ardura	1.014050
+Crimson Iron	0.330148
+Crown of Eyes	15.003720
+Crown of Thorns	1.000248
+Crown of the Pale King	1.014050
+Crown of the Victor	4.055520
+Cryptic Key	8.104460
+Crystallised Corruption	17.215380
+Cursecarver	0.999682
+Cyclonic Alloy	1.225224
+Daevata's Wind	0.999682
+Daresso's Defiance	1.014050
+Daresso's Passion	2.586220
+Darkness Enthroned	0.999908
+Darkray Vectors	1.014050
+Deadly Fate	3.887520
+Death Articulated	85.200000
+Death Rush	0.999908
+Death's Hand	0.999682
+Death's Harp	0.967126
+Deathblow	2.027760
+Deathrattle	1.000248
+Decree of Acuity	8.112744
+Decree of Flight	17.040000
+Decree of Loyalty	5.071104
+Defiance of Destiny	27.697800
+Deidbell	1.014050
+Demon Stitcher	1.014050
+Desert Rune	0.620074
+Diluted Liquid Greed	0.420420
+Diluted Liquid Guilt	0.146728
+Diluted Liquid Ire	0.142178
+Dionadair	1.023934
+Divine Orb	18.200000
+Doedre's Damning	4.999540
+Doedre's Tenure	1.023934
+Doedre's Undoing	55.874000
+Dominus' Grasp	5.985980
+Doomfletch	13.894921
+Doomgate	1.014050
+Doryani's Prototype	1.023934
+Double Vision	0.999682
+Dreadfist	1.014050
+Dreadroar	0.999908
+Dream Fragments	7.999264
+Dreamer's Benediction	1.023934
+Drillneck	2.027760
+Duality	9.996822
+Dunkelhalt	1.014050
+Dusk Vigil	0.999682
+Duskblight	1.014050
+Dustbloom	1.023934
+Earthbound	0.999682
+Edge of Confluence	0.999682
+Edyrn's Tusks	1.014050
+Effigy of Cruelty	1.014050
+Einhar's Beastrite	2.129400
+Elevore	1.383989
+Elysium	0.999682
+Emergent Possibility	163.800000
+Emergent Protection	527.800000
+Emergent Vigour	728.000000
+Empire's Grasp	1.023934
+Enezun's Charge	0.077823
+Enfolding Dawn	2.027760
+Eonyr's Thunder	1.850940
+Erian's Cobble	1.014050
+Ervig's Cane	2.799528
+Esh's Catalyst	0.825552
+Esh's Prowess	57.694000
+Esh's Radiance	318.500000
+Eshtera's Path	324.012000
+Essence of Abrasion	3.263260
+Essence of Command	2.018380
+Essence of Delirium	18.200000
+Essence of Electricity	0.393302
+Essence of Enhancement	0.832832
+Essence of Flames	0.555282
+Essence of Grounding	0.915096
+Essence of Haste	0.684866
+Essence of Horror	28.392000
+Essence of Hysteria	32.578000
+Essence of Ice	0.925470
+Essence of Insanity	4.964960
+Essence of Insulation	0.875602
+Essence of Opulence	0.092547
+Essence of Sorcery	2.406040
+Essence of Thawing	1.110564
+Essence of the Abyss	0.954954
+Essence of the Body	2.356900
+Essence of the Breach	3.587220
+Essence of the Mind	0.046264
+Essentia Sanguis	9.532176
+Estazunti's Soul Core of Convalescence	14.560000
+Eternal Gold	105.014000
+Eventide Petals	3.900338
+Evergrasping Ring	1.177069
+Exalted Orb	0.092547
+Exceptional Verisium	0.486122
+Expansive Alloy	0.821366
+Expedition Logbook	3.798340
+Eye of Chayula	0.999908
+Eyes of the Runefather	1.000248
+Ezomyte Peak	1.023934
+Facebreaker	5.016576
+Faded Crisis Fragment	46.774000
+Fairgraves' Curse	0.999682
+Farrul's Rune of Grace	0.647738
+Farrul's Rune of the Chase	2.800980
+Farrul's Rune of the Hunt	4.135040
+Feathered Fortress	1.014050
+Fellflight	0.999908
+Fenumus' Rune of Agony	9.383920
+Fenumus' Rune of Draining	3.205020
+Fenumus' Rune of Spinning	2.831920
+Fidelio	2.048208
+Fireflower	2.999724
+Fixation of Yix	0.999908
+Flesh Catalyst	2.733640
+Font of Power	0.999682
+For Utopia	16.282474
+Forgotten Warden	5.071104
+Forsaken Bangle	4.999540
+Fox Idol	8.042580
+Foxshade	1.014050
+Fracturing Orb	68.796000
+Frostbreath	0.999682
+Fury of the King	9.996822
+Gamblesprint	1.014050
+Garukhan's Resolve	18.200000
+Gatecrasher	1.194152
+Gemcutter's Prism	0.604968
+Geofri's Sanctuary	1.014050
+Ghostmarch	2.048208
+Ghostwrithe	10.239336
+Gifts from Above	0.999908
+Glacial Rune	0.254436
+Glassblower's Bauble	0.145982
+Glimpse of Chaos	3.600552
+Gloamgown	1.014050
+Gloomform	1.000248
+Glowswarm	0.999908
+Gnawed Collarbone	1.208298
+Gnawed Jawbone	0.748384
+Gnawed Rib	1.211028
+Goldrim	8.112744
+Goldshaper	1.998668
+Goregirdle	1.883102
+Grand Spectrum	67.080000
+Grasp of Undeath	0.999682
+Gravebind	2.027760
+Greater Adept Rune	0.092547
+Greater Body Rune	1.190280
+Greater Chaos Orb	2.746380
+Greater Desert Rune	0.185822
+Greater Essence of Abrasion	0.340886
+Greater Essence of Alacrity	0.092547
+Greater Essence of Command	0.219856
+Greater Essence of Electricity	0.231322
+Greater Essence of Enhancement	0.402948
+Greater Essence of Flames	0.092547
+Greater Essence of Grounding	0.396214
+Greater Essence of Haste	0.379834
+Greater Essence of Ice	0.154245
+Greater Essence of Insulation	0.694148
+Greater Essence of Opulence	1.224860
+Greater Essence of Ruin	1.635452
+Greater Essence of Seeking	0.215852
+Greater Essence of Sorcery	0.092547
+Greater Essence of Thawing	0.421694
+Greater Essence of the Body	0.251160
+Greater Essence of the Infinite	0.296114
+Greater Exalted Orb	1.197014
+Greater Glacial Rune	0.230594
+Greater Iron Rune	0.233506
+Greater Jeweller's Orb	0.419874
+Greater Mind Rune	0.046264
+Greater Orb of Augmentation	0.043625
+Greater Orb of Transmutation	0.064574
+Greater Rebirth Rune	0.092547
+Greater Regal Orb	0.374010
+Greater Resolve Rune	0.138811
+Greater Robust Rune	1.506414
+Greater Rune of Alacrity	57.148000
+Greater Rune of Leadership	50.596000
+Greater Rune of Nobility	2.313220
+Greater Rune of Tithing	2.000180
+Greater Stone Rune	0.092547
+Greater Storm Rune	0.193830
+Greater Ward Rune	0.987168
+Greed's Embrace	1.000248
+Greentusk	3.999077
+Greymake	3.954984
+Grip of Kulemak	0.999908
+Grip of Winter	1.927224
+Guatelitzi's Soul Core of Endurance	72.800000
+Guiding Palm of the Eye	13.296017
+Guiding Palm of the Heart	13.595469
+Guiding Palm of the Mind	14.795018
+Hand of Weeping Black	1.998668
+Hand of Wisdom and Action	25.048800
+Hateforge	204.480000
+Hawk Idol	7.904260
+Hayoxi's Soul Core of Heatproofing	7.403760
+Head of the King	54.600000
+Headhunter	2072.980000
+Heart of the Well	11.802726
+Heartbound Loop	0.999908
+Heatshiver	1.000248
+Hedgewitch Assandra's Rune of Wisdom	5.063240
+Helbrym's Hide	0.277550
+Her Declaration	2411.500000
+Heroic Tragedy	167.700000
+Hiltless	0.999682
+Hinekora's Lock	3408.860000
+Hinekora's Sight	1.999816
+Hinekora's Will	8.941686
+Hoghunt	1.194152
+Horns of Brynden	2.048208
+Horror's Flight	9.632712
+Hrimnor's Hymn	4.998411
+Hyrri's Draw	91.000000
+Hyrri's Ire	1.014050
+Hysseg's Claw	0.999682
+Icetomb	4.055520
+Idle Hands	1.023934
+Idol of Alira	1.665846
+Idol of Eeshta	12.144860
+Idol of Egrin	7.387380
+Idol of Eramir	2.220400
+Idol of Kraityn	18.200000
+Idol of Maxarius	4.349800
+Idol of Oak	6.386380
+Idol of Ralakesh	855.400000
+Idol of Sirrius	8.237320
+Idol of Thruldana	1.804712
+Idol of Uldurn	0.999908
+Idol of Yeena	3.701880
+Idol of the Martyr	3.656380
+Idol of the Pharisee	0.462644
+Idol of the Sycophant	5.847660
+Igniferis	0.999908
+Immaculate Adherence	17.420000
+Incurable Hide	8.539440
+Indigon	1.014050
+Ingenuity	0.999908
+Innsmouth	1.023934
+Ire of Aldur	0.277550
+Iron Rune	1.819272
+Ironbound	5.997745
+Irongrasp	40.384800
+Ironride	1.000248
+Ixchel's Torment	30.394000
+Jarngreipr	1.014050
+Jiquani's Soul Core of Automation	3.609060
+Jiquani's Soul Core of Malediction	166.894000
+Jiquani's Soul Core of Munitions	5.001360
+Jiquani's Soul Core of Quaking	200.200000
+Jiquani's Soul Core of Radiance	115.206000
+Jiquani's Soul Core of Rippling	18.200000
+Jiquani's Soul Core of Severing	245.700000
+Jiquani's Soul Core of Targeting	1.665846
+Jiquani's Soul Core of Thundering	5.552820
+Kalandra's Touch	877.968000
+Kalisa's Crescendo	2.775500
+Kaltenhalt	0.069353
+Kamasa's Orb of Sacrifice	34.034000
+Kaom's Heart	51.120000
+Kaom's Madness	56.420000
+Kaom's Roots	2.027760
+Katla's Gloom	7.520240
+Keelhaul	0.999908
+Keeper of the Arc	2.048208
+Khatal's Rejuvenation	592.956000
+Killjoy	1.014050
+Kitoko's Current	1.014050
+Kolr's Hunt	4.064060
+Kopec's Orb of Sacrifice	7.199920
+Kulemak's Invitation	76.804000
+Kurgal's Gaze	9.440340
+Kurgal's Leash	0.758940
+Lady Hestra's Rune of Winter	0.185094
+Lavianga's Spirits	59.576400
+Leer Cast	1.014050
+Legionstride	1.014050
+Leopold's Applause	15.209904
+Lesser Adept Rune	1.850940
+Lesser Body Rune	0.962780
+Lesser Desert Rune	0.201110
+Lesser Essence of Abrasion	1.141322
+Lesser Essence of Command	2.129400
+Lesser Essence of Electricity	0.185094
+Lesser Essence of Enhancement	0.727090
+Lesser Essence of Grounding	0.046264
+Lesser Essence of Haste	0.771134
+Lesser Essence of Insulation	0.072545
+Lesser Essence of Ruin	0.092547
+Lesser Essence of Thawing	1.017926
+Lesser Essence of the Body	0.185094
+Lesser Glacial Rune	0.185094
+Lesser Iron Rune	0.713076
+Lesser Jeweller's Orb	0.021967
+Lesser Mind Rune	0.046264
+Lesser Robust Rune	1.044498
+Lesser Storm Rune	0.610792
+Levinstone	0.999908
+Lifesprig	0.999682
+Lightning Coil	1.927224
+Ligurium Talisman	0.999908
+Liminal Coil	9.197703
+Lioneye's Glare	2.999743
+Liquid Despair	6.692140
+Liquid Disgust	3.603600
+Liquid Envy	1.000272
+Liquid Paranoia	1.213940
+Liquid Verisium	1.648374
+Lochtonial Caress	1.023934
+Loreweave	32.376000
+Luminous Pace	1.023934
+Lundara's Gale	195.650000
+Lycosidae	1.014050
+Mageblood	9598.420000
+Mahuxotl's Machination	3.041640
+Makoto	80.086000
+Maligaro's Virtuosity	4.055520
+Marohi Erqi	14.895996
+Mask of the Sanguimancer	1.014050
+Mask of the Stitched Demon	1.014050
+Masterwork Rune	8.190000
+Matsya	0.999682
+Medved's Crest of the Circle	0.092547
+Medved's Felling	71.344000
+Medved's Saga	7.807800
+Meginord's Girdle	0.999908
+Meginord's Pride	1.017926
+Melting Maelstrom	4.598880
+Midnight Braid	0.999908
+Mind of the Council	3.041640
+Ming's Heart	1.177069
+Mirror of Kalandra	17290.000000
+Mist Whisper	0.999682
+Mjölner	7.998154
+Molten Tenet	1.999816
+Morgana's Tempest	2.005640
+Morior Invictus	85.200000
+Murkshaft	2.000496
+Myris Uxor	1.216826
+Mystic Alloy	0.951860
+Mórrigan's Insight	171.080000
+Nascent Hope	4.999540
+Nazir's Judgement	0.999682
+Nebuloch	0.999682
+Necromantle	0.131890
+Necrotic Catalyst	2.140320
+Neural Catalyst	1.049230
+Ngamahu's Chosen	0.999908
+Nightfall	5.071104
+Nighthowl	0.999908
+Nightscale	1.014050
+Nightwalker	1.014050
+Nocturne	0.074976
+Northpaw	2.048208
+Oaksworn	1.029557
+Obern's Bastion	1.023934
+Oisín's Oath	1.642732
+Olroth's Crest of the Sun	16.234400
+Olroth's Resolve	2.999724
+Olroth's Saga	7.327320
+Olrovasara	0.999682
+Omen of Abyssal Echoes	67.704000
+Omen of Bartering	0.681590
+Omen of Catalysing Exaltation	2.615340
+Omen of Chance	282.100000
+Omen of Dextral Annulment	116.298000
+Omen of Dextral Crystallisation	9.979060
+Omen of Dextral Erasure	91.182000
+Omen of Dextral Exaltation	1.024842
+Omen of Dextral Necromancy	2.473380
+Omen of Gambling	0.396396
+Omen of Greater Exaltation	0.533260
+Omen of Light	267.904000
+Omen of Putrefaction	1.763944
+Omen of Refreshment	0.208936
+Omen of Resurgence	1.025024
+Omen of Sanctification	10.292100
+Omen of Sinistral Annulment	90.454000
+Omen of Sinistral Crystallisation	3.749200
+Omen of Sinistral Erasure	100.100000
+Omen of Sinistral Exaltation	0.725452
+Omen of Sinistral Necromancy	5.734820
+Omen of Whittling	81.354000
+Omen of the Ancients	0.342706
+Omen of the Blackblooded	1.591772
+Omen of the Blessed	5.734820
+Omen of the Liege	0.315770
+Omen of the Sovereign	0.168568
+Opiloti's Soul Core of Assault	100.100000
+Opportunity	17.420000
+Orb of Alchemy	0.056930
+Orb of Annulment	8.031660
+Orb of Augmentation	0.005593
+Orb of Chance	1.150240
+Orb of Extraction	10.364900
+Orb of Transmutation	0.002470
+Origin Core	67.340000
+Origin Cradle	20.930000
+Origin Spark	19.292000
+Original Sin	34.840000
+Oro's Sacrifice	3.999077
+Owl Idol	0.698334
+Ox Idol	1.397760
+Painter's Servant	1.000248
+Pale Sovereign's Demand	469.560000
+Panther Idol	2.113020
+Paquate's Pact	1.619618
+Pariah's Embrace	1.014050
+Passion of Aldur	1.978340
+Penance	3.999077
+Perandus Seal	0.999908
+Perfect Body Rune	54.600000
+Perfect Chaos Orb	72.072000
+Perfect Essence of Abrasion	0.740376
+Perfect Essence of Alacrity	0.671034
+Perfect Essence of Battle	3.867500
+Perfect Essence of Command	3.308760
+Perfect Essence of Electricity	0.818636
+Perfect Essence of Enhancement	1.123486
+Perfect Essence of Flames	0.246792
+Perfect Essence of Haste	1.688960
+Perfect Essence of Ice	0.453544
+Perfect Essence of Insulation	0.092547
+Perfect Essence of Opulence	0.925470
+Perfect Essence of Ruin	0.462644
+Perfect Essence of Seeking	2.542540
+Perfect Essence of Sorcery	0.285376
+Perfect Essence of Thawing	0.323960
+Perfect Essence of the Body	0.092547
+Perfect Essence of the Infinite	0.643916
+Perfect Essence of the Mind	0.451178
+Perfect Exalted Orb	60.970000
+Perfect Flux	288.470000
+Perfect Iron Rune	79.170000
+Perfect Jeweller's Orb	17.199000
+Perfect Orb of Augmentation	4.515420
+Perfect Orb of Transmutation	0.874510
+Perfect Regal Orb	4.406220
+Perfidy	9.227160
+Periphery	48.748000
+Pillar of the Caged God	1.899431
+Plaguefinger	2.027760
+Pledge of Absolution	5.779968
+Polcirkeln	0.999908
+Potent Liquid Contempt	18.200000
+Potent Liquid Ferocity	58.240000
+Potent Liquid Melancholy	3.798340
+Powertread	1.014050
+Pragmatism	17.040000
+Prayers for Rain	1.014050
+Preserved Collarbone	2.837380
+Preserved Cranium	5.072340
+Preserved Jawbone	0.324506
+Preserved Rib	1.431248
+Primate Idol	198.380000
+Prism Guardian	64.411200
+Prismatic Alloy	1.384110
+Prized Pain	3.900338
+Protective Alloy	0.185094
+Quatl's Molt	2.048208
+Quecholli	1.429709
+Queen of the Forest	5.118816
+Quill Rain	1.998668
+Quipolatl's Soul Core of Flow	18.200000
+Quipolatl's Thesis	1365.000000
+Rabbit Idol	3.943940
+Radiant Grief	2.027760
+Rakiata's Flow	262.808000
+Rampart Raptor	0.999682
+Ratha's Assault	0.154245
+Rathpith Globe	28.627200
+Raven's Reflection	68.978000
+Raven-Touched Shard	2378.740000
+Raw Bloodstone	4.395300
+Rearguard	1.154119
+Reaver Catalyst	3.261440
+Redbeak	0.999682
+Redblade Banner	5.071104
+Redemption	9.796607
+Redflare Conduit	1.014050
+Refined Carapace Catalyst	7.987980
+Refined Chayula's Catalyst	4.062240
+Refined Esh's Catalyst	1.317680
+Refined Flesh Catalyst	0.825370
+Refined Necrotic Catalyst	12.521600
+Refined Neural Catalyst	0.586768
+Refined Reaver Catalyst	0.925470
+Refined Sibilant Catalyst	1.772316
+Refined Skittering Catalyst	2.347800
+Refined Tul's Catalyst	0.925470
+Refined Xoph's Catalyst	1.665846
+Regal Orb	0.018746
+Reins of the Lord	0.999908
+Resolve Rune	0.647738
+Revered Resin	0.999908
+Reverie	5.016576
+Rigwald's Ferocity	1073.800000
+Riptide	3.898099
+Rise of the Phoenix	1.927224
+Rite of Passage	1736.774000
+Robust Rune	0.092547
+Romira's Requital	1.388114
+Rondel de Ezo	1.014050
+Rondel of Fragility	0.999908
+Rune of Culmination	0.740376
+Rune of Foundations	3.114020
+Rune of Liberation	2.837380
+Rune of Reach	1.017926
+Rune of Renown	2.957500
+Rune of Vitality	1.905540
+Rune of the Blossom	2.737280
+Rune of the Hunt	3.239600
+Rune of the Prism	2.406040
+Runeseeker's Call	2754.262000
+Runic Alloy	0.384384
+Ryslatha's Coil	1.999816
+Sable Edge	24.722200
+Sacred Flame	16.468119
+Sacrosanctum	1.927224
+Sadist's Mercy	2.999743
+Saffell's Frame	3.041640
+Saitha's Spear	4.998411
+Sands of Silk	1.023934
+Sandstorm Visage	17.040000
+Sanguar Oil	4.906720
+Sanguar Resin	1.932840
+Sanguar Thread	0.697242
+Sanguine Diviner	0.077823
+Sanguine Iron	10.910900
+Sanguis Heroum	1.999816
+Saqawal's Rune of Erosion	1.434524
+Saqawal's Rune of Memory	1.684410
+Saqawal's Rune of the Sky	4.398940
+Scarlet Hide	1.267994
+Scold's Bridle	1.014050
+Screamcatcher	0.999682
+Scroll of Wisdom	0.000308
+Sculpted Suffering	0.999682
+Seed of Cataclysm	0.999908
+Seeing Stars	0.999682
+Serle's Grit	0.999682
+Serle's Triumph	18.200000
+Serpent's Egg	1.999816
+Serpent's Lesson	1.023934
+Seske's Spoon	0.999682
+Seven-League Step	51.631200
+Sevira's Devotion	3.423420
+Sevira's First Signet	9.647820
+Sevira's Second Signet	67.886000
+Sevira's Third Signet	44.044000
+Shackles of the Wretched	1.014050
+Shankgonne	1.014050
+Shattered Moon	3.999077
+Shattered Triskelion	2.693600
+Shavronne's Satchel	3.999632
+Shiversting	0.999682
+Shyaba	0.999682
+Sibilant Catalyst	2.282280
+Siegebreaker	0.258339
+Sierran Inheritance	1.014050
+Silas' Hunger	1446.900000
+Silks of Veneration	2.027760
+Silverthorne	0.185225
+Simulacrum	145.600000
+Simulacrum Splinter	0.455000
+Sin's Lament	18.200000
+Sine Aequo	102.240000
+Sione's Temper	30.394000
+Sire of Shards	0.999682
+Skin of the Loyal	17.040000
+Skittering Catalyst	0.671216
+Skysliver	0.999682
+Slivertongue	0.999682
+Snake Idol	1.183546
+Snakebite	2.048208
+Snakepit	1.900522
+Solerai's Radiance	6.999356
+Solus Ipse	5.071104
+Sorrowshroud	1.014050
+Soul Core of Atmohua	2.189460
+Soul Core of Azcapa	36.400000
+Soul Core of Cholotl	0.308490
+Soul Core of Citaqualotl	3.527160
+Soul Core of Jiquani	59.514000
+Soul Core of Opiloti	0.456638
+Soul Core of Puhuarte	7.254520
+Soul Core of Quipolatl	10.912720
+Soul Core of Tacati	7.742280
+Soul Core of Ticaba	26.208000
+Soul Core of Topotante	0.418600
+Soul Core of Tzamoto	4.164160
+Soul Core of Vizoma	0.555282
+Soul Core of Xopec	1.758302
+Soul Core of Zalatl	5.356260
+Soul Core of Zantipi	4.226040
+Soul Mantle	1.023934
+Soul Tether	1.177069
+Sovereign Alloy	3.612700
+Sovereign Iron	114.114000
+Spinehail	1.014050
+Spire of Ire	3.999077
+Spiteful Floret	0.537273
+Splinter of Lorrata	6.997079
+Splinterheart	0.999682
+Stag Idol	0.668304
+Stalwart Ode	1.014050
+Starkonja's Head	1.014050
+Stoat Idol	3.170440
+Stone of Lazhwar	0.999908
+Storm Rune	0.601510
+Strugglescream	7.598604
+Styrn's Ferocity	54.600000
+Sunsplinter	33.909600
+Surefooted Sigil	1.999816
+Surge of the Tide	0.999682
+Svalinn	153.360000
+Swift Alloy	0.431886
+Sylvan's Effigy	121.870000
+Tabula Rasa	18.232800
+Tacati's Ire	0.400946
+Tacati's Soul Core of Affliction	7.403760
+Tangletongue	1.194152
+Tangmazu's Thurible	8.885240
+Taryn's Shiver	4.998411
+Tasalio's Rhythm	1.804712
+Tawhoa's Tending	0.925470
+Tecrod's Gaze	228.774000
+Tecrod's Revenge	36.400000
+Tetzlapokal's Desire	1.000248
+Thane Girt's Rune of Wildness	18.200000
+Thane Grannell's Rune of Mastery	1.923740
+Thane Leld's Rune of Spring	0.314678
+Thane Myrk's Rune of Summer	0.185094
+Thaumaturgic Flux (Level 16)	0.277550
+Thaumaturgic Flux (Level 18)	0.462644
+Thaumaturgic Flux (Level 19)	0.509054
+Thaumaturgic Flux (Level 20)	5.059600
+The Anvil	0.999908
+The Auspex	2.027760
+The Barrow Dweller	1.014050
+The Biting Gale	1.014050
+The Black Cat	1.900522
+The Black Doubt	1.014050
+The Black Insignia	1.014050
+The Blood Thorn	1.194152
+The Brass Dome	3.041640
+The Bringer of Rain	5.071104
+The Burden of Shadows	0.999682
+The Burrower	0.999908
+The Celestial Brace	2.090808
+The Coming Calamity	2.027760
+The Covenant	2.027760
+The Dark Defiler	0.999682
+The Devouring Diadem	1.000248
+The Empty Roar	0.999682
+The Eternal Spark	1.014050
+The Everlasting Gaze	0.999908
+The Fall of the Axe	31.181800
+The Fallen Formation	596.400000
+The Flame of Hope	7.998154
+The Flesh Poppet	0.999682
+The Greatwolf's Rune of Claws	3.225040
+The Greatwolf's Rune of Willpower	5.612880
+The Hallowed Monarch	340.800000
+The Hammer of Faith	52.230000
+The Hollow Mask	1.014050
+The Honoured Dead	4.055520
+The Infinite Pursuit	1.014050
+The Knight-errant	1.014050
+The Last Lament	1.899431
+The Lethal Draw	5.222760
+The Leviathan	1.014050
+The Master's Reach	2385.600000
+The Mutable Star	2.027760
+The Ordained	17.410000
+The Pandemonius	2.999724
+The Prisoner's Manacles	1.014050
+The Rat Cage	1.023934
+The Raven's Flock	7.998154
+The Runebinder's Alloy	2.544360
+The Runefather's Alloy	2.775500
+The Sands of Time	4.998411
+The Searing Touch	9.996822
+The Sentry	0.999682
+The Smiling Knight	1.014050
+The Sunken Vessel	0.270595
+The Surrender	2.000496
+The Taming	69.680000
+The Thaumic Draw	1.000248
+The Three Dragons	1.023934
+The Triskelion Reforged	18.200000
+The Unborn Lich	1.899431
+The Unleashed	2.027760
+The Vertex	170.400000
+The Vile Knight	1.023934
+The Wanderer	1346.160000
+The Watcher in the Dark	3.898099
+The Whispering Ice	5.898508
+The Wicked Quill	0.999682
+Thief's Torment	0.999908
+Threaded Light	1.000248
+Thrillsteel	10.034856
+Thunderfist	1.000248
+Thunderstep	12.185304
+Tidebreaker	4.998411
+Titanrot Cataphract	1.014050
+Torchoak Step	1.014050
+Trampletoe	9.002232
+Transcendent Alloy	5.438160
+Treefingers	10.140504
+Trenchtimbre	2.999743
+Trephina	0.999682
+Trickster's Shard	63.700000
+Tul's Catalyst	0.963690
+Tul's Stillness	1911.000000
+Twilight Reliquary Key	0.695058
+Twisted Empyrean	139.280000
+Tyranny's Grip	0.999682
+Tzamoto's Soul Core of Ferocity	28.756000
+Uhtred's Augury	209.300000
+Uhtred's Chalice	14.998620
+Uhtred's Constellation	44.226000
+Uhtred's Crest of the Chalice	0.899080
+Uhtred's Exodus	809.900000
+Uhtred's Omen	57.148000
+Uhtred's Rite	18.200000
+Uhtred's Saga	5.978700
+Uhtred's Sidereus	5.960500
+Ulaman's Gaze	118.300000
+Umbilicus Immortalis	0.999908
+Uncut Skill Gem (Level 1)	1.000090
+Uncut Skill Gem (Level 10)	0.077113
+Uncut Skill Gem (Level 11)	0.357812
+Uncut Skill Gem (Level 12)	0.046264
+Uncut Skill Gem (Level 13)	0.037019
+Uncut Skill Gem (Level 14)	0.089526
+Uncut Skill Gem (Level 15)	0.092547
+Uncut Skill Gem (Level 16)	0.375102
+Uncut Skill Gem (Level 17)	0.094877
+Uncut Skill Gem (Level 18)	0.036509
+Uncut Skill Gem (Level 19)	1.330056
+Uncut Skill Gem (Level 20)	64.246000
+Uncut Skill Gem (Level 4)	0.092547
+Uncut Skill Gem (Level 5)	0.072709
+Uncut Skill Gem (Level 6)	0.008414
+Uncut Skill Gem (Level 7)	0.167731
+Uncut Skill Gem (Level 9)	0.224770
+Uncut Spirit Gem (Level 10)	1.203020
+Uncut Spirit Gem (Level 11)	1.573208
+Uncut Spirit Gem (Level 12)	0.409864
+Uncut Spirit Gem (Level 13)	0.694148
+Uncut Spirit Gem (Level 14)	0.971698
+Uncut Spirit Gem (Level 15)	0.092547
+Uncut Spirit Gem (Level 16)	1.503866
+Uncut Spirit Gem (Level 17)	0.852488
+Uncut Spirit Gem (Level 18)	1.009918
+Uncut Spirit Gem (Level 19)	1.189370
+Uncut Spirit Gem (Level 20)	59.332000
+Uncut Spirit Gem (Level 4)	1.311128
+Uncut Spirit Gem (Level 5)	3.001180
+Uncut Spirit Gem (Level 6)	0.161962
+Uncut Spirit Gem (Level 7)	2.333240
+Uncut Spirit Gem (Level 8)	4.320680
+Uncut Spirit Gem (Level 9)	0.185094
+Uncut Support Gem (Level 1)	0.032032
+Uncut Support Gem (Level 2)	0.048485
+Uncut Support Gem (Level 3)	0.241332
+Uncut Support Gem (Level 4)	0.531804
+Uncut Support Gem (Level 5)	0.484848
+Undying Hate	83.850000
+Undying Hide	108.472000
+Ungil's Harmony	0.999908
+Uruk's Smelting	3.534440
+Uul-Netol's Catalyst	0.441896
+Uul-Netol's Embrace	3330.600000
+Vaal Arcanist's Infuser	0.092547
+Vaal Armourer's Infuser	1.881880
+Vaal Blacksmith's Infuser	3.685500
+Vaal Catalysing Infuser	32.032000
+Vaal Cultivation Orb	29.666000
+Vaal Orb	0.404222
+Valako's Roar	0.999908
+Valako's Vice	1.014050
+Veil of the Night	1.014050
+Veilpiercer	0.999908
+Venopuncture	0.999908
+Ventor's Gamble	0.999908
+Veridical Starlit Ore	2.129400
+Verisium	0.002466
+Vermilion Gold	1.161706
+Vestige of Darkness	2.048208
+Victorious Fate	6.693960
+Vigilant View	0.999908
+Vile Communion	0.999908
+Vilenta's Propulsion	0.407134
+Viper's Pledge	1.998668
+Vis Mortis	1.023934
+Visage of Ayah	1.014050
+Void Flux	6.235320
+Voll's Protector	1.014050
+Voltaxic Rift	3.999077
+Vorana's Crest of the Scythe	0.220402
+Vorana's Saga	1.811992
+Vorana's Siege	364.910000
+Vow of Naoma	1.000248
+Vruun's Aftermath	0.092547
+Vruun's Inevitability	18.200000
+Waistgate	0.999908
+Wake of Destruction	2.048208
+Wandering Reliquary	1.023934
+Wanderlust	1.000248
+Warding Rune of Disintegration	2.220400
+Warding Rune of Heart	0.771134
+Warding Rune of Nourishment	0.370188
+Warding Rune of Reinforcement	0.740376
+Warding Rune of Symbiosis	0.092547
+Waveshaper	1.023934
+Weathered Crisis Fragment	47.866000
+Whisper of the Brotherhood	0.999908
+Widow's Reign	1.014050
+Widowhail	0.999682
+Window to Paradise	1.014050
+Windripper	2.999743
+Windscream	5.071104
+Wings of Caelyn	1.023934
+Winter's Bite	5.997745
+Wolf Idol	0.092547
+Wondertrap	1.023934
+Wulfsbane	1.014050
+Xibaqua's Rending	30.394000
+Xipocado's Soul Core of Dominion	1.388114
+Xopec's Soul Core of Power	6.324500
+Xoph's Blood	104.520000
+Xoph's Catalyst	1.854580
+Xoph's Pyre	368.550000
+Yoke of Suffering	9.999080
+Yriel's Fostering	1.023934
+Zaida's Longevity	57.486000
+Zalatl's Ire	8.997488
+Zalatl's Soul Core of Insulation	2.098460
+Zarokh's Refrain	18.200000
+Zarokh's Revolt	2.775500
+Zerphi's Genesis	0.999908
+Zerphi's Infamy	42.406000
+Zerphi's Serape	8.010504
+
+1798910722	Standard
+Ailith's Chimes	106.250000
+Arcanist's Etcher	0.052551
+Armourer's Scrap	0.189465
+Artificer's Orb	0.245225
+Blacksmith's Whetstone	0.147666
+Breach Splinter	0.058841
+Chaos Orb	1.000000
+Chilling Flux	21.250000
+Countess Seske's Rune of Archery	21.250000
+Desert Rune	0.735675
+Divine Orb	21.250000
+Dominus' Grasp	7.356750
+Essence of Seeking	1.838975
+Exalted Orb	0.367837
+Farrul's Rune of the Hunt	21.250000
+Gemcutter's Prism	1.345975
+Glassblower's Bauble	0.367837
+Gnawed Collarbone	0.367837
+Gnawed Rib	0.367837
+Greater Desert Rune	0.262650
+Greater Essence of Electricity	1.103300
+Greater Essence of Insulation	3.678375
+Greater Exalted Orb	2.832625
+Greater Glacial Rune	0.367837
+Greater Iron Rune	3.542375
+Greater Jeweller's Orb	1.576325
+Greater Robust Rune	0.367837
+Greater Storm Rune	0.919488
+Idol of Egrin	5.516500
+Iron Rune	0.367837
+Lesser Essence of Enhancement	0.367837
+Lesser Jeweller's Orb	0.045964
+Masterwork Rune	21.250000
+Medved's Crest of the Circle	0.919488
+Omen of Abyssal Echoes	21.250000
+Omen of Amelioration	4.290375
+Omen of Dextral Necromancy	7.082625
+Omen of Greater Exaltation	3.000500
+Omen of Light	63.750000
+Omen of Resurgence	2.205750
+Omen of Whittling	106.250000
+Omen of the Blackblooded	1.000025
+Orb of Alchemy	0.455813
+Orb of Annulment	1.103300
+Orb of Augmentation	0.004905
+Orb of Chance	14.167375
+Perfect Jeweller's Orb	63.750000
+Preserved Collarbone	21.250000
+Preserved Jawbone	4.267000
+Preserved Rib	10.625000
+Regal Orb	0.062985
+Robust Rune	0.367837
+Romira's Requital	0.367837
+Rune of the Blossom	3.310750
+Saqawal's Rune of the Sky	21.250000
+Scroll of Wisdom	0.002182
+Soul Core of Citaqualotl	16.549500
+Soul Core of Tacati	1.593750
+Storm Rune	0.367837
+Uncut Skill Gem (Level 14)	0.183897
+Uncut Skill Gem (Level 16)	0.367837
+Uncut Skill Gem (Level 17)	0.091949
+Uncut Skill Gem (Level 18)	0.761813
+Uncut Skill Gem (Level 19)	3.310750
+Uncut Skill Gem (Level 20)	318.750000
+Uncut Spirit Gem (Level 12)	3.678375
+Uncut Spirit Gem (Level 18)	3.678375
+Uncut Spirit Gem (Level 19)	8.827250
+Uncut Spirit Gem (Level 6)	1.471137
+Uncut Support Gem (Level 4)	0.367837
+Uncut Support Gem (Level 5)	0.398438
+Vaal Cultivation Orb	21.250000
+Vaal Orb	1.062500
+Verisium	0.004692
+Vilenta's Propulsion	0.367837
+Warding Rune of Hollowing	3.678375
+Xibaqua's Rending	0.367837
+
+1798910722	Early Access
+Ahn's Citadel	102.600000
+Aldur's Legacy	14338.350000
+Altered Collarbone	247.625100
+An Audience with the King	5.130000
+Ancient Collarbone	198.890100
+Ancient Concentrated Liquid Fear	30.780000
+Ancient Concentrated Liquid Isolation	5.130000
+Ancient Concentrated Liquid Suffering	133.380000
+Ancient Crisis Fragment	25.034400
+Ancient Diluted Liquid Greed	1.026000
+Ancient Diluted Liquid Guilt	0.333655
+Ancient Diluted Liquid Ire	0.500483
+Ancient Infuser	10.260000
+Ancient Jawbone	500.739300
+Ancient Liquid Despair	46.170000
+Ancient Liquid Disgust	10.260000
+Ancient Liquid Envy	1.709829
+Ancient Liquid Paranoia	10.260000
+Ancient Rib	51.300000
+Ancient Rune of Dueling	123.120000
+Ancient Rune of Splinters	56.430000
+Ancient Rune of Witchcraft	25.650000
+Arakaali's Lust	0.003471
+Arbiter's Ignition	76.950000
+Arcanist's Etcher	0.513000
+Architect's Orb	22.418100
+Armourer's Scrap	0.255679
+Artificer's Orb	0.093263
+Astrid's Creativity	189.810000
+Atalui's Bloodletting	274.455000
+Atmohua's Soul Core of Retreat	35.910000
+Atziri's Communion	7674.480000
+Atziri's Soul Core of Alacrity	1990.440000
+Atziri's Soul Core of Inoculation	470.267100
+Atziri's Soul Core of Vitality	769.500000
+Betrayal of Aldur	51.300000
+Bhatair's Vengeance	0.017355
+Blacksmith's Whetstone	0.564813
+Body Rune	1.000863
+Breach Splinter	0.102600
+Breachlord's Amalgam	1226.070000
+Breachlord's Rift	1795.500000
+Breachstone	15.390000
+Cadigan's Epiphany	79.515000
+Call of the Shadows	9.952200
+Carapace Catalyst	0.855171
+Carved Cunning	1010.610000
+Carved Tenacity	256.500000
+Cat Idol	5.130000
+Chaos Orb	1.000000
+Concentrated Liquid Fear	71.820000
+Concentrated Liquid Isolation	35.910000
+Concentrated Liquid Suffering	10.260000
+Core Destabiliser	20.520000
+Countess Seske's Rune of Archery	48.735000
+Cowardly Fate	13.338000
+Cryptic Key	0.027774
+Crystallised Corruption	114.142500
+Deadly Fate	21.648600
+Dialla's Desire	35.910000
+Diluted Liquid Greed	0.488581
+Divine Orb	5.130000
+Doedre's Undoing	461.700000
+Dominus' Grasp	25.650000
+Esh's Catalyst	7.695000
+Esh's Prowess	102.600000
+Esh's Radiance	1060.884000
+Essence of Haste	15.030900
+Essence of Horror	46.170000
+Essence of the Abyss	5.130000
+Essence of the Breach	66.690000
+Estazunti's Soul Core of Convalescence	51.300000
+Exalted Orb	0.003471
+Exceptional Verisium	1.282500
+Expedition Logbook	23.751900
+Faded Crisis Fragment	44.990100
+Farrul's Rune of the Chase	23.444100
+Farrul's Rune of the Hunt	5.130000
+Fenumus' Rune of Spinning	35.910000
+Flesh Catalyst	0.003471
+Fox Idol	20.520000
+Fracturing Orb	116.297100
+Gemcutter's Prism	0.863379
+Glassblower's Bauble	0.427483
+Gnawed Collarbone	3.420171
+Gnawed Jawbone	5.130000
+Gnawed Rib	0.003471
+Greater Body Rune	2.502414
+Greater Chaos Orb	2.045844
+Greater Desert Rune	1.000863
+Greater Essence of Alacrity	0.062483
+Greater Essence of Insulation	5.004828
+Greater Exalted Orb	0.623295
+Greater Glacial Rune	0.034715
+Greater Iron Rune	1.000863
+Greater Jeweller's Orb	0.905445
+Greater Orb of Augmentation	0.010260
+Greater Regal Orb	1.709829
+Greater Rune of Alacrity	769.500000
+Greater Stone Rune	0.017355
+Greater Storm Rune	2.565000
+Hawk Idol	5.130000
+Head of the King	162.108000
+Hedgewitch Assandra's Rune of Wisdom	5.130000
+Hinekora's Lock	36079.290000
+Idol of Eeshta	155.592900
+Idol of Ralakesh	61.560000
+Idol of the Sycophant	107.730000
+Ixchel's Torment	307.800000
+Jiquani's Soul Core of Malediction	1026.000000
+Jiquani's Soul Core of Quaking	769.500000
+Jiquani's Soul Core of Rippling	25.650000
+Kaom's Madness	97.470000
+Khatal's Rejuvenation	51.300000
+Kolr's Hunt	405.270000
+Kopec's Orb of Sacrifice	128.250000
+Kulemak's Invitation	104.959800
+Kurgal's Gaze	25.650000
+Lesser Jeweller's Orb	0.003471
+Liquid Despair	30.780000
+Liquid Envy	5.130000
+Liquid Paranoia	0.439692
+Liquid Verisium	10.567800
+Masterwork Rune	113.526900
+Medved's Felling	1903.230000
+Medved's Saga	25.650000
+Medved's Tending	5.130000
+Mirror of Kalandra	61719.030000
+Morgana's Tempest	100.035000
+Mystic Alloy	5.130000
+Mórrigan's Insight	102.600000
+Necrotic Catalyst	0.301747
+Neural Catalyst	0.307800
+Omen of Abyssal Echoes	7.438500
+Omen of Amelioration	7.028100
+Omen of Bartering	5.025861
+Omen of Catalysing Exaltation	0.855171
+Omen of Chance	1102.950000
+Omen of Chaotic Effectiveness	1.768824
+Omen of Chaotic Monsters	2.888703
+Omen of Chaotic Quantity	15.082200
+Omen of Chaotic Rarity	19.801800
+Omen of Dextral Annulment	413.067600
+Omen of Dextral Crystallisation	8.567100
+Omen of Dextral Erasure	602.775000
+Omen of Dextral Exaltation	1.923750
+Omen of Dextral Necromancy	0.342017
+Omen of Greater Exaltation	0.855171
+Omen of Light	353.713500
+Omen of Putrefaction	0.466368
+Omen of Refreshment	8.926200
+Omen of Reinforcements	5.130000
+Omen of Resurgence	1.026000
+Omen of Sanctification	23.854500
+Omen of Secret Compartments	28.215000
+Omen of Sinistral Annulment	772.065000
+Omen of Sinistral Erasure	971.622000
+Omen of Sinistral Exaltation	17.442000
+Omen of Sinistral Necromancy	2.565000
+Omen of Whittling	487.555200
+Omen of the Ancients	8.977500
+Omen of the Blessed	55.301400
+Omen of the Hunt	410.400000
+Orb of Alchemy	0.021577
+Orb of Annulment	1.173744
+Orb of Chance	1.332261
+Orb of Extraction	1017.792000
+Origin Core	89.775000
+Origin Cradle	141.075000
+Origin Spark	102.600000
+Ox Idol	51.300000
+Paquate's Pact	5.130000
+Passion of Aldur	25.650000
+Perfect Chaos Orb	18.416700
+Perfect Essence of Abrasion	5.130000
+Perfect Essence of Battle	117.990000
+Perfect Essence of Enhancement	0.977265
+Perfect Essence of Sorcery	2.565000
+Perfect Exalted Orb	2.504466
+Perfect Inspiration Rune	1462.050000
+Perfect Iron Rune	437.332500
+Perfect Jeweller's Orb	13.389300
+Perfect Orb of Augmentation	5.540400
+Perfect Orb of Transmutation	0.427483
+Perfect Regal Orb	0.569943
+Perfect Storm Rune	2041.740000
+Potent Liquid Contempt	42.322500
+Potent Liquid Ferocity	367.923600
+Potent Liquid Melancholy	15.390000
+Preserved Collarbone	1.026000
+Preserved Cranium	76.950000
+Preserved Jawbone	0.058892
+Preserved Rib	1.282500
+Preserved Vertebrae	15.390000
+Prismatic Alloy	5.027400
+Prototype Seventeen	769.500000
+Quipolatl's Thesis	1282.500000
+Rabbit Idol	20.520000
+Rakiata's Flow	356.535000
+Raven-Touched Shard	10260.000000
+Refined Carapace Catalyst	76.026600
+Refined Chayula's Catalyst	10.260000
+Refined Esh's Catalyst	6.207300
+Refined Necrotic Catalyst	81.720900
+Refined Reaver Catalyst	444.668400
+Refined Skittering Catalyst	15.390000
+Refined Tul's Catalyst	25.650000
+Regal Orb	0.010009
+Rigwald's Ferocity	756.675000
+Romira's Requital	5.130000
+Rune of Accumulation	179.550000
+Rune of Consistency	46.170000
+Rune of Foundations	143.640000
+Rune of Liberation	184.680000
+Rune of the Hunt	61.560000
+Saqawal's Rune of the Sky	100.035000
+Serle's Triumph	913.140000
+Simulacrum	116.758800
+Simulacrum Splinter	0.102600
+Sin's Lament	908.010000
+Sione's Temper	145.332900
+Soul Core of Azcapa	126.967500
+Soul Core of Citaqualotl	48.119400
+Soul Core of Jiquani	37.192500
+Soul Core of Puhuarte	30.780000
+Soul Core of Quipolatl	94.032900
+Soul Core of Tacati	21.802500
+Soul Core of Ticaba	66.690000
+Soul Core of Xopec	0.069409
+Soul Core of Zalatl	143.640000
+Soul Core of Zantipi	41.040000
+Sovereign Alloy	5.130000
+Stoat Idol	100.035000
+Swift Alloy	1.026000
+Tecrod's Gaze	745.389000
+Tecrod's Revenge	82.080000
+Thane Girt's Rune of Wildness	25.650000
+Thane Grannell's Rune of Mastery	41.040000
+Thane Leld's Rune of Spring	52.992900
+Thane Myrk's Rune of Summer	25.650000
+The Greatwolf's Rune of Claws	5.130000
+Topotante's Soul Core of Dampening	51.300000
+Transcendent Alloy	262.912500
+Tul's Catalyst	5.130000
+Tul's Stillness	2052.000000
+Twilight Reliquary Key	1.000863
+Tzamoto's Soul Core of Ferocity	51.300000
+Uhtred's Augury	3705.399000
+Uhtred's Constellation	41.040000
+Uhtred's Crest of the Chalice	2.565000
+Uhtred's Rite	615.600000
+Uhtred's Saga	46.990800
+Uhtred's Sidereus	30.780000
+Ulaman's Gaze	61.560000
+Uncut Skill Gem (Level 10)	0.001735
+Uncut Skill Gem (Level 11)	0.003471
+Uncut Skill Gem (Level 12)	0.333655
+Uncut Skill Gem (Level 13)	0.003992
+Uncut Skill Gem (Level 14)	0.000087
+Uncut Skill Gem (Level 15)	0.500483
+Uncut Skill Gem (Level 16)	0.000651
+Uncut Skill Gem (Level 17)	0.095008
+Uncut Skill Gem (Level 18)	0.128250
+Uncut Skill Gem (Level 19)	5.130000
+Uncut Skill Gem (Level 2)	0.003471
+Uncut Skill Gem (Level 20)	52.018200
+Uncut Skill Gem (Level 5)	1.026000
+Uncut Skill Gem (Level 7)	153.900000
+Uncut Spirit Gem (Level 11)	1.000863
+Uncut Spirit Gem (Level 13)	0.003471
+Uncut Spirit Gem (Level 14)	0.003471
+Uncut Spirit Gem (Level 15)	5.130000
+Uncut Spirit Gem (Level 16)	5.130000
+Uncut Spirit Gem (Level 17)	0.021146
+Uncut Spirit Gem (Level 18)	0.405014
+Uncut Spirit Gem (Level 19)	5.130000
+Uncut Spirit Gem (Level 20)	306.876600
+Uncut Spirit Gem (Level 5)	51.300000
+Uncut Spirit Gem (Level 8)	256.500000
+Uncut Support Gem (Level 2)	0.003471
+Uncut Support Gem (Level 3)	0.000694
+Uncut Support Gem (Level 4)	0.003471
+Uncut Support Gem (Level 5)	1.201446
+Uromoti's Soul Core of Attenuation	102.600000
+Uruk's Smelting	5.130000
+Vaal Arcanist's Infuser	0.269992
+Vaal Blacksmith's Infuser	87.928200
+Vaal Catalysing Infuser	385.878600
+Vaal Cultivation Orb	6.925500
+Vaal Orb	0.135842
+Verisium	0.008362
+Victorious Fate	34.627500
+Vilenta's Propulsion	0.006941
+Vorana's Siege	4042.440000
+Weathered Crisis Fragment	28.420200
+Xibaqua's Rending	51.300000
+Xoph's Catalyst	3.653073
+Xoph's Pyre	2385.450000
+Yaomac's Orb of Sacrifice	20.520000
+Zarokh's Revolt	1026.000000
+Zerphi's Infamy	128.250000
+
+1798601340	HC Early Access
+Chaos Orb	1.000000
+Divine Orb	5.000000
